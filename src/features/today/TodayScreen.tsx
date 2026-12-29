@@ -256,6 +256,7 @@ function HabitsSection({
   /** Fills a counted habit straight to its target. */
   onFill: (habitId: string) => void;
 }): ReactElement {
+  const navigate = useNavigate();
   const done = model.habits.filter((item) => item.done).length;
 
   return (
@@ -268,9 +269,15 @@ function HabitsSection({
         <EmptyState
           icon="repeat"
           title="Sem hábitos para hoje"
-          body="Cria um na Agenda e ele aparece aqui todas as manhãs."
+          body="Beber água, ler, alongar: o que quiseres repetir. Depois dás-lo por feito aqui, com um toque no círculo."
+          actionLabel="Criar hábito"
+          onAction={() => navigate('/agenda?criar=habito')}
         />
       ) : (
+        <>
+        {done === 0 ? (
+          <p className="t-sm muted hint-line">Toca no círculo para dares um hábito por feito.</p>
+        ) : null}
         <Card variant="flush">
           <Rows>
             {model.habits.map((item) => (
@@ -318,6 +325,7 @@ function HabitsSection({
             ))}
           </Rows>
         </Card>
+        </>
       )}
     </section>
   );

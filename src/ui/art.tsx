@@ -141,6 +141,23 @@ function flameStops(palette: FlamePalette): ReadonlyArray<Paint> {
   ];
 }
 
+const HEART = 'M48 86C20 66 8 50 8 33C8 19 18 10 30 10C38 10 44 14 48 21C52 14 58 10 66 10C78 10 88 19 88 33C88 50 76 66 48 86Z';
+
+function heart(from: string, to: string, pulse = false): Drawing {
+  return {
+    paints: [['h', 'd', from, to]],
+    draw: (p) => (
+      <g className="a-beat">
+        <path d={HEART} fill={p('h')} />
+        <Shine d="M17 32C17 24 22 18 30 18C35 18 35 23 31 24C26 25 24 28 24 34C24 39 17 38 17 32Z" o={0.55} />
+        {pulse ? (
+          <path d="M18 46H34L41 32L51 60L58 46H78" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        ) : null}
+      </g>
+    ),
+  };
+}
+
 const LAUREL = [[13, 84, -62], [6, 72, -84], [4, 59, -104], [7, 46, -124]] as const;
 
 function flame(days: number): Drawing {
@@ -604,6 +621,37 @@ const ART = {
           <path d="M78 38.5L82 34C84 32 87 32 89 34L92 37C94 39 94 42 92 44L88 48Z" fill="#FF6F91" />
           <path d="M56 64L65 73L52 78Z" fill="#FFE3BF" /><path d="M53.6 73L57 76.2L52 78Z" fill="#3B3F4A" />
         </g>
+      </>
+    ),
+  },
+  'saude': heart('#FF6B7F', '#C4123A', true),
+  'imc-baixo': heart('#6FC8FF', '#1554D6'),
+  'imc-normal': heart('#7BE08F', '#12803F'),
+  'imc-alto': heart('#FFB259', '#D9480F'),
+  'relaxamento': {
+    paints: [['back', 'v', '#FFB6D6', '#E0558F'], ['mid', 'v', '#FFCDE3', '#EE6FA5'], ['front', 'v', '#FFE8F2', '#F58DBA'], ['leaf', 'd', '#6FE0A0', '#0B7A4B']],
+    draw: (p) => (
+      <>
+        <path d="M8 68C24 64 38 68 48 80C34 88 16 84 8 68ZM88 68C72 64 58 68 48 80C62 88 80 84 88 68Z" fill={p('leaf')} />
+        <g className="a-lift">
+          <path d="M48 78C28 76 14 64 9 44C24 44 40 54 48 78ZM48 78C68 76 82 64 87 44C72 44 56 54 48 78Z" fill={p('back')} />
+          <path d="M48 78C30 68 23 50 26 28C40 36 49 54 48 78ZM48 78C66 68 73 50 70 28C56 36 47 54 48 78Z" fill={p('mid')} />
+          <path d="M48 78C34 62 34 38 48 16C62 38 62 62 48 78Z" fill={p('front')} />
+          <Shine d="M45 32C39 44 39 56 43 65C45 68 48 66 47 62C44 53 45 43 48 35C49 31 47 29 45 32Z" o={0.55} />
+        </g>
+      </>
+    ),
+  },
+  'frequencia': {
+    paints: [['wave', 'v', '#A79BFF', '#4B2FD8']],
+    draw: (p) => (
+      <>
+        {[[8, 16], [23, 36], [38, 60], [53, 76], [68, 40], [83, 18]].map(([x, height], i) => (
+          <rect
+            key={x} className="a-level" style={{ '--n': i } as CSSProperties}
+            x={x! - 3} y={48 - height! / 2} width="11" height={height} rx="5.5" fill={p('wave')}
+          />
+        ))}
       </>
     ),
   },

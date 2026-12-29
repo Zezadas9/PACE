@@ -333,3 +333,17 @@
 @media (prefers-reduced-motion: reduce) {
   .art [class*="a-"], .emoji-mark, .row-item .lead-emoji { animation: none !important; }
 }
+
+/* --- Corações e níveis --------------------------------------------------------- */
+.art .a-beat { transform-origin: 48px 50px; animation-name: art-beat; animation-duration: 2.4s; }
+@keyframes art-beat {
+  0%, 40%, 100% { transform: scale(1); }
+  10% { transform: scale(1.07); }
+  18% { transform: scale(0.98); }
+  26% { transform: scale(1.05); }
+}
+.art .a-level {
+  transform-box: fill-box; transform-origin: center;
+  animation-name: art-level; animation-duration: 1.4s; animation-delay: calc(var(--n, 0) * 120ms);
+}
+@keyframes art-level { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.55); } }

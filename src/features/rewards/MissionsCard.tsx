@@ -36,12 +36,17 @@ export function LevelBar({ level }: { level: Level }): ReactElement {
   );
 }
 
-export function MissionRow({ mission }: { mission: Mission }): ReactElement {
+export function MissionRow({ mission, explain = false }: {
+  mission: Mission;
+  /** Diz também como se cumpre. No Hoje não cabe; nas Conquistas é o sítio. */
+  explain?: boolean;
+}): ReactElement {
   return (
     <div className="mission" data-done={String(mission.done)}>
       <BrandIcon name={MISSION_ART[mission.id]} size={36} />
       <span className="grow">
         <span className="title">{mission.title}</span>
+        {explain ? <span className="sub">{mission.how}</span> : null}
         <ProgressBar ratio={mission.value / mission.target} />
       </span>
       {mission.done ? (

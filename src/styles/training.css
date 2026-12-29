@@ -30,33 +30,6 @@
 
 .session-progress { display: flex; flex-direction: column; gap: var(--s-2); }
 
-/* --- The current set ---------------------------------------------------------- */
-
-.session-current {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  padding: var(--s-6) var(--s-5);
-  border-radius: var(--r-xl);
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  box-shadow: var(--e-2);
-}
-
-.session-exercise {
-  font-size: 2rem;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  font-weight: var(--fw-semi);
-  text-wrap: balance;
-}
-
-.session-targets {
-  display: flex;
-  gap: var(--s-5);
-  flex-wrap: wrap;
-}
-
 .target { display: flex; flex-direction: column; gap: var(--s-2); }
 .target .value {
   font-family: var(--font-num);
@@ -98,54 +71,7 @@
 }
 .stepper .value { min-width: 3.5rem; text-align: center; }
 
-.session-note {
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--c-line);
-}
-
 .session-actions { display: flex; flex-direction: column; gap: var(--s-2); }
-
-/* --- Rest --------------------------------------------------------------------- */
-
-.rest-timer {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-4) var(--s-5);
-  border-radius: var(--r-lg);
-  background: var(--c-surface-2);
-  overflow: hidden;
-  animation: rise var(--d-base) var(--ease-out) both;
-}
-.rest-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--c-accent-soft);
-  transition: width 1s linear;
-}
-.rest-label, .rest-clock, .rest-skip { position: relative; }
-.rest-label {
-  font-size: var(--fs-xs);
-  letter-spacing: var(--tr-xs);
-  text-transform: uppercase;
-  font-weight: var(--fw-semi);
-  color: var(--c-ink-3);
-}
-.rest-clock {
-  font-size: 1.25rem;
-  font-weight: var(--fw-semi);
-  letter-spacing: -0.03em;
-  margin-left: auto;
-}
-.rest-skip {
-  padding: 0.3rem var(--s-3);
-  border-radius: var(--r-full);
-  background: var(--c-surface);
-  color: var(--c-ink-2);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-}
 
 /* --- Finished ------------------------------------------------------------------ */
 
@@ -191,10 +117,6 @@
 .session-block[data-state='current'] {
   background: var(--c-accent-soft);
   color: var(--c-accent-ink);
-}
-.session-block[data-state='current'] .block-index {
-  background: var(--c-accent);
-  color: var(--c-on-accent);
 }
 .session-block[data-state='done'] { opacity: 0.55; }
 .session-block[data-state='done'] .title { text-decoration: line-through; }

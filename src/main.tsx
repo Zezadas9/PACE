@@ -10,6 +10,7 @@ import './styles/components.css';
 import './styles/screens.css';
 import './styles/agenda.css';
 import './styles/training.css';
+import './styles/session.css';
 import './styles/activity.css';
 import './styles/nutrition.css';
 import './styles/assistant.css';
@@ -19,6 +20,7 @@ import './styles/polish.css';
 import './styles/rewards.css';
 import './styles/art.css';
 import './styles/hues.css';
+import './styles/player.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root');

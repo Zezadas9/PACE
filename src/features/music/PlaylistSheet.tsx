@@ -9,7 +9,7 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import type { MusicApp } from '../../core/types';
-import { MUSIC_APPS, appOfLink, trackSearchLink } from '../../domain/music';
+import { MUSIC_APPS, appOfLink, embedOf, trackSearchLink } from '../../domain/music';
 import {
   deletePlaylist, musicApp, playlistOf, setMusicApp, setPlaylistLink,
 } from '../../services/music';
@@ -19,6 +19,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Field, Input, Segmented } from '../../ui/form';
 import { Icon } from '../../ui/Icon';
+import { playHere } from './player';
 
 export const MUSIC_APP_OPTIONS: Array<{ id: MusicApp; label: string }> = [
   { id: 'spotify', label: MUSIC_APPS.spotify.label },
@@ -85,7 +86,12 @@ export function PlaylistSheet({
       footer={
         <>
           <Button variant="ghost" label="Apagar" onClick={remove} />
-          {playlist.url ? (
+          {playlist.url && embedOf(playlist.url) ? (
+            <Button
+              variant="primary" icon="play" label="Ouvir aqui"
+              onClick={() => { playHere(playlist.url as string, playlist.title); onClose(); }}
+            />
+          ) : playlist.url ? (
             <Button
               variant="primary"
               icon="play"

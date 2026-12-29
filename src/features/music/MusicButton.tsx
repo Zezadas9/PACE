@@ -1,14 +1,14 @@
 /**
  * A música, a um toque, dentro de uma sessão.
  *
- * Com link, abre a playlist na app de música — e quem volta à PACE encontra a
- * sessão onde a deixou, com a música a tocar por trás. Sem link, abre a lista
- * de músicas. Sem playlist nenhuma, deixa escolher uma ali mesmo, sem sair do
+ * Com link do Spotify ou do YouTube, toca aqui mesmo; com link de outra app,
+ * abre-a, e quem volta à PACE encontra a sessão onde a deixou. Sem link, abre a
+ * lista de músicas. Sem playlist nenhuma, deixa escolher uma ali mesmo, sem sair do
  * treino.
  */
 
 import { useMemo, useState, type ReactElement } from 'react';
-import { appOfLink } from '../../domain/music';
+import { appOfLink, embedOf } from '../../domain/music';
 import { playlistOf } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
@@ -16,6 +16,7 @@ import { Button } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
 import { PlaylistField } from './PlaylistField';
 import { PlaylistSheet, openMusicLink } from './PlaylistSheet';
+import { playHere } from './player';
 
 export function MusicButton({
   playlistId, onAttach, pickTitle,
@@ -32,7 +33,7 @@ export function MusicButton({
 
   const tap = (): void => {
     if (playlist?.url) {
-      openMusicLink(playlist.url);
+      if (!playHere(playlist.url, playlist.title)) openMusicLink(playlist.url);
       return;
     }
     setOpen(playlist ? 'view' : 'pick');
@@ -46,7 +47,9 @@ export function MusicButton({
           <span className="music-title">{playlist ? playlist.title : 'Pôr música'}</span>
           <span className="music-sub">
             {playlist?.url
-              ? `Abre no ${appOfLink(playlist.url)} · volta aqui, a música continua`
+              ? embedOf(playlist.url)
+                ? `Toca aqui, pelo ${appOfLink(playlist.url)}`
+                : `Abre no ${appOfLink(playlist.url)} · volta aqui, a música continua`
               : playlist
                 ? `${playlist.tracks.length} músicas para abrir na tua app`
                 : 'Escolhe uma playlist para esta sessão'}
@@ -68,7 +71,12 @@ export function MusicButton({
         <Sheet
           title={pickTitle}
           onClose={() => setOpen(null)}
-          footer={<Button variant="primary" label="Feito" onClick={() => setOpen(null)} />}
+          footer={playlist?.url && embedOf(playlist.url) ? (
+            <Button
+              variant="primary" icon="play" label="Ouvir"
+              onClick={() => { setOpen(null); tap(); }}
+            />
+          ) : <Button variant="primary" label="Feito" onClick={() => setOpen(null)} />}
         >
           <PlaylistField value={playlistId} onChange={onAttach} label="Playlist" />
         </Sheet>

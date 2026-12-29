@@ -1,0 +1,138 @@
+/* ============================================================================
+   PACE — O treino a decorrer
+   Um palco escuro com a cor do desporto, a figura a mexer-se, e tudo o resto em
+   segundo plano. Lê-se do chão, a dois metros, a meio de uma série.
+   ========================================================================== */
+
+/* --- A figura ----------------------------------------------------------------
+   As cores de base servem uma folha clara ou escura; o palco troca-as. */
+
+.move-figure {
+  display: block; width: 100%; height: 100%;
+  --fig-body: #C9CED8; --fig-far: #A4ABB9;
+  --fig-shirt: var(--tint-a, #FF8A34); --fig-shorts: #353A47; --fig-far-shorts: #262A34;
+  --fig-shoe: #353A47; --fig-far-shoe: #262A34;
+  --fig-work: #FF5A2B; --fig-gear: #5B606C; --fig-gear-soft: #B2B5BB; --fig-wire: #8A8D95;
+  --fig-ball: #FF9A3D; --fig-floor: var(--c-line-strong);
+}
+.move-figure path { stroke-linecap: round; stroke-linejoin: round; }
+.fig-line { fill: none; }
+.fig-floor { fill: none; stroke: var(--fig-floor); stroke-width: 2; }
+.fig-body { fill: var(--fig-body); } .fig-line.fig-body { fill: none; stroke: var(--fig-body); }
+.fig-far { fill: var(--fig-far); } .fig-line.fig-far { fill: none; stroke: var(--fig-far); }
+.fig-shirt { fill: var(--fig-shirt); } .fig-line.fig-shirt { fill: none; stroke: var(--fig-shirt); }
+.fig-shorts { fill: var(--fig-shorts); } .fig-line.fig-shorts { fill: none; stroke: var(--fig-shorts); }
+.fig-farShorts { fill: var(--fig-far-shorts); } .fig-line.fig-farShorts { fill: none; stroke: var(--fig-far-shorts); }
+.fig-shoe { fill: var(--fig-shoe); } .fig-line.fig-shoe { fill: none; stroke: var(--fig-shoe); }
+.fig-farShoe { fill: var(--fig-far-shoe); } .fig-line.fig-farShoe { fill: none; stroke: var(--fig-far-shoe); }
+.fig-work { fill: var(--fig-work); } .fig-line.fig-work { fill: none; stroke: var(--fig-work); }
+.fig-gear { fill: var(--fig-gear); } .fig-line.fig-gear { fill: none; stroke: var(--fig-gear); }
+.fig-gearSoft { fill: var(--fig-gear-soft); } .fig-line.fig-gearSoft { fill: none; stroke: var(--fig-gear-soft); }
+.fig-wire { fill: var(--fig-wire); } .fig-line.fig-wire { fill: none; stroke: var(--fig-wire); }
+.fig-ball { fill: var(--fig-ball); } .fig-line.fig-ball { fill: none; stroke: var(--fig-ball); }
+
+/* --- O palco ------------------------------------------------------------------ */
+
+/* O ecrã é uma coluna com altura fixa: sem isto, o que tem `overflow: hidden`
+   encolhe até caber, e o palco ficava uma faixa. */
+.session-screen > * { flex: none; }
+
+.stage {
+  --tint-a: #FF8A34; --tint-b: #C2261A;
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5) var(--s-6);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(90% 60% at 50% 34%, color-mix(in srgb, var(--tint-a) 58%, #14161D), transparent 78%),
+    linear-gradient(170deg, color-mix(in srgb, var(--tint-b) 52%, #14161D), #12141A 88%);
+  transition: background var(--d-slow) var(--ease);
+}
+.stage .move-figure {
+  --fig-body: #F4F5F8; --fig-far: #B4BAC8;
+  --fig-shirt: #23262F; --fig-shorts: #343947; --fig-far-shorts: #23262F;
+  --fig-shoe: #FFFFFF; --fig-far-shoe: #B4BAC8;
+  --fig-work: #FF7A1F; --fig-gear: #D6DAE3; --fig-gear-soft: rgb(255 255 255 / .34);
+  --fig-wire: rgb(255 255 255 / .55); --fig-floor: rgb(255 255 255 / .22);
+}
+.stage .t-eyebrow { color: rgb(255 255 255 / .78); }
+.stage-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--s-3); }
+.stage-how {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 0 var(--s-3);
+  border-radius: var(--r-full);
+  background: rgb(255 255 255 / .16); color: #fff;
+  font-size: var(--fs-sm); font-weight: var(--fw-semi);
+}
+.stage-how svg { fill: currentColor; stroke: none; }
+.stage-art { display: grid; place-items: center; width: min(100%, 17rem); aspect-ratio: 1 / 1.02; color: #fff; }
+.stage[data-mode='rest'] .stage-art { width: min(100%, 11.5rem); }
+.stage[data-mode='ready'] .stage-art { opacity: .28; }
+.stage-text { text-align: center; }
+.stage-text h1 { font-size: 1.75rem; line-height: 1.1; letter-spacing: -.03em; font-weight: var(--fw-semi); text-wrap: balance; }
+.stage-text p { margin-top: 4px; font-size: var(--fs-h1); color: rgb(255 255 255 / .84); font-variant-numeric: tabular-nums; }
+
+.set-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-top: var(--s-4); }
+.set-dots i { width: 9px; height: 9px; border-radius: var(--r-full); background: rgb(255 255 255 / .28); transition: width var(--d-base) var(--ease-out), background var(--d-base) var(--ease); }
+.set-dots i[data-state='done'] { background: #fff; }
+.set-dots i[data-state='now'] { width: 26px; background: #FFB35C; }
+
+/* Preparar: um número do tamanho do ecrã, por cima da figura. */
+.stage-count { position: absolute; inset: 3.2rem 0 auto; height: 17rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); }
+.stage-count b { font-family: var(--font-num); font-size: 7.5rem; line-height: 1; font-weight: 700; letter-spacing: -.05em; animation: count-in 420ms var(--ease-out) both; }
+.stage-count b[data-hot='true'], .stage-rest-clock b[data-hot='true'] { color: #FFC46B; }
+.stage-count button { min-height: 40px; padding: 0 var(--s-5); border-radius: var(--r-full); background: rgb(255 255 255 / .18); color: #fff; font-weight: var(--fw-semi); font-size: var(--fs-sm); }
+@keyframes count-in { from { transform: scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.stage-rest { width: 100%; display: flex; flex-direction: column; gap: var(--s-3); order: -1; }
+.stage-rest-clock { display: flex; flex-direction: column; align-items: center; }
+.stage-rest-clock b { font-family: var(--font-num); font-size: 4.5rem; line-height: 1.05; font-weight: 700; letter-spacing: -.05em; }
+.stage-rest-clock b[data-hot='true'] { animation: count-in 420ms var(--ease-out) both; }
+.stage-rest-bar { height: 6px; border-radius: var(--r-full); background: rgb(255 255 255 / .18); overflow: hidden; }
+.stage-rest-bar i { display: block; height: 100%; border-radius: inherit; background: #FFB35C; transition: width 1s linear; }
+.stage-rest-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.stage-rest-actions button { min-height: 44px; border-radius: var(--r-full); background: rgb(255 255 255 / .16); color: #fff; font-weight: var(--fw-semi); }
+.stage[data-mode='rest'] .stage-top { order: 0; }
+
+.work-clock { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5); border-radius: var(--r-lg); background: rgb(255 255 255 / .14); overflow: hidden; }
+.work-clock span { position: relative; z-index: 1; font-size: 2.75rem; line-height: 1.1; font-weight: 700; letter-spacing: -.04em; }
+.work-clock button { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #14161D; }
+.work-clock i { position: absolute; inset: 0 auto 0 0; background: rgb(255 255 255 / .16); transition: width 1s linear; }
+
+/* Onde se vai: um traço por exercício. */
+.segments { display: flex; gap: 4px; }
+.segments span { flex: 1; height: 6px; border-radius: var(--r-full); background: var(--c-surface-3); overflow: hidden; }
+.segments span[data-now='true'] { box-shadow: 0 0 0 1.5px var(--c-ember); }
+.segments i { display: block; height: 100%; background: var(--c-ember); transition: width var(--d-slow) var(--ease-out); }
+
+.set-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--s-3); }
+.set-editor .target { align-items: center; padding: var(--s-4) var(--s-2); border-radius: var(--r-lg); background: var(--c-surface); border: 1px solid var(--c-line); }
+.set-editor .stepper button { width: 44px; height: 44px; }
+.set-editor .stepper .value { min-width: 3.2rem; }
+.set-editor .target-add { flex-direction: row; justify-content: center; color: var(--c-ink-2); font-weight: var(--fw-medium); border-style: dashed; }
+
+.block-thumb { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: var(--r-md); background: var(--c-surface-3); color: var(--c-ink-2); overflow: hidden; }
+button.session-block { width: 100%; text-align: left; }
+
+/* --- Como se faz --------------------------------------------------------------- */
+
+.stage-sheet { padding-top: var(--s-5); }
+.stage-sheet .move-figure { width: min(100%, 17rem); height: auto; }
+.zone-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.zone-chips span { padding: 4px 10px; border-radius: var(--r-full); background: rgb(255 255 255 / .16); font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.how-steps { display: flex; flex-direction: column; gap: var(--s-3); counter-reset: how; }
+.how-steps li { display: flex; gap: var(--s-3); line-height: 1.45; }
+.how-steps li::before { counter-increment: how; content: counter(how); display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--c-ember-soft); color: var(--c-ember); font-weight: var(--fw-semi); font-size: var(--fs-sm); }
+.how-watch { display: flex; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--c-surface-2); color: var(--c-ink-2); }
+.how-watch svg { flex: none; margin-top: 3px; }
+.how-links { display: grid; gap: var(--s-2); }
+.how-link { display: flex; align-items: center; gap: var(--s-3); min-height: 48px; padding: 0 var(--s-4); border-radius: var(--r-md); border: 1px solid var(--c-line); background: var(--c-surface); color: var(--c-ink); font-weight: var(--fw-medium); text-align: left; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-count b, .stage-rest-clock b { animation: none !important; }
+}
+
+.hint-line { margin-bottom: var(--s-3); }

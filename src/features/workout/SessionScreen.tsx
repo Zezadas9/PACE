@@ -6,9 +6,9 @@
  * away. It gets its own route without the tab bar, because mid-set is the worst
  * possible moment to accidentally navigate away.
  *
- * A voz diz o exercício e a série ao começar, o descanso quando acaba uma
- * série, e o que vem a seguir quando o descanso acaba — para o telemóvel poder
- * ficar no chão entre séries.
+ * A voz diz o que vem a seguir, três apitos avisam que está quase, e as séries
+ * por tempo contam-se sozinhas — para o telemóvel poder ficar no chão entre
+ * séries.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
@@ -17,8 +17,9 @@ import { hasSections, WORKOUT_SECTION_LABELS } from '../../core/constants';
 import type { Workout, WorkoutSession } from '../../core/types';
 import * as training from '../../domain/training';
 import {
-  WORKOUT_DONE_CUE, afterRestCue, restCue, setCue, type SetInfo,
+  READY_SEC, WORKOUT_DONE_CUE, nextCue, restCue, setCue, type SetInfo,
 } from '../../domain/guidance';
+import { moveFor, wantsLoad } from '../../domain/moves/catalog';
 import {
   activeSession, completeNextSet, discardSession, logSet,
 } from '../../services/training';
@@ -29,17 +30,46 @@ import { Icon } from '../../ui/Icon';
 import { ProgressBar } from '../../ui/data';
 import { Button } from '../../ui/primitives';
 import { SessionSummarySheet } from './SessionSummarySheet';
-import { RestTimer } from './RestTimer';
+import { ExerciseSheet } from './ExerciseSheet';
+import { Countdown, Stage, WorkClock, type StageExercise } from './Stage';
 import { clock, useTicker } from './useTicker';
 import { useVoice } from '../guidance/useVoice';
 import { useWakeLock } from '../guidance/useWakeLock';
 import { sportOf, workoutKind } from '../../domain/sport';
-import { GlyphMark, workoutGlyph } from '../../ui/sportGlyph';
+import { MoveFigure } from '../../ui/MoveFigure';
+import { GlyphMark, glyphOfSport, workoutGlyph } from '../../ui/sportGlyph';
+import { tintOf } from '../../ui/tints';
 import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setWorkoutPlaylist } from '../../services/music';
 
 type NextSet = NonNullable<ReturnType<typeof training.nextSet>>;
+
+/**
+ * Em que momento da série se está.
+ *
+ * `waiting` é uma série por tempo à espera de um toque: quem volta a um treino
+ * a meio não pode encontrar o relógio já a andar.
+ */
+type Phase =
+  | { kind: 'ready' | 'rest'; seconds: number; key: number }
+  | { kind: 'work' | 'waiting' };
+
+/** Conta-se por tempo quando não há repetições a cumprir. */
+const isTimed = (next: NextSet): boolean =>
+  next.block.durationSec != null && next.block.reps == null;
+
+/** "12 reps · 20 kg", "40 s", "2 min". */
+function targetText(next: NextSet): string {
+  const reps = next.set.reps ?? next.block.reps;
+  const seconds = next.set.durationSec ?? next.block.durationSec;
+  const load = next.set.loadKg ?? next.block.loadKg;
+  const amount = reps != null ? `${reps} reps`
+    : seconds == null ? null
+      : seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+  return [amount, load ? `${String(load).replace('.', ',')} kg` : null].filter(Boolean).join(' · ')
+    || 'Ao teu ritmo';
+}
 
 /** O que a voz precisa de saber sobre uma série. */
 function setInfo(
@@ -71,11 +101,9 @@ export function SessionScreen(): ReactElement {
   const version = useStoreVersion();
   const voice = useVoice();
 
-  const [restSeconds, setRestSeconds] = useState<number | null>(null);
-  // Uma chave nova por descanso: dois descansos de 60 s seguidos são dois
-  // descansos, e o segundo tem de recomeçar do início.
-  const [restKey, setRestKey] = useState(0);
+  const [phase, setPhase] = useState<Phase>({ kind: 'work' });
   const [finishing, setFinishing] = useState(false);
+  const [showing, setShowing] = useState<{ name: string; bodyweight: boolean; note: string | null } | null>(null);
 
   const session = useMemo(() => activeSession(repos), [repos, version]);
   const workout = useMemo(
@@ -98,16 +126,25 @@ export function SessionScreen(): ReactElement {
   // Uma aula de dança ou um jogo de ténis não têm séries: têm tempo.
   const free = progress?.setsTotal === 0;
 
-  // A primeira frase, só num treino acabado de começar. Voltar a um treino a
-  // meio não o anuncia de novo.
+  // Uma chave nova por contagem: dois descansos de 60 s seguidos são dois
+  // descansos, e o segundo tem de recomeçar do início.
+  const count = useCallback((kind: 'ready' | 'rest', seconds: number) => {
+    setPhase((before) => ({ kind, seconds, key: 'key' in before ? before.key + 1 : Date.now() }));
+  }, []);
+
+  // A primeira frase e os primeiros apitos, só num treino acabado de começar.
+  // Voltar a um treino a meio não o anuncia de novo.
   const announced = useRef(false);
   useEffect(() => {
     if (announced.current || !session || !current) return;
     announced.current = true;
     if ((progress?.setsCompleted ?? 0) === 0) {
       voice.say(setCue(setInfo(repos, session, workout, current)));
+      count('ready', READY_SEC);
+    } else if (isTimed(current)) {
+      setPhase({ kind: 'waiting' });
     }
-  }, [repos, session, workout, current, progress, voice]);
+  }, [repos, session, workout, current, progress, voice, count]);
 
   const complete = useCallback(() => {
     if (!session || !current) return;
@@ -117,24 +154,33 @@ export function SessionScreen(): ReactElement {
     const updated = repos.workoutSessions.byId(session.id) ?? session;
     const after = training.nextSet(updated, workout);
     const rest = current.block.restSec ?? 0;
-    setRestSeconds(after && rest > 0 ? rest : null);
-    setRestKey((key) => key + 1);
 
     // Only the set that ends the workout makes a sound; the rest are felt.
     if (after) feedback.touch('medium');
     else feedback.play('workout');
 
-    if (!after) voice.say(WORKOUT_DONE_CUE, true);
-    else if (rest > 0) voice.say(restCue(rest), true);
-    else voice.say(setCue(setInfo(repos, updated, workout, after)), true);
-  }, [repos, session, current, workout, feedback, voice]);
+    if (!after) {
+      setPhase({ kind: 'work' });
+      voice.say(WORKOUT_DONE_CUE, true);
+      return;
+    }
+    const info = setInfo(repos, updated, workout, after);
+    if (rest > 0) {
+      count('rest', rest);
+      voice.say(restCue(rest, info), true);
+      return;
+    }
+    voice.say(setCue(info), true);
+    // Sem descanso, a contagem é o tempo de mudar de exercício. Entre duas
+    // séries do mesmo, contadas à mão, não há nada para preparar.
+    if (after.block.id !== current.block.id || isTimed(after)) count('ready', READY_SEC);
+    else setPhase({ kind: 'work' });
+  }, [repos, session, current, workout, feedback, voice, count]);
 
-  const restDone = useCallback(() => {
-    setRestSeconds(null);
+  const announce = useCallback(() => {
     const latest = repos.workoutSessions.byId(session?.id ?? '');
-    if (!latest) return;
-    const next = training.nextSet(latest, workout);
-    if (next) voice.say(afterRestCue(setInfo(repos, latest, workout, next)), true);
+    const next = latest ? training.nextSet(latest, workout) : null;
+    if (latest && next) voice.say(nextCue(setInfo(repos, latest, workout, next)), true);
   }, [repos, session?.id, workout, voice]);
 
   const leave = useCallback(async () => {
@@ -166,6 +212,22 @@ export function SessionScreen(): ReactElement {
 
   const elapsed = training.elapsedSeconds(session, now);
   const finished = current === null;
+  const sport = workout ? sportOf(workout) : 'generic';
+  const tint = tintOf(sport);
+  const counting = phase.kind === 'ready' || phase.kind === 'rest';
+
+  const exercise = current ? repos.exercises.byId(current.block.exerciseId) : null;
+  const stage: StageExercise | null = current ? {
+    name: exercise?.name ?? 'Exercício',
+    bodyweight: !(current.set.loadKg ?? current.block.loadKg),
+    target: targetText(current),
+    place: [
+      workout && hasSections(workout.type) && current.block.section !== 'main'
+        ? WORKOUT_SECTION_LABELS[current.block.section] : null,
+      `Exercício ${current.blockIndex + 1} de ${workout?.blocks.length ?? 1}`,
+    ].filter(Boolean).join(' · '),
+    sets: training.setsFor(session, current.block).map((set) => set.completed),
+  } : null;
 
   return (
     <div className="screen session-screen" data-state="entering">
@@ -192,26 +254,22 @@ export function SessionScreen(): ReactElement {
       </header>
 
       {free ? null : (
-        <div className="session-progress">
-          <ProgressBar ratio={progress?.ratio ?? 0} />
-          <span className="t-sm muted-2">
-            {progress?.setsCompleted ?? 0} de {progress?.setsTotal ?? 0} séries ·{' '}
-            {progress?.blocksCompleted ?? 0}/{progress?.blocksTotal ?? 0} exercícios
-          </span>
+        <div
+          className="segments" role="progressbar" aria-label="Séries feitas"
+          aria-valuemin={0} aria-valuemax={progress?.setsTotal ?? 0}
+          aria-valuenow={progress?.setsCompleted ?? 0}
+        >
+          {(workout?.blocks ?? []).map((block) => {
+            const sets = training.setsFor(session, block);
+            const done = sets.filter((set) => set.completed).length;
+            return (
+              <span key={block.id} data-now={String(block.id === current?.block.id)}>
+                <i style={{ width: `${(done / sets.length) * 100}%` }} />
+              </span>
+            );
+          })}
         </div>
       )}
-
-      {workout ? (
-        <MusicButton
-          playlistId={workout.playlistId ?? null}
-          pickTitle="Música do treino"
-          onAttach={(id) => setWorkoutPlaylist(repos, workout.id, id)}
-        />
-      ) : null}
-
-      {restSeconds != null ? (
-        <RestTimer key={restKey} seconds={restSeconds} onDone={restDone} />
-      ) : null}
 
       {free ? (
         <FreeSession workout={workout} elapsedSec={elapsed} />
@@ -221,35 +279,70 @@ export function SessionScreen(): ReactElement {
           <p className="t-title">Treino completo</p>
           <p className="t-sm muted">{clock(elapsed)} · {progress?.setsCompleted} séries</p>
         </div>
-      ) : (
-        <CurrentSet
-          session={session}
-          current={current}
-          onEdit={(patch) =>
-            logSet(repos, session.id, current.block.id, current.set.setIndex, patch)}
-          exerciseName={
-            repos.exercises.byId(current.block.exerciseId)?.name ?? 'Exercício'
-          }
-          sectionLabel={
-            workout && hasSections(workout.type)
-              ? WORKOUT_SECTION_LABELS[current.block.section]
-              : null
-          }
-        />
-      )}
+      ) : stage && current ? (
+        <>
+          <Stage
+            exercise={stage}
+            glyph={workout ? workoutGlyph(workout) : glyphOfSport('generic')}
+            tint={tint}
+            mode={phase.kind === 'waiting' ? 'work' : phase.kind}
+            onHow={() => setShowing({
+              name: stage.name, bodyweight: stage.bodyweight, note: current.block.note,
+            })}
+          >
+            {phase.kind === 'ready' || phase.kind === 'rest' ? (
+              <Countdown
+                key={phase.key}
+                seconds={phase.seconds}
+                resting={phase.kind === 'rest'}
+                onAnnounce={announce}
+                onDone={() => setPhase({ kind: 'work' })}
+              />
+            ) : phase.kind === 'work' && isTimed(current) ? (
+              <WorkClock
+                key={`${current.block.id}-${current.set.setIndex}`}
+                seconds={current.set.durationSec ?? current.block.durationSec ?? 0}
+                onDone={complete}
+              />
+            ) : null}
+          </Stage>
+          <SetEditor
+            current={current}
+            weighted={exercise?.isBodyweight !== true && wantsLoad(stage.name)}
+            onEdit={(patch) =>
+              logSet(repos, session.id, current.block.id, current.set.setIndex, patch)}
+          />
+          {current.block.note ? <p className="t-sm muted">{current.block.note}</p> : null}
+        </>
+      ) : null}
 
       <div className="session-actions">
         {finished ? (
           <Button variant="accent" block label="Terminar treino" onClick={() => setFinishing(true)} />
-        ) : (
-          <>
-            <Button variant="primary" block label="Concluir série" onClick={complete} />
-            <Button variant="ghost" block label="Terminar agora" onClick={() => setFinishing(true)} />
-          </>
+        ) : phase.kind === 'waiting' ? (
+          <Button variant="accent" block icon="play" label="Começar" onClick={() => count('ready', 3)} />
+        ) : counting ? null : (
+          <Button variant="accent" block icon="check" label="Concluir série" onClick={complete} />
         )}
       </div>
 
-      <BlockList session={session} workout={workout} currentBlockId={current?.block.id ?? null} />
+      {workout ? (
+        <MusicButton
+          playlistId={workout.playlistId ?? null}
+          pickTitle="Música do treino"
+          onAttach={(id) => setWorkoutPlaylist(repos, workout.id, id)}
+        />
+      ) : null}
+
+      <BlockList
+        session={session} workout={workout} currentBlockId={current?.block.id ?? null}
+        onShow={setShowing}
+      />
+      {finished ? null : (
+        <Button variant="ghost" block label="Terminar agora" onClick={() => setFinishing(true)} />
+      )}
+
+      {showing ? <ExerciseSheet {...showing} tint={tint} onClose={() => setShowing(null)} /> : null}
 
       {finishing ? (
         <SessionSummarySheet
@@ -261,7 +354,7 @@ export function SessionScreen(): ReactElement {
             platform.voice.cancel();
             const done: DoneInfo = {
               title: workout?.title ?? 'Treino',
-              sport: workout ? sportOf(workout) : 'generic',
+              sport,
               minutes: Math.max(1, Math.round(elapsed / 60)),
             };
             navigate('/treino', { replace: true, state: { done } });
@@ -296,58 +389,40 @@ function FreeSession({ workout, elapsedSec }: {
 }
 
 /**
- * The one thing that matters right now.
- *
- * Reps and load are editable in place: what you planned and what you actually
- * lifted diverge constantly, and making the user leave the set to say so is how
- * logs stop being true.
+ * Repetições e carga, editáveis no sítio: o que se planeou e o que se levantou
+ * afastam-se a toda a hora, e obrigar a sair da série para o dizer é como os
+ * registos deixam de ser verdade.
  */
-function CurrentSet({
-  session, current, exerciseName, sectionLabel, onEdit,
-}: {
-  session: WorkoutSession;
+function SetEditor({ current, weighted, onEdit }: {
   current: NextSet;
-  exerciseName: string;
-  sectionLabel: string | null;
+  /** Sem carga nenhuma no plano, a carga só aparece se a quiserem juntar. */
+  weighted: boolean;
   onEdit: (patch: Partial<import('../../core/types').SetLog>) => void;
-}): ReactElement {
-  const sets = training.setsFor(session, current.block);
+}): ReactElement | null {
+  const [adding, setAdding] = useState(false);
+  const timed = isTimed(current);
+  const load = current.set.loadKg ?? current.block.loadKg;
+  const showLoad = weighted || adding || load != null;
+  if (timed && !showLoad) return null;
 
   return (
-    <div className="session-current">
-      <p className="t-eyebrow">
-        {sectionLabel ? `${sectionLabel} · ` : ''}
-        Exercício {current.blockIndex + 1} · Série {current.set.setIndex + 1} de {sets.length}
-      </p>
-      <h1 className="session-exercise">{exerciseName}</h1>
-
-      <div className="session-targets">
-        {current.set.reps != null || current.block.durationSec == null ? (
-          <Stepper
-            label="Reps"
-            value={current.set.reps ?? 0}
-            step={1}
-            onChange={(reps) => onEdit({ reps })}
-          />
-        ) : null}
-        {current.block.durationSec != null ? (
-          <div className="target">
-            <span className="value t-num">{current.set.durationSec ?? current.block.durationSec}</span>
-            <span className="unit">s</span>
-          </div>
-        ) : null}
+    <div className="set-editor">
+      {timed ? null : (
         <Stepper
-          label="Carga"
-          unit="kg"
-          value={current.set.loadKg ?? 0}
-          step={2.5}
+          label="Reps" value={current.set.reps ?? current.block.reps ?? 0} step={1}
+          onChange={(reps) => onEdit({ reps })}
+        />
+      )}
+      {showLoad ? (
+        <Stepper
+          label="Carga" unit="kg" value={load ?? 0} step={2.5}
           onChange={(loadKg) => onEdit({ loadKg })}
         />
-      </div>
-
-      {current.block.note ? (
-        <p className="t-sm muted session-note">{current.block.note}</p>
-      ) : null}
+      ) : (
+        <button type="button" className="target target-add" onClick={() => setAdding(true)}>
+          <Icon name="plus" size={18} /> Carga
+        </button>
+      )}
     </div>
   );
 }
@@ -386,14 +461,15 @@ function Stepper({
 
 /** The rest of the plan, so the shape of the session is never a surprise. */
 function BlockList({
-  session, workout, currentBlockId,
+  session, workout, currentBlockId, onShow,
 }: {
   session: WorkoutSession;
   workout: Workout | null;
   currentBlockId: string | null;
+  onShow: (exercise: { name: string; bodyweight: boolean; note: string | null }) => void;
 }): ReactElement | null {
   const { repos } = useApp();
-  if (!workout) return null;
+  if (!workout || workout.blocks.length === 0) return null;
 
   return (
     <ol className="session-blocks">
@@ -401,13 +477,24 @@ function BlockList({
         const sets = training.setsFor(session, block);
         const done = sets.filter((set) => set.completed).length;
         const state = done === sets.length ? 'done' : block.id === currentBlockId ? 'current' : 'todo';
+        const exercise = repos.exercises.byId(block.exerciseId);
+        const name = exercise?.name ?? 'Exercício';
+        const bodyweight = !block.loadKg;
+        const move = moveFor(name, bodyweight);
         return (
-          <li key={block.id} className="session-block" data-state={state}>
-            <span className="block-index">{index + 1}</span>
+          <li key={block.id}>
+          <button
+            type="button" className="session-block" data-state={state}
+            aria-label={`Como se faz: ${name}`}
+            onClick={() => onShow({ name, bodyweight, note: block.note })}
+          >
+            <span className="block-thumb" aria-hidden="true">
+              {state === 'done' ? <Icon name="check" size={20} />
+                : move ? <MoveFigure figure={move.figure} playing={false} floor={false} />
+                  : index + 1}
+            </span>
             <span className="grow">
-              <span className="title">
-                {repos.exercises.byId(block.exerciseId)?.name ?? 'Exercício'}
-              </span>
+              <span className="title">{name}</span>
               <span className="sub">
                 {sets.length} x {block.reps ?? block.durationSec ?? '—'}
                 {block.reps != null ? '' : 's'}
@@ -415,6 +502,7 @@ function BlockList({
               </span>
             </span>
             <span className="trail t-num">{done}/{sets.length}</span>
+          </button>
           </li>
         );
       })}

@@ -43,7 +43,7 @@ export function FirstRunCard({ name }: { name: string | null }): ReactElement {
             title="Criar o primeiro hábito"
             sub="Beber água, alongar, ler. Algo que queiras repetir."
             chevron
-            onClick={() => navigate('/agenda')}
+            onClick={() => navigate('/agenda?criar=habito')}
           />
           <Row
             brand="treinos"

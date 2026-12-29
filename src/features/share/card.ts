@@ -13,6 +13,7 @@ import type { SportId } from '../../domain/sport';
 import type { StreakDay, StreakDetail } from '../../domain/streak';
 import { paletteFor, type ArtName } from '../../ui/art';
 import { streakIcon } from '../../ui/BrandIcon';
+import { tintOf } from '../../ui/tints';
 import { glyphOfSport } from '../../ui/sportGlyph';
 import { badgeArt } from '../rewards/look';
 
@@ -32,21 +33,6 @@ export interface ShareCard {
   /** A cor escolhida para a chama, quando o desenho é uma. */
   flame?: FlameColor;
 }
-
-const TINTS: Partial<Record<SportId, readonly [string, string]>> = {
-  strength: ['#FF6A4D', '#A8141F'],
-  running: ['#FF7A5C', '#C2185B'],
-  cycling: ['#35C6E8', '#0A5FA6'],
-  walking: ['#34D39E', '#0B6E54'],
-  basketball: ['#FF9A3D', '#C2410C'],
-  football: ['#4ADE80', '#15703A'],
-  tennis: ['#C4DE2A', '#5F8A0A'],
-  volleyball: ['#FFC93D', '#1C49C9'],
-  swimming: ['#4FC3FF', '#1447B8'],
-  surf: ['#4FC3FF', '#0E7490'],
-  dance: ['#FF74B1', '#7A2BD0'],
-  yoga: ['#B07CFF', '#4C1D95'],
-};
 
 /** "45 min", "1 h 30". Numa imagem sem contexto, "45m" lê-se como metros. */
 export function timeText(minutes: number): string {
@@ -91,7 +77,7 @@ export function workoutCard(input: {
     eyebrow: 'Treino feito',
     big: input.title,
     stats,
-    tint: TINTS[input.sport] ?? ['#FF8A34', '#C2261A'],
+    tint: tintOf(input.sport),
   };
 }
 

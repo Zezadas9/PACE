@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COOLDOWN_SEC, RUN_DONE_CUE, WARMUP_SEC, afterRestCue, cuesBetween, distanceCues, restCue,
+  COOLDOWN_SEC, RUN_DONE_CUE, WARMUP_SEC, countSignal, cuesBetween, distanceCues, nextCue, restCue,
   runGuide, setCue, spokenDistance, spokenDuration, stateAt,
 } from './guidance';
 
@@ -132,10 +132,25 @@ describe('o treino', () => {
   });
 
   it('e o descanso', () => {
-    expect(restCue(90)).toBe('Descansa 1 minuto e meio.');
-    expect(afterRestCue({
+    const next = {
       exercise: 'Remada', section: null, setIndex: 1, setsTotal: 3,
       reps: 10, durationSec: null, loadKg: null,
-    })).toBe('Descanso feito. Remada. Série 2 de 3: 10 repetições.');
+    };
+    expect(restCue(90)).toBe('Descansa 1 minuto e meio.');
+    expect(nextCue(next)).toBe('A seguir: Remada. Série 2 de 3: 10 repetições.');
+    // Num descanso comprido o que vem a seguir diz-se perto do fim; num curto, logo.
+    expect(restCue(90, next)).toBe('Descansa 1 minuto e meio.');
+    expect(restCue(10, next)).toBe('Descansa 10 segundos. A seguir: Remada. Série 2 de 3: 10 repetições.');
+  });
+
+  it('apita três vezes, e só depois começa', () => {
+    const signals = (total: number, resting: boolean): (string | null)[] =>
+      Array.from({ length: total + 1 }, (_, i) => countSignal(total - i, total, resting));
+    expect(signals(6, false)).toEqual([null, null, null, 'count', 'count', 'count', 'go']);
+    expect(signals(5, true)).toEqual([null, null, 'count', 'count', 'count', 'go']);
+    const long = signals(60, true);
+    expect(long.filter((signal) => signal === 'count')).toHaveLength(3);
+    expect(long.filter((signal) => signal === 'next')).toHaveLength(1);
+    expect(long.indexOf('next')).toBeLessThan(long.indexOf('count'));
   });
 });

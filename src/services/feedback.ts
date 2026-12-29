@@ -145,7 +145,8 @@ export class FeedbackService {
         return null;
       }
     }
-    if (this.context.state === 'suspended') void this.context.resume();
+    // O iPhone tem um terceiro estado, 'interrupted', depois de uma chamada.
+    if (this.context.state !== 'running') void this.context.resume();
     return this.context;
   }
 
@@ -245,6 +246,48 @@ export class FeedbackService {
 
     const start = context.currentTime + 0.005;
     for (const note of CUES[cue]) this.strike(context, bus, note, start);
+  }
+
+  /**
+   * Os apitos da contagem de um treino: três iguais, e um mais alto e comprido
+   * no arranque.
+   *
+   * Um apito a sério, e não a marimba do resto da aplicação: tem de se ouvir no
+   * chão de um ginásio, por cima da música, com o telemóvel a dois metros.
+   */
+  beep(kind: 'count' | 'go' | 'end'): void {
+    if (this.hapticsOn) void this.platform.device.haptic(kind === 'count' ? 'medium' : 'heavy');
+    if (!this.soundOn) return;
+    const context = this.ensureContext();
+    if (!context) return;
+
+    const tones = {
+      count: [{ freq: 880, at: 0, length: 0.15 }],
+      go: [{ freq: 1318.5, at: 0, length: 0.55 }],
+      end: [{ freq: 1318.5, at: 0, length: 0.14 }, { freq: 880, at: 0.18, length: 0.3 }],
+    }[kind];
+    const start = context.currentTime + 0.005;
+    for (const { freq, at, length } of tones) {
+      const t = start + at;
+      const out = context.createGain();
+      out.gain.setValueAtTime(0.0001, t);
+      out.gain.exponentialRampToValueAtTime(0.5, t + 0.008);
+      out.gain.setValueAtTime(0.5, t + length * 0.7);
+      out.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      out.connect(context.destination);
+      // Duas ondas com uma oitava de distância: ouve-se num altifalante pequeno.
+      for (const [ratio, level] of [[1, 0.8], [2, 0.25]] as const) {
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.type = 'triangle';
+        tone.frequency.value = freq * ratio;
+        gain.gain.value = level;
+        tone.connect(gain);
+        gain.connect(out);
+        tone.start(t);
+        tone.stop(t + length + 0.02);
+      }
+    }
   }
 
   /**

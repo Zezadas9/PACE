@@ -137,6 +137,8 @@ export type MissionId = 'move' | 'kept' | 'minutes' | 'habits' | 'water' | 'meal
 export interface Mission {
   id: MissionId;
   title: string;
+  /** Como se faz, para quem toca nela. */
+  how: string;
   value: number;
   target: number;
   done: boolean;
@@ -183,7 +185,7 @@ function countWeek(days: Map<DayKey, DayCount>, monday: DayKey): WeekCount {
  */
 function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Mission[] {
   const mission = (id: MissionId, title: string, value: number, target: number): Mission => ({
-    id, title, value: Math.min(Math.floor(value), target), target, done: value >= target,
+    id, title, how: HOW[id], value: Math.min(Math.floor(value), target), target, done: value >= target,
   });
 
   const moves = clamp(before.movement + 1, 2, 5);
@@ -192,7 +194,7 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
 
   const all: Record<MissionId, () => Mission> = {
     move: () => mission('move', `Mexe-te ${moves} vezes`, now.movement, moves),
-    kept: () => mission('kept', 'Faz uma coisa em 5 dias', now.keptDays, 5),
+    kept: () => mission('kept', 'Mantém-te ativo em 5 dias', now.keptDays, 5),
     minutes: () => mission('minutes', `Soma ${minutes} minutos de treino`, now.minutes, minutes),
     habits: () => mission('habits', `Conclui ${habits} hábitos`, now.habit, habits),
     water: () => mission('water', 'Regista água em 4 dias', now.water, 4),
@@ -203,6 +205,17 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
   const third = ROTATION[((weekIndex % ROTATION.length) + ROTATION.length) % ROTATION.length]!;
   return [all.move(), all.kept(), all[third]()];
 }
+
+/** Uma missão que é preciso adivinhar não é uma missão. */
+const HOW: Record<MissionId, string> = {
+  move: 'Conta cada treino, corrida, caminhada ou jogo que registes esta semana.',
+  kept: 'Um dia conta quando fazes pelo menos uma coisa: um treino, um hábito ou uma tarefa. Não têm de ser dias seguidos.',
+  minutes: 'Somam-se os minutos de todos os treinos e atividades desta semana.',
+  habits: 'No Hoje, toca no círculo ao lado do hábito para o dares por feito. Se ainda não tens nenhum, cria um na Agenda, no botão +.',
+  water: 'Regista água em quatro dias diferentes. No Hoje, cada toque na gota é um copo.',
+  meals: 'Regista pelo menos uma refeição em quatro dias diferentes.',
+  sleep: 'Regista a que horas te deitaste e acordaste, em quatro noites.',
+};
 
 /** O número da semana contado de uma segunda-feira fixa, igual em todo o lado. */
 function weekIndexOf(monday: DayKey): number {

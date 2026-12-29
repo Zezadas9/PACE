@@ -63,7 +63,7 @@ export function RewardsScreen(): ReactElement {
         <section>
           <SectionHeader title="Missões da semana" actionLabel="até domingo" />
           <Card className="missions-card">
-            {model.missions.map((mission) => <MissionRow key={mission.id} mission={mission} />)}
+            {model.missions.map((mission) => <MissionRow key={mission.id} mission={mission} explain />)}
           </Card>
         </section>
 

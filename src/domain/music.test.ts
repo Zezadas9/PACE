@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { appOfLink, cleanMusicLink, normalizeTracks, trackSearchLink } from './music';
+import {
+  READY_PLAYLISTS, appOfLink, cleanMusicLink, embedOf, normalizeTracks, readyLink, trackSearchLink,
+} from './music';
 
 describe('links de playlist', () => {
   it('aceita o que as apps de música dão ao partilhar', () => {
@@ -53,5 +55,30 @@ describe('as músicas', () => {
   it('no máximo cinquenta', () => {
     const muitas = Array.from({ length: 80 }, (_, index) => ({ title: `Música ${index}`, artist: 'X' }));
     expect(normalizeTracks(muitas)).toHaveLength(50);
+  });
+});
+
+describe('o leitor dentro da aplicação', () => {
+  it('monta o do Spotify a partir do identificador, sem o resto do link', () => {
+    const link = 'https://open.spotify.com/intl-pt/playlist/37i9dQZF1DX76Wlfdnj7AP?si=abc&x="><script>';
+    expect(embedOf(link)?.src).toBe('https://open.spotify.com/embed/playlist/37i9dQZF1DX76Wlfdnj7AP');
+  });
+
+  it('e o do YouTube, de uma lista ou de um vídeo', () => {
+    expect(embedOf('https://music.youtube.com/playlist?list=PL12345678')?.src).toContain('videoseries?list=PL12345678');
+    expect(embedOf('https://youtu.be/dQw4w9WgXcQ')?.src).toContain('/embed/dQw4w9WgXcQ');
+  });
+
+  it('não inventa leitor para as outras, nem para um link que não é de música', () => {
+    for (const link of [
+      'https://music.apple.com/pt/playlist/treino/pl.123', 'https://spotify.link/abc',
+      'https://open.spotify.com/search/rock', 'https://exemplo.pt/playlist/37i9dQZF1DX76Wlfdnj7AP',
+    ]) expect(embedOf(link)).toBeNull();
+  });
+
+  it('todas as playlists prontas tocam aqui, e nenhuma se repete', () => {
+    expect(READY_PLAYLISTS.every((list) => embedOf(readyLink(list)) !== null)).toBe(true);
+    expect(new Set(READY_PLAYLISTS.map((list) => list.id)).size).toBe(READY_PLAYLISTS.length);
+    expect(READY_PLAYLISTS.every((list) => cleanMusicLink(readyLink(list)) === readyLink(list))).toBe(true);
   });
 });

@@ -303,10 +303,38 @@ export function setCue(info: SetInfo): string {
     + `${alvo ? `: ${alvo}${carga}` : ''}.`;
 }
 
-export function restCue(seconds: number): string {
-  return `Descansa ${spokenDuration(seconds)}.`;
+/** Segundos de preparação quando se passa de um exercício ao outro sem descanso. */
+export const READY_SEC = 6;
+/** Os apitos: um por segundo, nestes que faltam. */
+export const BEEPS = 3;
+/** A quantos segundos do fim do descanso se diz o que vem a seguir. */
+const NEXT_BEFORE_SEC = 11;
+const NEXT_MIN_REST = 18;
+
+/**
+ * No início do descanso. Num descanso curto não há tempo para duas frases, e o
+ * que vem a seguir diz-se logo.
+ */
+export function restCue(seconds: number, next: SetInfo | null = null): string {
+  const rest = `Descansa ${spokenDuration(seconds)}.`;
+  return next && seconds < NEXT_MIN_REST ? `${rest} ${nextCue(next)}` : rest;
 }
 
-export function afterRestCue(next: SetInfo): string {
-  return `Descanso feito. ${setCue(next)}`;
+export function nextCue(next: SetInfo): string {
+  return `A seguir: ${setCue(next)}`;
+}
+
+export type RestSignal = 'next' | 'count' | 'go' | null;
+
+/**
+ * O que acontece neste segundo de uma contagem.
+ *
+ * O anúncio vem antes dos apitos, e não depois: quem ouve três apitos já tem de
+ * saber para que exercício está a ir.
+ */
+export function countSignal(left: number, total: number, resting: boolean): RestSignal {
+  if (left <= 0) return 'go';
+  if (left <= BEEPS) return 'count';
+  if (resting && left === NEXT_BEFORE_SEC && total >= NEXT_MIN_REST) return 'next';
+  return null;
 }

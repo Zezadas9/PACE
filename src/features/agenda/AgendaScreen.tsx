@@ -51,10 +51,17 @@ export function AgendaScreen(): ReactElement {
   const feedback = useFeedback();
   const version = useStoreVersion();
 
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [view, setView] = useState<AgendaView>(() => viewParam(params.get('vista')) ?? 'day');
   const [anchor, setAnchor] = useState<DayKey>(() => dayParam(params.get('dia')) ?? todayKey());
-  const [sheet, setSheet] = useState<SheetState>(null);
+  const [sheet, setSheet] = useState<SheetState>(
+    () => (params.get('criar') === 'habito' ? { kind: 'habit' } : null),
+  );
+
+  // Um pedido de criar vale uma vez: voltar atrás não reabre o formulário.
+  useEffect(() => {
+    if (params.has('criar')) setParams({}, { replace: true });
+  }, [params, setParams]);
 
   // Chegar à agenda já estando nela não a volta a montar: sem isto, o botão
   // "Ver na agenda" mudava o endereço e deixava o ecrã no mesmo sítio.

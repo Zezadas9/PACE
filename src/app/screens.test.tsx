@@ -197,6 +197,58 @@ describe('um treino sem exercícios', () => {
   });
 });
 
+describe('um treino com exercícios', () => {
+  const start = (repos: Repositories): void => {
+    week(repos);
+    const legs = repos.workouts.where((workout) => workout.blocks.length > 0)[0]!;
+    startSession(repos, legs.id, todayKey());
+  };
+
+  it('conta antes de começar, mostra a figura e explica como se faz', async () => {
+    await open('/treino/sessao', start);
+    expect(text()).toContain('Prepara-te');
+    expect(document.querySelector('.stage .move-figure')).not.toBeNull();
+    expect(text()).not.toContain('Concluir série');
+
+    await tap('Começar já');
+    expect(text()).not.toContain('Prepara-te');
+    await tap('Concluir série');
+    expect(text()).toContain('Descanso');
+    await tap('Saltar');
+    expect(text()).toContain('Concluir série');
+
+    await tap('Como se faz');
+    expect(text()).toContain('Cuidado:');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('a música escolhida toca aqui, e continua noutro ecrã', async () => {
+    await open('/treino/sessao', start);
+    await act(async () => { document.querySelector<HTMLElement>('.music-pill')!.click(); });
+    await act(async () => { document.querySelector<HTMLElement>('.ready-list')!.click(); });
+    expect(document.querySelector('iframe')).toBeNull();
+    await tap('Ouvir');
+    const frame = document.querySelector('iframe');
+    expect(frame?.getAttribute('src')).toMatch(/^https:\/\/open\.spotify\.com\/embed\/playlist\//);
+    await go('/hoje');
+    expect(document.querySelector('iframe')).toBe(frame);
+    await tap('Parar a música');
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+});
+
+describe('os hábitos', () => {
+  it('criam-se a partir do Hoje', async () => {
+    await open('/hoje', (repos) => {
+      week(repos);
+      for (const habit of repos.habits.all()) repos.habits.remove(habit.id);
+    });
+    await tap('Criar hábito');
+    expect(window.location.hash).toBe('#/agenda');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+});
+
 describe('a IA', () => {
   const ask = async (question: string): Promise<void> => {
     await type('input[aria-label="Mensagem"]', question);

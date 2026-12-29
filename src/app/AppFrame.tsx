@@ -10,6 +10,8 @@ import { Outlet, useLocation } from 'react-router-dom';
 import {
   ACTIVITY_SESSION_PATH, ONBOARDING_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
 } from '../core/constants';
+import { MusicPlayer } from '../features/music/MusicPlayer';
+import { useNowPlaying } from '../features/music/player';
 import { DoneHost } from '../features/rewards/DoneSheet';
 import { RewardWatcher } from '../features/rewards/RewardWatcher';
 import { FLAME_PALETTES, flameVars } from '../ui/art';
@@ -37,6 +39,8 @@ export function AppFrame(): ReactElement {
     || location.pathname === ACTIVITY_SESSION_PATH
     || location.pathname === SUBSCRIPTION_PATH;
 
+  const music = useNowPlaying() !== null;
+
   useHardwareBack();
   useTheme();
   useFlameColor();
@@ -49,10 +53,11 @@ export function AppFrame(): ReactElement {
   useAccountSync();
 
   return (
-    <div className="app" data-chrome={bare ? 'bare' : 'full'}>
+    <div className="app" data-chrome={bare ? 'bare' : 'full'} data-player={music ? 'on' : undefined}>
       <main className="screens">
         <Outlet />
       </main>
+      <MusicPlayer />
       <TabBar />
       <DoneHost />
       <RewardWatcher paused={bare} />
