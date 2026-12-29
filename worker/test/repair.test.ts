@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { ACTION_KINDS, actionSchema } from '../src/schema';
 import { repairTurn } from '../src/repair';
@@ -23,7 +24,7 @@ describe('as ações que o modelo pode propor', () => {
     // O telemovel tem a sua copia da lista, e uma acao que ele nao conheca nao
     // aparece. Le-se o ficheiro em vez de o importar: sao pacotes separados, e o
     // GitHub compila o frontend sem as dependencias do Worker.
-    const client = readFileSync(new URL('../../src/platform/web/remoteAssistant.ts', import.meta.url), 'utf8');
+    const client = readFileSync(fileURLToPath(new URL('../../src/platform/web/remoteAssistant.ts', import.meta.url).href), 'utf8');
     const list = client.match(/const ACTION_KINDS = \[([^\]]*)\]/)?.[1] ?? '';
     expect([...list.matchAll(/'(\w+)'/g)].map((match) => match[1]).sort()).toEqual([...ACTION_KINDS].sort());
   });
