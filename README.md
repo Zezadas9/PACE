@@ -422,11 +422,11 @@ Com a categoria autorizada, o pedido leva os últimos sete dias já somados
 (`nutritionDigest()`), com o que não se sabe contado à parte. As contas fazem-se na
 aplicação, e não no modelo.
 
----
-
 Vai também o que se comeu em cada refeição dessa semana: nome, marca,
 quantidade e valores, com a última refeição registada à cabeça. É o que deixa
 perguntar "este snack é saudável?" sem o descrever outra vez.
+
+---
 
 ## A camada de IA
 
