@@ -6,8 +6,7 @@
  * on the web today and on device later.
  */
 
-import type {
-  AuthPort, AuthSession, BackgroundPort, GeolocationPort, HealthMetric,
+import type { BackgroundPort, GeolocationPort, HealthMetric,
   HealthPort, HealthSample, NetworkPort, NetworkStatus,
   PermissionState, Position, SensorPort,
 } from '../types';
@@ -16,7 +15,7 @@ import type { ActivitySession } from '../../core/types';
 /** navigator.geolocation genuinely works in a browser, so this one is real. */
 export class WebGeolocationPort implements GeolocationPort {
   async isAvailable(): Promise<boolean> {
-    return 'geolocation' in navigator;
+    return !!navigator.geolocation;
   }
 
   async checkPermission(): Promise<PermissionState> {
@@ -36,7 +35,7 @@ export class WebGeolocationPort implements GeolocationPort {
   }
 
   async getCurrent(): Promise<Position | null> {
-    if (!('geolocation' in navigator)) return null;
+    if (!navigator.geolocation) return null;
     return new Promise((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (position) => resolve(toPosition(position)),
@@ -47,7 +46,7 @@ export class WebGeolocationPort implements GeolocationPort {
   }
 
   watch(handler: (position: Position) => void): () => void {
-    if (!('geolocation' in navigator)) return () => {};
+    if (!navigator.geolocation) return () => {};
     const id = navigator.geolocation.watchPosition(
       (position) => handler(toPosition(position)),
       () => {},
@@ -134,23 +133,6 @@ export class UnavailableSensorPort implements SensorPort {
     return () => {};
   }
   watchHeartRate(): () => void {
-    return () => {};
-  }
-}
-
-/** Auth arrives in a later phase; the shape is fixed so callers can be written. */
-export class UnimplementedAuthPort implements AuthPort {
-  async isAvailable(): Promise<boolean> {
-    return false;
-  }
-  async getSession(): Promise<AuthSession | null> {
-    return null;
-  }
-  async signIn(): Promise<AuthSession> {
-    throw new Error('Autenticação ainda não está disponível nesta fase.');
-  }
-  async signOut(): Promise<void> {}
-  onSessionChange(): () => void {
     return () => {};
   }
 }

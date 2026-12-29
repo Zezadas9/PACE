@@ -135,10 +135,8 @@ export function ConsentScreen(): ReactElement {
           {platform.assistant.isRemote()
             ? 'Para responder, as categorias que ligares acima são enviadas ao servidor '
               + 'da PACE, que fala com o modelo. Nada disto é guardado lá: o servidor '
-              + 'responde e esquece. Se ficar sem rede, responde o motor que corre no '
-              + 'teu telemóvel.'
-            : 'Tudo isto acontece no teu telemóvel: o assistente corre localmente e '
-              + 'nada é enviado para fora.'}
+              + 'responde e esquece.'
+            : 'Esta cópia da aplicação não tem a IA ligada, por isso nada é enviado.'}
         </p>
       </Card>
 

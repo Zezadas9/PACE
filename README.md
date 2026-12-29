@@ -45,7 +45,7 @@ src/
     metrics.ts           IMC, categoria, idade, intervalo de referência, TMB
     progress.ts          progresso diário, sequências, vista semanal
     nutrition.ts         totais por refeição e por dia, com o que não sabe
-    coach/               o assistente: intenções, segurança, planos, evidência
+    coach/               o assistente: tipos, segurança, evidência, plano de corrida
   data/              persistência
     snapshot.ts          forma do documento guardado + migrações
     store.ts             snapshot em memória, escrita debounced, reatividade
@@ -224,6 +224,9 @@ decorrido e um cronómetro de descanso que arranca sozinho ao concluir uma séri
 steppers: o que se planeia e o que se levanta divergem constantemente, e obrigar
 a sair da série para o dizer é como os registos deixam de ser verdadeiros.
 
+Um treino sem exercícios (um jogo de ténis, uma aula de dança) mostra o relógio e
+quanto falta para o tempo marcado, em vez de séries.
+
 A alteração aplica-se **à série em que estás**, não retroativamente às anteriores.
 
 No fim: duração real medida pelo relógio, exercícios e séries concluídos, volume
@@ -256,6 +259,8 @@ repor a aplicação inteira.
 
 ## Atividade
 
+A Atividade vive no separador Treino, ao lado dos treinos.
+
 Seis tipos — corrida, caminhada, caminhada rápida, bicicleta, hiking e outro —
 lidos pela métrica certa: quem corre pensa em minutos por quilómetro, quem
 pedala pensa em quilómetros por hora. Mostrar a errada é o detalhe que denuncia
@@ -275,6 +280,10 @@ segundo plano, sem uma linha mudar no ecrã.
 Dois filtros protegem o percurso: um ponto que o telemóvel admite ser impreciso
 (>40 m) é descartado, e um ponto a menos de 8 m do anterior é ignorado — sem
 isso, esperar num semáforo acrescenta cem metros de rabisco ao traçado.
+
+Num browser, o iPhone para o GPS quando o ecrã se apaga. Quando ficam mais de 60
+segundos e 100 metros sem pontos, o ecrã, o resumo e o detalhe dizem quanto tempo
+falta, e que esse troço conta em linha reta.
 
 ### O mapa
 
@@ -378,34 +387,20 @@ inventar progresso.
 
 ## A camada de IA
 
-### A decisão que está por trás de tudo o resto
+### Quem responde é a IA, sempre
 
-Há **dois** motores por trás do mesmo ecrã, e a mesma interface para os dois.
+Todas as respostas vêm do Claude, através de um Cloudflare Worker (ver a secção
+do backend, mais abaixo). **Não há respostas escritas de antemão.** Já houve um
+motor de regras no telemóvel que respondia quando o servidor falhava, e uma frase
+feita passava por uma resposta pensada. Saiu.
 
-O **motor local** é determinístico e corre no telemóvel: lê os dados que o
-utilizador autorizou, faz contas, cita a fonte e **propõe ações concretas**. A
-mesma pergunta com os mesmos dados dá a mesma resposta, o que também quer dizer
-que é testável — e um treinador que não se consegue testar não devia dar
-conselhos a ninguém. É ele que responde quando não há backend configurado, e é
-ele que continua a ser dono das ações que escrevem na aplicação.
+Quando a IA não responde, o ecrã diz porquê — sem internet, demorou de mais, o
+limite do dia, o servidor com problemas — e guarda a pergunta com os anexos para
+"Tentar outra vez". A única exceção é a segurança: perante sinais de urgência, a
+falha vem com a indicação de ligar 112.
 
-O **motor remoto** é o Claude, através de um Cloudflare Worker (ver a secção do
-backend, mais abaixo). Nunca houve — nem há — uma chave de API no bundle: uma
-chave dentro de uma aplicação instalada é uma chave pública, extraída em cinco
-minutos. A chave vive no Worker, o browser conhece só o endereço dele, e a
-resposta do modelo é validada antes de chegar ao ecrã.
-
-Os dois entram pela mesma porta, `AssistantPort`, e devolvem o mesmo
-`CoachTurn`. Os ecrãs, o consentimento e as regras de segurança não mudam uma
-linha entre um e outro:
-
-```ts
-export interface AssistantPort extends Capability {
-  isRemote(): boolean;          // false no motor local: nada sai do dispositivo
-  readonly engine: string;
-  respond(request: AssistantRequest): Promise<AssistantReply>;
-}
-```
+A chave da Anthropic nunca está no bundle: vive no Worker, o browser conhece só o
+endereço dele, e a resposta do modelo é validada antes de chegar ao ecrã.
 
 ### Nunca inventar evidência
 
@@ -438,101 +433,26 @@ prometer o contrário seria mentir com uma caixa de seleção.
 
 ### O que faz
 
-| Pedido | O que acontece |
-| --- | --- |
-| "Cria-me um treino de pernas de 45 minutos" | Monta a sessão ao contrário, a partir do orçamento de tempo: aquecimento, multiarticulares, acessório, e para quando o tempo acaba. Devolve **[Adicionar treino]**. |
-| "Este treino está equilibrado?" | Lê volume semanal por grupo, frequência, distribuição, duração, RPE e descanso. Diz o que está bem, o que merece atenção, o que falta — e o que não dá para saber. |
-| "Quero conseguir correr 10 km" | Progressão desde o ponto onde a pessoa está (ou desde corrida/caminhada alternadas), com subida travada em 10% e uma semana leve a cada quatro. Depois de cada sessão pergunta como correu e adapta: duas difíceis seguidas baixa, duas fáceis sobe. |
-| "Como está a minha evolução?" | Tendências de consistência, volume levantado, ritmo e carga interna, com saltos de carga assinalados. |
-| "Tenho consumido pouca proteína?" | Lê o diário e converte para g/kg quando há peso. Se um quarto dos alimentos não tiver valores, diz que a estimativa não chega — em vez de dar uma média decorativa. |
-| "Sugere hábitos" / "Organiza a minha semana" | Propõe, com justificação e fonte. A semana mostra o que fica **intocado** antes de perguntar. |
+Conversa, lê fotografias, vídeos e ficheiros, e **propõe ações**: treinos, planos
+de corrida, hábitos, refeições, alimentos, eventos, horários e playlists. Cada
+proposta traz um cartão com o que exatamente vai acontecer, e um botão. Nada é
+escrito na aplicação sem esse toque, e uma proposta de semana nunca mexe em
+compromissos que não mostrou: abre uma folha onde cada linha muda de dia, muda de
+hora ou sai.
 
-Cada resposta que pode virar alguma coisa traz um cartão com o que exatamente
-vai acontecer, e um botão. Nada é escrito na aplicação sem esse toque — e a
-proposta de semana nunca mexe em compromissos que não mostrou.
-
-### A agenda, por escrito
-
-Escreve-se a semana como se fala:
-
-> "Quero treinar musculação 4 vezes por semana, correr 2 vezes, caminhar todos
-> os dias e beber água regularmente."
-
-E o que sai é uma proposta com dias e horas, pela ordem que faz sentido a quem
-lê: **primeiro o que está livre**, depois a proposta, depois o que fica
-intocado, e só no fim o resumo do que vai ser criado.
-
-O que `agenda-plan.ts` faz antes de propor seja o que for:
-
-- **Lê o que já está marcado** — hábitos com hora, planos de treino com dia e
-  hora, eventos, tarefas — e transforma isso em espaço ocupado. As janelas
-  livres são o que sobra.
-- **Desconta o que já existe.** Quem já caminha todos os dias às 18:00 não
-  recebe uma proposta para caminhar todos os dias às 13:00. A resposta diz o que
-  encontrou: *"Já tinhas, e não mexo: …"*.
-- **Espaça os treinos.** Quatro sessões caem em segunda, quarta, sexta e
-  domingo, não em quatro dias seguidos: o descanso faz parte do treino.
-- **Afasta as corridas dos dias de força**, quando há dias livres para isso.
-- **Respeita a altura do dia** — "quero correr de manhã" muda as horas, e uma
-  sessão que não caiba na janela pedida desliza para a mais próxima que a
-  aguente.
-- **Diz o que não coube**, em vez de o encaixar por cima de alguma coisa.
-
-Também entende correções: *"não consigo treinar à quarta"* (propõe passar o
-treino desse dia para o dia livre mais próximo) e *"passa o treino de sexta para
-sábado"* (troca só esse dia, e diz que os outros ficam).
-
-**Nada disto escreve na agenda.** A ação abre uma folha onde cada linha pode
-mudar de dia, mudar de hora ou ser apagada, com o resumo em cima — *"Vou
-adicionar: 4 treinos, 2 corridas, 7 caminhadas"* — e dois botões. Aceitar,
-editar ou rejeitar são três coisas que existem mesmo, não uma frase no ecrã.
-
-### A conversa tem memória
-
-Uma mensagem sozinha não chega. "Mas eu queria que fosse só de superiores" não
-tem verbo, não tem a palavra treino e não quer dizer nada — a não ser contra o
-pedido anterior, onde quer dizer tudo.
-
-Por isso cada resposta guarda o que entendeu (`CoachTurn.intent`), e a mensagem
-seguinte é lida contra ela: `refine(anterior, nova)`. O que a correção traz
-ganha, o resto vem de trás. É o que faz com que "só de superiores" continue a
-ser um treino de 45 minutos, e "faz antes em casa" mantenha o HIIT que estava a
-ser montado.
-
-Sem isto, o assistente respondia "não percebi" à segunda frase de qualquer
-conversa normal — que foi exatamente o que aconteceu antes de existir.
-
-### Os temas cobertos
-
-Treino (força, HIIT, funcional, calistenia, pilates, mobilidade, com ou sem
-equipamento, por grupo muscular ou por metade do corpo), corrida, caminhada e
-bicicleta, alimentação e ideias de refeições, hábitos, sono, recuperação,
-alongamentos, o que está marcado para hoje, e a organização da semana.
-
-O vocabulário é deliberadamente largo — "superiores", "inferiores", "em casa",
-"sem pesos", "durmo mal", "estou cansado", "quero alongar" — e quando mesmo
-assim não chega, a resposta **não é um beco**: pega no que a mensagem trouxe
-(um músculo, um tempo, uma distância) e oferece o passo seguinte.
+Com cada pergunta seguem as últimas mensagens da conversa, **com um resumo do que
+a IA propôs** — é o que deixa "mas só de superiores" corrigir o treino anterior.
 
 ### Segurança
 
-`domain/coach/safety.ts` corre **antes** de qualquer intenção ser lida. Sinais de
-urgência (dor no peito, falta de ar, desmaio) devolvem uma resposta que manda
-ligar 112 e recusa dar treino ou alimentação. Sintomas, lesões, medicação,
-gravidez ou perturbações alimentares encaminham para um profissional. Nos dois
-casos a resposta vem **sem ações** — não há nada para adicionar a uma agenda
-quando a pergunta certa é para o médico.
+`domain/coach/safety.ts` lê a pergunta no telemóvel. Se ela tiver sinais de
+urgência (dor no peito, falta de ar, desmaio) e a IA não responder, a pessoa vê a
+indicação de ligar 112, e não uma mensagem de erro. O resto da triagem está nas
+instruções do modelo: sintomas, lesões, medicação, gravidez ou perturbações
+alimentares encaminham para um profissional.
 
 Os termos são propositadamente amplos: um falso positivo custa uma frase a mais
 a mandar procurar ajuda, um falso negativo custa muito mais.
-
-### Testes
-
-58 testes no domínio do assistente cobrem o triagem clínica, a leitura de
-intenções, o orçamento de tempo dos treinos, os travões da progressão de corrida,
-a adaptação ao feedback, a dedução de hábitos repetidos, a continuidade da conversa e as regras de
-consentimento — incluindo a mais importante: que sem dados a resposta é "não
-sei", e não um número.
 
 ---
 
@@ -754,12 +674,9 @@ O Worker é a única peça que conhece a `ANTHROPIC_API_KEY`. Ela nunca está no
 bundle, nunca é uma variável `VITE_*`, nunca entra num commit. O browser só
 conhece `VITE_PACE_API_URL` — o endereço público do Worker.
 
-**Sem `VITE_PACE_API_URL`, a aplicação funciona na mesma**: o assistente usa o
-motor local, determinístico, que corre no dispositivo. Com a variável definida,
-tenta o Claude primeiro e **cai no motor local** se a rede falhar, se o Worker
-não estiver configurado, se der timeout (150 s — um plano de dez semanas leva
-perto de um) ou se a resposta não couber no formato. Uma falha rápida de rede ou
-do servidor é tentada outra vez, uma só, antes de desistir. O ecrã diz, numa linha discreta, quando isso aconteceu.
+**Sem `VITE_PACE_API_URL`** a aplicação funciona, mas sem IA e sem contas. Uma
+falha rápida de rede ou do servidor é tentada outra vez, uma só. O limite de
+espera é de 150 s: um plano de dez semanas leva perto de um minuto.
 
 ### O que o modelo pode e não pode fazer
 
@@ -889,20 +806,45 @@ pedido, para `…workers.dev/api/coach`, sem cabeçalho de autenticação.
 
 ### Verificações
 
+`src/app/screens.test.tsx` monta a aplicação inteira e abre todos os ecrãs com
+dados: um ecrã que rebente falha ali.
+
 ```bash
 npm run typecheck && npm test && npm run build   # frontend
 npm run worker:typecheck && npm run worker:test  # Worker
 ```
 
-### O que falta antes de isto ser público
+### Limites de uso
 
-O Worker tem um limite por IP (20 pedidos por minuto), e convém dizer o que
-isso é: proteção básica. Cada isolate da Cloudflare tem a sua própria memória,
-portanto o limite é por isolate, e um IP partilhado conta como um utilizador
-só. **Antes de abrir isto ao público é preciso autenticação** — sem saber quem
-está a pedir, não há forma de impor um limite por pessoa nem de responsabilizar
-o uso. Um contador partilhado (Durable Object ou KV) resolve a parte técnica; a
-identidade é que ainda não existe.
+Há dois. Por minuto, 20 pedidos por IP, na memória de cada isolate: trava um
+script. E **por dia** (`worker/src/uso.ts`), num contador partilhado no KV: 60
+perguntas por conta, ou 150 por rede para quem não tem conta. O KV não soma de
+forma atómica, portanto é um teto aproximado, e não uma fatura. O IP nunca é
+guardado, só um resumo dele com a data.
+
+---
+
+## A conta
+
+Uma conta é um **código** (`PACE-XXXXX-XXXXX-XXXXX-XXXXX`), sem email nem
+palavra-passe. O telemóvel gera-o, e dele saem três coisas: o nome da conta, a
+senha que a abre, e a chave que cifra os dados (HKDF e AES-GCM). O código e a
+chave nunca saem do telemóvel. O servidor guarda um bloco que não sabe ler.
+
+**Sem o código ninguém recupera a conta.** O ecrã diz isso antes de a criar, e só
+avança depois de "Já guardei o código".
+
+- Guarda-se sozinha pouco depois de cada mudança, e ao voltar à aplicação.
+- Se dois telemóveis mudaram, juntam-se os registos de ambos (`data/merge.ts`).
+  De um registo que exista nos dois fica a versão mais recente. O preço: algo
+  apagado num volta, se o outro também tiver mudado entretanto.
+- Não viajam a licença, os avisos nem o código, que são de cada telemóvel. O
+  código também não vai no ficheiro de cópia de segurança.
+- O Worker (`worker/src/conta.ts`) usa o KV do lembrete. Cada gravação tem uma
+  marca única, e uma gravação atrasada é recusada em vez de escrever por cima.
+
+Quem não tem conta vê um lembrete no Hoje quando já tem registos que custe perder
+e não faz uma cópia há 30 dias.
 
 ---
 
@@ -1181,8 +1123,7 @@ quando `data-native="true"`.
 
 ## O que falta (fases seguintes)
 
-- Base de dados de alimentos e leitura de código de barras.
-- Um modelo de linguagem por trás do assistente, quando houver back-end para
-  guardar a chave.
-- Autenticação e sincronização com backend.
+- Leitura de código de barras.
+- GPS com o ecrã bloqueado e Apple Health: o iPhone só os dá a aplicações
+  nativas. Até lá, o percurso diz quando lhe falta um bocado.
 - Empacotamento nativo, seguindo a secção acima.

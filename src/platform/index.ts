@@ -23,22 +23,26 @@ import { WebDevicePort } from './web/device';
 import { createWebStoragePort } from './web/storage';
 import {
   UnavailableBackgroundPort, UnavailableHealthPort, UnavailableSensorPort,
-  UnimplementedAuthPort, WebGeolocationPort, WebNetworkPort,
+  WebGeolocationPort, WebNetworkPort,
 } from './web/capabilities';
 import { WebNotificationsPort } from './web/notifications';
-import { LocalAssistantPort } from './web/assistant';
-import { RemoteAssistantPort, withLocalFallback } from './web/remoteAssistant';
+import { RemoteAssistantPort, UnavailableAssistantPort } from './web/remoteAssistant';
 import { UnavailablePushPort, WebPushPort } from './web/push';
 import { RemoteLicencePort, UnmanagedLicencePort } from './web/licence';
 import { WebVoicePort } from './web/voice';
 import { WebSharePort } from './web/share';
+import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
 import type { Platform } from './types';
 import { RemoteFoodDatabase, UnavailableFoodDatabase } from './web/foodDatabase';
 
 export async function createWebPlatform(): Promise<Platform> {
   const device = new WebDevicePort();
+  const info = await device.getInfo();
+  // Pede ao sistema que não apague os dados quando lhe falta espaço. Só com a
+  // aplicação instalada: num separador, há browsers que perguntam à pessoa.
+  if (info.isStandalone) void navigator.storage?.persist?.().catch(() => false);
   return {
-    info: await device.getInfo(),
+    info,
     storage: createWebStoragePort(),
     device,
     notifications: new WebNotificationsPort(),
@@ -47,7 +51,7 @@ export async function createWebPlatform(): Promise<Platform> {
     health: new UnavailableHealthPort(),
     sensors: new UnavailableSensorPort(),
     network: new WebNetworkPort(),
-    auth: new UnimplementedAuthPort(),
+    account: createAccount(),
     assistant: createAssistant(),
     foodDatabase: createFoodDatabase(),
     push: createPush(),
@@ -58,20 +62,19 @@ export async function createWebPlatform(): Promise<Platform> {
 }
 
 /**
- * O assistente que a aplicação vai usar.
- *
- * Com `VITE_PACE_API_URL` definido, fala com o Worker e tem o motor local por
- * baixo. Sem ele — que é o caso de quem clona o repositório e corre o `dev` —
- * fica só o motor local, que responde a tudo sem rede nenhuma.
+ * O assistente que a aplicação vai usar: a IA, através do Worker.
  *
  * A variável é um URL público, não um segredo: é o endereço do backend, e a
- * chave da API vive lá dentro.
+ * chave da API vive lá dentro. Sem ela não há assistente, e o ecrã di-lo.
  */
 function createAssistant(): Platform['assistant'] {
-  const local = new LocalAssistantPort();
   const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  if (!url) return local;
-  return withLocalFallback(new RemoteAssistantPort(url), local);
+  return url ? new RemoteAssistantPort(url) : new UnavailableAssistantPort();
+}
+
+function createAccount(): Platform['account'] {
+  const url = import.meta.env.VITE_PACE_API_URL?.trim();
+  return url ? new RemoteAccountPort(url) : new UnavailableAccountPort();
 }
 
 /**

@@ -15,7 +15,6 @@
 
 import type { ActivitySession, DayKey } from '../core/types';
 import type { CoachContext, CoachTurn } from '../domain/coach/types';
-import type { CoachIntent } from '../domain/coach/intent';
 
 export type PlatformName = 'web' | 'ios' | 'android';
 
@@ -188,26 +187,32 @@ export interface NetworkPort extends Capability {
   onStatusChange(handler: (status: NetworkStatus) => void): () => void;
 }
 
-/* --- Auth ----------------------------------------------------------------- */
+/* --- Conta ------------------------------------------------------------------ */
 
-export interface AuthSession {
-  userId: string;
-  accessToken: string;
-  refreshToken: string | null;
-  expiresAt: string | null;
+/** O nome da conta e a senha para a abrir. Saem os dois do código. */
+export interface AccountCredentials {
+  id: string;
+  token: string;
 }
 
-/**
- * Not implemented in this phase. The port exists so that when sign-in arrives,
- * the token store, the sync service and the sign-out flow already have a shape
- * to talk to — and so native SSO (Sign in with Apple, Credential Manager) can
- * replace a web redirect without touching callers.
- */
-export interface AuthPort extends Capability {
-  getSession(): Promise<AuthSession | null>;
-  signIn(provider: 'password' | 'apple' | 'google', payload?: unknown): Promise<AuthSession>;
-  signOut(): Promise<void>;
-  onSessionChange(handler: (session: AuthSession | null) => void): () => void;
+export type AccountRead =
+  /** `data` é null quando a versão é a que já se tinha. */
+  | { state: 'ok'; version: string; updatedAt: string; data: string | null }
+  | { state: 'missing' }
+  | { state: 'failed' };
+
+export type AccountSave =
+  | { state: 'ok'; version: string; updatedAt: string }
+  /** Outro telemóvel guardou entretanto. */
+  | { state: 'conflict' }
+  | { state: 'failed' };
+
+/** Onde a conta fica guardada. Só vê dados já cifrados. */
+export interface AccountPort {
+  available(): boolean;
+  read(credentials: AccountCredentials, known: string | null): Promise<AccountRead>;
+  save(credentials: AccountCredentials, base: string | null, data: string): Promise<AccountSave>;
+  remove(credentials: AccountCredentials): Promise<boolean>;
 }
 
 /* --- Partilha --------------------------------------------------------------- */
@@ -218,6 +223,8 @@ export type ShareOutcome = 'shared' | 'cancelled' | 'saved';
 export interface SharePort extends Capability {
   /** Abre o menu do sistema com a imagem. Só funciona dentro de um toque. */
   image(blob: Blob, filename: string): Promise<ShareOutcome>;
+  /** Abre o menu do sistema com um texto. False quando não há menu. */
+  text(text: string): Promise<boolean>;
   save(blob: Blob, filename: string): ShareOutcome;
 }
 
@@ -228,20 +235,12 @@ export interface SharePort extends Capability {
 /**
  * De onde vem a resposta do assistente.
  *
- * Há duas implementações, e o contrato é o mesmo para as duas:
- *
- * - o **motor local**, determinístico, que corre no dispositivo e não fala com
- *   ninguém;
- * - o **remoto**, que fala com o Worker da PACE — e só com ele, porque a chave
- *   da Anthropic nunca sai do backend. Uma chave dentro de uma app instalada é
- *   uma chave pública.
- *
- * O remoto tem sempre o local por baixo: se a rede falhar, se o backend não
- * estiver configurado ou se a resposta não couber no formato, responde o motor
- * local e o ecrã diz que foi assim.
+ * Da IA, através do Worker da PACE — e só dele, porque a chave da Anthropic
+ * nunca sai do backend. Quando não dá, `respond` falha com o motivo. Não há
+ * resposta de substituição: o que aparece como resposta foi o modelo a escrever.
  */
 export interface AssistantPort extends Capability {
-  /** False no motor local: nada sai do dispositivo. */
+  /** False quando esta cópia da aplicação não tem servidor. */
   isRemote(): boolean;
   /** O nome do motor, para os ecrãs poderem ser honestos sobre o que é. */
   readonly engine: string;
@@ -252,13 +251,6 @@ export interface AssistantRequest {
   message: string;
   /** O contexto já filtrado pelas autorizações do utilizador. */
   context: CoachContext;
-  /**
-   * O que foi entendido na resposta anterior.
-   *
-   * Sem isto, "mas só de superiores" é uma frase sem sentido. Com isto, é uma
-   * correção ao pedido de treino que veio antes.
-   */
-  previousIntent?: CoachIntent | null;
   /**
    * As últimas mensagens da conversa, já reduzidas.
    *
@@ -272,9 +264,6 @@ export interface AssistantRequest {
    * Varios de uma vez: um horario tem duas paginas, um plano vem em tres
    * fotografias. Os dados vao em base64 ja reduzidos pelo cliente — o original
    * de 4 MB da camara nao atravessa a rede.
-   *
-   * O motor local nao os le. Uma pergunta com anexos que caia no fallback e
-   * respondida a dizer isso, e nao a fingir que viu.
    */
   attachments?: AssistantAttachment[];
 }
@@ -301,17 +290,6 @@ export interface AssistantReply {
   engine?: string;
   /** Verdadeiro quando a resposta veio do backend. */
   remote?: boolean;
-  /** Verdadeiro quando o remoto falhou e respondeu o motor local. */
-  fallback?: boolean;
-  /**
-   * Porque é que o remoto não respondeu.
-   *
-   * Sem isto, o ecrã dizia sempre a mesma frase — "não cheguei ao assistente
-   * online" — para cinco causas diferentes, e quem a lia não ficava a saber se
-   * havia alguma coisa a fazer. Há: sem rede espera-se, com o backend a
-   * recusar não vale a pena insistir.
-   */
-  fallbackReason?: string;
 }
 
 /* --- Base de dados de alimentos ------------------------------------------- */
@@ -415,7 +393,7 @@ export interface Platform {
   health: HealthPort;
   sensors: SensorPort;
   network: NetworkPort;
-  auth: AuthPort;
+  account: AccountPort;
   assistant: AssistantPort;
   foodDatabase: FoodDatabasePort;
   push: PushPort;

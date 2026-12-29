@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
+import type { CoachMessage } from '../core/types';
 import type { StoragePort } from '../platform/types';
-import { aiSettings, applyAction, grantAll, grantedCount, setCategory, setEnabled } from './coach';
+import { aiSettings, applyAction, compactHistory, grantAll, grantedCount, setCategory, setEnabled } from './coach';
 
 function memoryStorage(): StoragePort {
   const map = new Map<string, unknown>();
@@ -282,5 +283,32 @@ describe('registar uma refeição a partir de uma proposta', () => {
     const vazia = { ...refeicao, draft: { ...refeicao.draft, items: [] } };
     expect(applyAction(repos, vazia).ok).toBe(false);
     expect(repos.meals.all()).toHaveLength(0);
+  });
+});
+
+describe('a conversa que a IA recebe', () => {
+  it('leva o que ela propôs, para uma correção fazer sentido', () => {
+    const message = (over: object): CoachMessage => ({
+      id: 'x', createdAt: '', updatedAt: '', role: 'assistant', text: '', turn: null, ...over,
+    }) as unknown as CoachMessage;
+    const [entry] = compactHistory([message({
+      turn: {
+        blocks: [{ kind: 'text', text: 'Aqui tens.' }],
+        actions: [{
+          kind: 'create_workout', label: 'Adicionar treino',
+          draft: {
+            title: 'Corpo inteiro', estimatedMin: 45,
+            blocks: [{ exerciseName: 'Agachamento', sets: 3, reps: 10 }],
+          },
+        }],
+      },
+    })]);
+    expect(entry?.text).toContain('Corpo inteiro, 45 min: Agachamento 3x10');
+    expect(entry?.text).toContain('Aqui tens.');
+
+    const [broken] = compactHistory([message({
+      turn: { blocks: [], actions: [{ kind: 'create_workout', label: 'Adicionar treino', draft: {} }] },
+    })]);
+    expect(broken?.text).toBe('[Proposta: Adicionar treino]');
   });
 });

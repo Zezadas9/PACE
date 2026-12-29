@@ -20,7 +20,7 @@ export function useHardwareBack(): void {
 
   useEffect(() => {
     return platform.device.onBackButton(() => {
-      const isRootTab = TABS.some((tab) => tab.path === location.pathname);
+      const isRootTab = TABS.some((tab) => tab.path === location.pathname || tab.also === location.pathname);
       if (!isRootTab) {
         navigate(-1);
         return;

@@ -7,11 +7,10 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WORKOUT_TYPE_LABELS } from '../../core/constants';
 import type { Workout } from '../../core/types';
 import { longDate, todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
-import type { SportId } from '../../domain/sport';
+import { workoutFacts, workoutKind, type SportId } from '../../domain/sport';
 import * as training from '../../domain/training';
 import { quickSports } from '../../services/quickLog';
 import {
@@ -21,6 +20,7 @@ import {
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
+import { TrainingSwitch } from '../../app/navigation/TrainingSwitch';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { EmptyState, Metric, ProgressBar, Row, Rows } from '../../ui/data';
 import { Fab } from '../../ui/Fab';
@@ -87,6 +87,7 @@ export function WorkoutScreen(): ReactElement {
           title="Treino"
           subtitle="Planos, sessões e progressão."
         />
+        <TrainingSwitch value="/treino" />
 
         <section>
           <SectionHeader title="Já treinaste?" />
@@ -135,9 +136,8 @@ export function WorkoutScreen(): ReactElement {
                     hue={workout.type}
                     title={workout.title}
                     sub={[
-                      WORKOUT_TYPE_LABELS[workout.type],
-                      `${workout.blocks.length} exercícios`,
-                      workout.estimatedMin ? `${workout.estimatedMin} min` : null,
+                      workoutKind(workout),
+                      ...workoutFacts(workout.blocks.length, workout.estimatedMin),
                       describeWeekdays(workout.weekdays),
                       workout.timeOfDay,
                     ].filter(Boolean).join(' · ')}
@@ -240,18 +240,17 @@ function TodayCard({
         <div className="row row-between">
           <GlyphMark glyph={workoutGlyph(workout)} size={48} className="today-mark" />
           <div className="grow">
-            <p className="t-eyebrow">{WORKOUT_TYPE_LABELS[workout.type]}</p>
+            <p className="t-eyebrow">{workoutKind(workout)}</p>
             <p className="t-h1" style={{ marginTop: '0.25rem' }}>{workout.title}</p>
             <p className="t-sm muted">
-              {workout.blocks.length} exercícios
-              {workout.estimatedMin ? ` · ${workout.estimatedMin} min` : ''}
+              {workoutFacts(workout.blocks.length, workout.estimatedMin).join(' · ')}
             </p>
           </div>
           <span className="today-cta">
             {session?.completed ? 'Feito' : running ? 'Continuar' : 'Começar'}
           </span>
         </div>
-        {running || session?.completed ? (
+        {progress.setsTotal > 0 && (running || session?.completed) ? (
           <div style={{ marginTop: 'var(--s-4)' }}>
             <ProgressBar ratio={progress.ratio} />
             <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>

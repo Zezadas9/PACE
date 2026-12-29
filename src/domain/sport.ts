@@ -16,6 +16,7 @@
  * amanhã sem que esta lista mude.
  */
 
+import { WORKOUT_TYPE_LABELS } from '../core/constants';
 import type { WorkoutType } from '../core/types';
 
 export type SportId =
@@ -94,4 +95,38 @@ export function sportOf(
     if (rule.words.some((word) => text.includes(word))) return rule.id;
   }
   return BY_TYPE[workout.type];
+}
+
+/** O nome de cada desporto, tal como aparece nos ecrãs. */
+export const SPORT_LABELS: Record<SportId, string> = {
+  basketball: 'Basquetebol', football: 'Futebol', tennis: 'Ténis', tabletennis: 'Ténis de mesa',
+  volleyball: 'Voleibol', handball: 'Andebol', swimming: 'Natação', cycling: 'Bicicleta',
+  running: 'Corrida', walking: 'Caminhada', dance: 'Dança', boxing: 'Boxe',
+  martialarts: 'Artes marciais', gymnastics: 'Ginástica', golf: 'Golfe', surf: 'Surf',
+  skate: 'Skate', climbing: 'Escalada', hockey: 'Hóquei', rugby: 'Râguebi', baseball: 'Basebol',
+  badminton: 'Badminton', skating: 'Patinagem', ski: 'Esqui', rowing: 'Remo', yoga: 'Ioga',
+  strength: 'Ginásio', functional: 'Funcional', calisthenics: 'Calistenia', hiit: 'HIIT',
+  mobility: 'Mobilidade', pilates: 'Pilates', generic: 'Treino',
+};
+
+/**
+ * Que treino é este, numa palavra.
+ *
+ * "Desportivo" e "Outro" são tipos de arrumação e não dizem nada a quem lê: se o
+ * título fala de ténis, a palavra é ténis.
+ */
+export function workoutKind(
+  workout: { title: string; type: WorkoutType; tags?: ReadonlyArray<string> },
+): string {
+  return workout.type === 'sport' || workout.type === 'other'
+    ? SPORT_LABELS[sportOf(workout)]
+    : WORKOUT_TYPE_LABELS[workout.type];
+}
+
+/** O tamanho do treino. Um treino sem exercícios não tem "0 exercícios": tem tempo. */
+export function workoutFacts(exercises: number, minutes: number | null): string[] {
+  return [
+    exercises > 0 ? `${exercises} ${exercises === 1 ? 'exercício' : 'exercícios'}` : '',
+    minutes ? `${minutes} min` : '',
+  ].filter(Boolean);
 }

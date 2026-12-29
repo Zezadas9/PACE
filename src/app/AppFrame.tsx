@@ -19,6 +19,7 @@ import {
   useApp, useFeedback, usePreferences, useStoreVersion,
 } from './providers/appContext';
 import { useUi } from './providers/uiContext';
+import { useAccountSync } from './useAccountSync';
 import { useLicenceSync } from './useLicenceSync';
 import { useReminderSync } from './useReminderSync';
 
@@ -45,6 +46,7 @@ export function AppFrame(): ReactElement {
   useFeedbackPreferences();
   useReminderSync();
   useLicenceSync();
+  useAccountSync();
 
   return (
     <div className="app" data-chrome={bare ? 'bare' : 'full'}>

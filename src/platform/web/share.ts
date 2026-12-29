@@ -32,6 +32,13 @@ export class WebSharePort implements SharePort {
     }
   }
 
+  async text(text: string): Promise<boolean> {
+    if (typeof navigator.share !== 'function') return false;
+    // Fechar o menu sem escolher também é uma resposta: o menu abriu.
+    await navigator.share({ text }).catch(() => {});
+    return true;
+  }
+
   save(blob: Blob, filename: string): ShareOutcome {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

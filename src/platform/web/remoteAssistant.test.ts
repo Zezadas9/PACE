@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSettings, createUser } from '../../core/factories';
 import type { CoachContext } from '../../domain/coach/types';
 import type { AssistantRequest } from '../types';
-import { LocalAssistantPort } from './assistant';
-import { ACTION_KINDS, RemoteAssistantPort, withLocalFallback } from './remoteAssistant';
+import { ACTION_KINDS, RemoteAssistantPort, UnavailableAssistantPort } from './remoteAssistant';
 
 function context(): CoachContext {
   return {
@@ -28,7 +27,6 @@ function request(): AssistantRequest {
   return {
     message: 'Cria-me um treino de 45 minutos',
     context: context(),
-    previousIntent: null,
     history: [{ role: 'user', text: 'olá' }],
   };
 }
@@ -42,6 +40,13 @@ const turn = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('RemoteAssistantPort', () => {
+  it('uma fotografia sem texto leva uma pergunta, porque o servidor recusa o vazio', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ turn }));
+    vi.stubGlobal('fetch', fetchMock);
+    await new RemoteAssistantPort('https://worker.dev').respond({ ...request(), message: '  ' });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string).message.trim()).not.toBe('');
+  });
+
   it('envia mensagem, contexto e histórico para o endpoint do Worker', async () => {
     const fetchMock = vi.fn(
       async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ turn }), { status: 200 }),
@@ -157,74 +162,44 @@ describe('RemoteAssistantPort', () => {
   });
 });
 
-describe('withLocalFallback', () => {
-  const local = new LocalAssistantPort();
+describe('quando a IA não responde', () => {
+  const port = new RemoteAssistantPort('https://worker.dev');
 
-  it('usa o remoto quando ele responde', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ turn }), { status: 200 })));
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
-
-    const reply = await port.respond(request());
-    expect(reply.fallback).toBeUndefined();
-    expect(reply.turn.blocks[0]).toMatchObject({ text: 'Aqui está uma sugestão.' });
+  // O que interessa em todos: não sai resposta nenhuma, sai o motivo.
+  it('diz que o servidor recusou', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })));
+    await expect(port.respond(request())).rejects.toMatchObject({ reason: 'recusado', status: 502 });
   });
 
-  it('cai no motor local quando o backend devolve um erro', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
+  it('diz que não há rede, e nem tenta quando o telemóvel já o sabe', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('failed to fetch'); }));
+    await expect(port.respond(request())).rejects.toMatchObject({ reason: 'sem-rede' });
 
-    const reply = await port.respond(request());
-    expect(reply.fallback).toBe(true);
-    // O motor local respondeu mesmo: propõe um treino, com ação e tudo.
-    expect(reply.turn.actions.some((action) => action.kind === 'create_workout')).toBe(true);
-  });
-
-  it('cai no motor local quando a rede falha', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('sem rede'); }));
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
-
-    expect((await port.respond(request())).fallback).toBe(true);
-  });
-
-  it('nem tenta a rede quando o dispositivo está offline', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('navigator', { onLine: false });
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
-
-    expect((await port.respond(request())).fallback).toBe(true);
+    await expect(port.respond(request())).rejects.toMatchObject({ reason: 'sem-rede' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('cai no motor local quando a resposta demora demais, e diz que demorou', async () => {
+  it('diz que demorou', async () => {
     // A promessa nunca resolve: quem termina o pedido é o AbortController do
-    // porto remoto, ao fim do tempo que ele se dá.
+    // porto, ao fim do tempo que ele se dá.
     vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise<Response>(
       (_resolve, reject) => {
         init.signal?.addEventListener('abort', () => reject(new Error('abortado')));
       },
     )));
     vi.useFakeTimers();
-
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
-    const pending = port.respond(request());
+    const pending = expect(port.respond(request())).rejects.toMatchObject({ reason: 'demorou' });
     await vi.advanceTimersByTimeAsync(151_000);
     vi.useRealTimers();
-
-    const reply = await pending;
-    expect(reply.fallback).toBe(true);
-    // O motivo importa tanto como o fallback: "demorou" e "sem rede" pedem
-    // coisas diferentes a quem esta do outro lado do ecra.
-    expect(reply.fallbackReason).toBe('demorou');
+    await pending;
   });
 
-  it('distingue o backend a recusar de nao haver rede', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 502 })));
-    const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
-    expect((await port.respond(request())).fallbackReason).toBe('recusado');
-
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('failed to fetch'); }));
-    expect((await port.respond(request())).fallbackReason).toBe('sem-rede');
+  it('sem servidor configurado, diz isso', async () => {
+    await expect(new UnavailableAssistantPort().respond())
+      .rejects.toMatchObject({ reason: 'sem-configuracao' });
   });
 });
 

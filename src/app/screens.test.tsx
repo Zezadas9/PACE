@@ -1,0 +1,269 @@
+// @vitest-environment happy-dom
+/**
+ * A aplicação inteira, montada como no telemóvel.
+ *
+ * Os outros testes provam as contas. Estes provam que os ecrãs abrem: cada
+ * caminho é visitado com dados a sério, e um ecrã que rebente ou que escreva um
+ * erro na consola falha aqui, antes de chegar a alguém.
+ */
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TABS } from '../core/constants';
+import { todayKey } from '../core/utils/date';
+import { createRepositories, type Repositories } from '../data/repositories';
+import { Store } from '../data/store';
+import { WebStoragePort } from '../platform/web/storage';
+import { emptyManualEntry, saveManual, startSession as startActivity } from '../services/activity';
+import { grantAll } from '../services/coach';
+import { completeOnboarding } from '../services/profile';
+import { emptyBlockDraft, emptyWorkoutDraft, saveWorkout, startSession } from '../services/training';
+import { App } from './App';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const SERVER = 'https://servidor.test';
+
+let root: Root | null = null;
+let consoleError: ReturnType<typeof vi.spyOn>;
+/** O que o servidor responde a cada caminho, e o que lhe foi pedido. */
+let answers: Record<string, () => Response>;
+let asked: { path: string; body: Record<string, unknown> }[];
+
+beforeEach(() => {
+  localStorage.clear();
+  window.location.hash = '';
+  answers = {};
+  asked = [];
+  vi.stubEnv('VITE_PACE_API_URL', SERVER);
+  vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
+    const path = String(input).replace(SERVER, '');
+    asked.push({ path, body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown> });
+    return answers[path]?.() ?? new Response('{"error":"not_found"}', { status: 404 });
+  });
+  Element.prototype.scrollIntoView = () => {};
+  consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(async () => {
+  await act(async () => { root?.unmount(); });
+  root = null;
+  document.body.innerHTML = '';
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const settle = (ms = 0): Promise<void> =>
+  act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms); }); });
+
+/** Escreve os dados onde o telemóvel os teria, e abre a aplicação. */
+async function open(path: string, fill?: (repos: Repositories) => void): Promise<void> {
+  if (fill) {
+    const store = new Store(new WebStoragePort());
+    await store.load();
+    const repos = createRepositories(store);
+    completeOnboarding(repos, {
+      name: 'Rita', theme: 'dark', birthDate: '2000-01-10', gender: 'undisclosed', weightUnit: 'kg',
+      distanceUnit: 'km', heightCm: 170, weightKg: 70, goalTypes: ['improve_fitness'], customGoal: '',
+    });
+    fill(repos);
+    await store.flush();
+  }
+  window.location.hash = `#${path}`;
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => { root!.render(<App />); });
+  await settle(20);
+}
+
+async function go(path: string): Promise<void> {
+  await act(async () => {
+    window.location.hash = `#${path}`;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await settle();
+}
+
+const text = (): string => document.body.textContent ?? '';
+
+function button(label: string): HTMLElement {
+  const found = [...document.querySelectorAll<HTMLElement>('button, a')].find(
+    (item) => item.textContent?.trim() === label || item.getAttribute('aria-label') === label,
+  );
+  if (!found) throw new Error(`Não há botão "${label}" em: ${text().slice(0, 300)}`);
+  return found;
+}
+
+async function tap(label: string): Promise<void> {
+  await act(async () => { button(label).click(); });
+  await settle(10);
+}
+
+async function type(selector: string, value: string): Promise<void> {
+  const field = document.querySelector<HTMLInputElement>(selector)!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, value);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+/** Uma semana normal de alguém, com um bocadinho de cada coisa. */
+function week(repos: Repositories): void {
+  const today = todayKey();
+  saveWorkout(repos, {
+    ...emptyWorkoutDraft(), title: 'Pernas', type: 'strength', estimatedMin: 45,
+    blocks: [{ ...emptyBlockDraft(), exerciseName: 'Agachamento' }],
+  });
+  saveWorkout(repos, {
+    ...emptyWorkoutDraft(), title: 'Ténis com a Ana', type: 'sport', estimatedMin: 30, blocks: [],
+  });
+  saveManual(repos, { ...emptyManualEntry(today), durationSec: 1800, distanceM: 5000 });
+  repos.habits.create({ title: 'Ler' });
+  grantAll(repos);
+}
+
+describe('os ecrãs', () => {
+  it.each([
+    ['/hoje', 'Rita'], ['/agenda', 'Agenda'], ['/treino', 'Pernas'], ['/atividade', 'Movimento'],
+    ['/atividade/historico', ''], ['/atividade/preparar/run', ''], ['/atividade/plano', ''],
+    ['/alimentacao', 'Alimentação'], ['/sono', 'Sono'], ['/conquistas', ''], ['/ia', 'Treinador'],
+    ['/ia/dados', ''], ['/perfil', 'Rita'], ['/assinatura', ''],
+  ])('%s abre sem erros', async (path, expected) => {
+    await open(path, week);
+    expect(window.location.hash).toBe(`#${path}`);
+    expect(document.querySelector('h1')?.textContent ?? '').not.toBe('');
+    expect(text()).toContain(expected);
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('o detalhe de uma corrida abre', async () => {
+    let id = '';
+    await open('/hoje', (repos) => { week(repos); id = repos.activitySessions.all()[0]!.id; });
+    await go(`/atividade/detalhe/${id}`);
+    expect(text()).toContain('Corrida');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('uma corrida a decorrer abre', async () => {
+    await open('/atividade/sessao', (repos) => { startActivity(repos, 'run'); });
+    expect(text()).toContain('A decorrer');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+});
+
+describe('a navegação', () => {
+  it('tem seis separadores, e o Treino guarda a Atividade', async () => {
+    await open('/hoje', week);
+    const tabs = [...document.querySelectorAll('.nav-item')];
+    expect(tabs).toHaveLength(6);
+    expect(tabs).toHaveLength(TABS.length);
+
+    await tap('Treino');
+    await tap('Atividade');
+    expect(window.location.hash).toBe('#/atividade');
+    expect(document.querySelector('.nav-item[aria-current="page"]')?.textContent).toBe('Treino');
+    await tap('Treinos');
+    expect(window.location.hash).toBe('#/treino');
+  });
+});
+
+describe('um treino sem exercícios', () => {
+  it('diz o desporto e o tempo, e não "0 exercícios"', async () => {
+    await open('/treino', week);
+    expect(text()).toContain('Ténis · 30 min');
+    expect(text()).toContain('1 exercício ·');
+    expect(text()).not.toContain('0 exercícios');
+  });
+
+  it('conta o tempo em vez de se dar por completo', async () => {
+    await open('/treino/sessao', (repos) => {
+      week(repos);
+      const tennis = repos.workouts.where((workout) => workout.blocks.length === 0)[0]!;
+      startSession(repos, tennis.id, todayKey());
+    });
+    expect(text()).not.toContain('Treino completo');
+    expect(text()).not.toContain('séries');
+    expect(text()).toMatch(/Faltam (30:00|29:\d\d) para os 30 min/);
+
+    await tap('Terminar treino');
+    expect(text()).toContain('Duração');
+    expect(text()).not.toContain('Repetições');
+    await tap('Guardar');
+    expect(window.location.hash).toBe('#/treino');
+  });
+});
+
+describe('a IA', () => {
+  const ask = async (question: string): Promise<void> => {
+    await type('input[aria-label="Mensagem"]', question);
+    await tap('Enviar');
+  };
+
+  it('mostra a resposta que veio da IA', async () => {
+    answers['/api/coach'] = () => Response.json({
+      turn: { blocks: [{ kind: 'text', text: 'Resposta vinda do modelo.' }], actions: [], followUps: [] },
+    });
+    await open('/ia', week);
+    await ask('O que faço hoje?');
+    expect(text()).toContain('Resposta vinda do modelo.');
+    expect(asked.some(({ path, body }) => path === '/api/coach' && body.message === 'O que faço hoje?')).toBe(true);
+  });
+
+  it('quando falha diz que falhou, sem inventar uma resposta, e deixa tentar outra vez', async () => {
+    answers['/api/coach'] = () => new Response('{"error":"not_configured"}', { status: 503 });
+    await open('/ia', week);
+    await ask('Cria-me um treino de pernas');
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('O servidor da IA está com problemas');
+    expect(document.querySelectorAll('.coach-turn')).toHaveLength(0);
+
+    answers['/api/coach'] = () => Response.json({
+      turn: { blocks: [{ kind: 'text', text: 'Agora sim.' }], actions: [], followUps: [] },
+    });
+    await tap('Tentar outra vez');
+    expect(text()).toContain('Agora sim.');
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(document.querySelectorAll('.coach-bubble')).toHaveLength(1);
+  });
+
+  it('distingue o limite do dia de pedidos depressa demais', async () => {
+    answers['/api/coach'] = () => new Response('{"error":"daily_limit"}', { status: 429 });
+    await open('/ia', week);
+    await ask('Olá');
+    expect(text()).toContain('limite de perguntas de hoje');
+  });
+});
+
+describe('a conta', () => {
+  it('cria-se no Perfil, depois de guardar o código', async () => {
+    answers['/api/conta/ler'] = () => new Response('{"error":"no_account"}', { status: 404 });
+    answers['/api/conta/guardar'] = () => Response.json({ version: 'v1', updatedAt: new Date().toISOString() });
+    await open('/perfil', week);
+    await act(async () => {
+      [...document.querySelectorAll<HTMLElement>('button')]
+        .find((item) => item.textContent?.includes('Criar conta'))!.click();
+    });
+    const code = document.querySelector('.account-code')!.textContent!;
+    expect((button('Criar conta') as HTMLButtonElement).disabled).toBe(true);
+    await tap('Já guardei o código');
+    await tap('Criar conta');
+    await settle(50);
+
+    expect(text()).toContain('Ver o código');
+    const saved = asked.find(({ path }) => path === '/api/conta/guardar')!;
+    expect(JSON.stringify(saved.body)).not.toContain(code);
+    expect(JSON.stringify(saved.body)).not.toContain('Rita');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('entra-se logo no primeiro ecrã', async () => {
+    await open('/onboarding');
+    await tap('Já tenho uma conta');
+    await type('input[placeholder="PACE-…"]', 'PACE-123');
+    await tap('Entrar');
+    expect(text()).toContain('O código tem 20 letras e números');
+  });
+});

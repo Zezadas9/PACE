@@ -339,6 +339,7 @@ export function normalize(input: Partial<Snapshot> | null): Snapshot {
       categories: { ...defaults.ai.categories, ...(snapshot.settings?.ai?.categories ?? {}) },
     },
     backup: { ...defaults.backup, ...(snapshot.settings?.backup ?? {}) },
+    account: { ...defaults.account, ...(snapshot.settings?.account ?? {}) },
   };
   return snapshot;
 }

@@ -91,6 +91,12 @@ export class Store {
     return ok;
   }
 
+  /** Troca tudo de uma vez, com os dados que vieram da conta. */
+  replace(next: Snapshot): void {
+    this.snapshot = normalize(migrate(normalize(next)));
+    this.persist();
+  }
+
   /* --- Reactivity ---------------------------------------------------------
      useSyncExternalStore needs a subscribe function and a cheap, stable
      snapshot value. A monotonic counter is both.                            */

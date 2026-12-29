@@ -23,7 +23,6 @@ import type {
 } from '../domain/coach/types';
 import { createPlaylistFromDraft } from './music';
 import { eventsFromDraft } from '../domain/timetable';
-import type { CoachIntent } from '../domain/coach/intent';
 import type { CoachAction } from '../domain/coach/types';
 import { adapt, applyAdaptation } from '../domain/coach/running';
 import type { AssistantAttachment, Platform } from '../platform/types';
@@ -152,9 +151,7 @@ export function buildContext(
  *
  * Não é uma otimização: é o que faz o assistente funcionar de todo. O pedido
  * viaja num corpo com limite, e o histórico cresce todos os dias — ao fim de
- * uns meses de uso o pedido passava do limite, o backend recusava-o, e a
- * aplicação caía sem barulho no motor local. O sintoma era a IA responder a
- * outra pergunta.
+ * uns meses de uso o pedido passava do limite, e o backend recusava-o.
  *
  * Cortar também melhora a resposta. Dois mil registos de hábitos não dizem mais
  * do que os dos últimos dois meses; dizem o mesmo, com mais ruído pelo meio.
@@ -190,10 +187,10 @@ const HISTORY_CHARS = 1200;
 /**
  * A conversa, reduzida ao que vale a pena enviar.
  *
- * Só o texto: as respostas do assistente viram a soma dos seus blocos de texto,
- * e tudo o que exceda o limite é cortado. Nada de contexto, nada de rascunhos
- * de ações, nada do snapshot — isso já viaja no `context`, e só com o que foi
- * autorizado.
+ * As respostas do assistente viram a soma dos seus blocos de texto, com um
+ * resumo do que propuseram: "mas só de superiores" só faz sentido para quem se
+ * lembra do treino que acabou de escrever. Tudo o que exceda o limite é cortado,
+ * e nada do snapshot vai aqui — isso já viaja no `context`.
  */
 export function compactHistory(
   messages: CoachMessage[],
@@ -213,8 +210,42 @@ export function compactHistory(
     .filter((entry) => entry.text.trim() !== '');
 }
 
+/** Uma proposta numa linha, com o que chega para a corrigir. */
+function describeAction(action: CoachAction): string {
+  switch (action.kind) {
+    case 'create_workout':
+      return `${action.draft.title}, ${action.draft.estimatedMin} min: ${action.draft.blocks
+        .map((block) => `${block.exerciseName} ${block.sets}x${block.reps ?? `${block.durationSec ?? '?'}s`}`)
+        .join(', ')}`;
+    case 'create_run_plan':
+      return `${action.draft.title}, ${action.draft.weeks} semanas, ${action.draft.sessions.length} sessões`;
+    case 'create_habits':
+    case 'create_foods':
+      return action.drafts.map((draft) => ('title' in draft ? draft.title : draft.name)).join(', ');
+    case 'create_playlist':
+      return `${action.draft.title}: ${action.draft.tracks.map((track) => track.title).join(', ')}`;
+    case 'apply_schedule':
+    case 'create_events':
+      return action.draft.items
+        .map((item) => ('label' in item ? item.label : item.title)).join(', ');
+    case 'log_meal':
+      return action.draft.items.map((item) => item.foodName).join(', ');
+    default:
+      return action.label;
+  }
+}
+
 function textOf(turn: CoachTurn | null): string {
   if (!turn) return '';
+  const proposals = (turn.actions ?? []).map((action) => {
+    // Uma conversa antiga pode ter uma proposta incompleta, e isso não pode
+    // impedir a pergunta seguinte.
+    try { return `[Proposta: ${describeAction(action)}]`; } catch { return `[Proposta: ${action.label}]`; }
+  });
+  return [...proposals, blocksText(turn)].join('\n').trim();
+}
+
+function blocksText(turn: CoachTurn): string {
   return turn.blocks
     .map((block) => {
       if (block.kind === 'text' || block.kind === 'notice' || block.kind === 'caveat') {
@@ -227,16 +258,13 @@ function textOf(turn: CoachTurn | null): string {
     .join('\n');
 }
 
-export interface AskResult {
-  turn: CoachTurn;
-  /** Quem respondeu: o motor local ou o backend. */
-  engine: string;
-  /** Verdadeiro quando o remoto falhou e a resposta veio do motor local. */
-  fallback: boolean;
-  /** E porquê, para o ecrã poder dizer se há alguma coisa a fazer. */
-  fallbackReason?: string;
-}
-
+/**
+ * Pergunta à IA e guarda a resposta.
+ *
+ * Se ela não responder, a pergunta sai da conversa e o erro sobe com o motivo:
+ * quem volta a tentar não fica com a mesma pergunta duas vezes, e nada na
+ * conversa foi escrito por outra coisa que não a IA.
+ */
 export async function ask(
   repos: Repositories,
   platform: Platform,
@@ -245,23 +273,15 @@ export async function ask(
   attachments: AssistantAttachment[] = [],
   /** Como os anexos ficam escritos na conversa: "2 fotos e horario.pdf". */
   attachmentSummary = '',
-): Promise<AskResult> {
+): Promise<CoachTurn> {
   const previousMessages = history(repos);
-
-  // A intenção da última resposta viaja com o pedido: é o que permite que uma
-  // correção — "mas só de superiores" — se cole ao que foi pedido antes.
-  const previous = previousMessages
-    .filter((entry) => entry.role === 'coach')
-    .map((entry) => (entry.turn as CoachTurn | null)?.intent as CoachIntent | undefined)
-    .filter((intent): intent is CoachIntent => intent != null)
-    .pop() ?? null;
 
   // A mensagem guardada diz que houve um anexo, mas nao guarda o anexo: uma
   // fotografia por mensagem encheria o armazenamento local em dias.
   const resumo = attachments.length === 0
     ? ''
     : attachmentSummary || (attachments.length === 1 ? 'um anexo' : `${attachments.length} anexos`);
-  repos.coachMessages.create({
+  const question = repos.coachMessages.create({
     role: 'user',
     text: resumo && message.trim() === ''
       ? `(${resumo})`
@@ -269,22 +289,19 @@ export async function ask(
     turn: null,
   });
 
-  const context = buildContext(repos, preferences);
-  const reply = await platform.assistant.respond({
-    message,
-    context,
-    previousIntent: previous,
-    history: compactHistory(previousMessages),
-    attachments,
-  });
-
-  repos.coachMessages.create({ role: 'coach', text: '', turn: reply.turn });
-  return {
-    turn: reply.turn,
-    engine: reply.engine ?? platform.assistant.engine,
-    fallback: reply.fallback === true,
-    fallbackReason: reply.fallbackReason,
-  };
+  try {
+    const reply = await platform.assistant.respond({
+      message,
+      context: buildContext(repos, preferences),
+      history: compactHistory(previousMessages),
+      attachments,
+    });
+    repos.coachMessages.create({ role: 'coach', text: '', turn: reply.turn });
+    return reply.turn;
+  } catch (error) {
+    repos.coachMessages.remove(question.id);
+    throw error;
+  }
 }
 
 /* --- Aplicar o que foi aceite ----------------------------------------------------- */

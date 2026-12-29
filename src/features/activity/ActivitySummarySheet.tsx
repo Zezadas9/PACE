@@ -19,6 +19,7 @@ import { Button, Chip } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
 import { Field, Input } from '../../ui/form';
 import { RouteMap } from './RouteMap';
+import { GapNote } from './GapNote';
 
 function toNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -97,7 +98,10 @@ export function ActivitySummarySheet({
     >
       <div className="stack stack-5">
         {session.track.length > 1 ? (
-          <RouteMap track={session.track} />
+          <>
+            <RouteMap track={session.track} />
+            <GapNote track={session.track} />
+          </>
         ) : (
           <>
             <p className="t-sm muted-2">

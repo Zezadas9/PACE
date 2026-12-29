@@ -9,7 +9,6 @@
 
 import type { ReactElement } from 'react';
 import type { CoachAction } from '../../domain/coach/types';
-import { WEEKDAY_NAMES } from '../../domain/coach/agenda-plan';
 import { groupEventItems, weeklyCount } from '../../domain/timetable';
 
 /** "seg, qua, sex" — os dias como se leem, não como estão guardados. */
@@ -23,6 +22,10 @@ function describeDays(weekdays: number[]): string {
     .join(', ');
 }
 import { Button } from '../../ui/primitives';
+
+const WEEKDAY_NAMES = [
+  'domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado',
+];
 
 function summary(action: CoachAction): string[] {
   switch (action.kind) {

@@ -133,6 +133,8 @@ export const requestSchema = z.object({
    * instalada so se atualiza quando e aberta, e ate la continua a falar assim.
    */
   attachment: attachmentSchema.nullable().default(null),
+  /** A conta de quem pede, para o limite ser por pessoa. Nunca chega ao modelo. */
+  account: z.object({ id: z.string().max(64), token: z.string().max(128) }).nullable().default(null),
 });
 
 export type CoachRequest = z.infer<typeof requestSchema>;

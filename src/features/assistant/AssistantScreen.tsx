@@ -28,36 +28,41 @@ import { Icon } from '../../ui/Icon';
 import {
   ACCEPT, AttachmentError, describePending, limitProblem, prepare, type PendingAttachment,
 } from './attachment';
+import { screen } from '../../domain/coach/safety';
+import { AssistantFailure } from '../../platform/web/remoteAssistant';
 import { Blocks } from './blocks';
 import { ActionCard } from './ActionCard';
 
 /**
- * O que dizer quando a resposta veio do motor local.
+ * O que dizer quando a IA não respondeu.
  *
- * A frase era sempre a mesma para causas que não têm nada a ver umas com as
- * outras, e por isso não ajudava ninguém: quem estava sem rede não sabia que
- * bastava esperar, e eu não sabia se o backend estava a recusar ou se estava
- * apenas a demorar. Cada motivo diz o que se pode fazer, ou que não há nada.
+ * Cada motivo diz o que se pode fazer, ou que não há nada a fazer. Não vai
+ * resposta nenhuma no lugar da que faltou.
+ *
+ * A exceção é uma pergunta com sinais de urgência: aí o 112 não pode esperar
+ * que haja rede.
  */
-function fallbackText(reason: string | undefined): string {
-  const local = 'A resposta veio do motor que corre no telemóvel, que sabe menos '
-    + 'e pode ter percebido mal o pedido.';
+function failureText(error: unknown, question: string): string {
+  const safety = screen(question);
+  if (safety.level === 'emergency') return safety.message;
 
-  switch (reason) {
+  switch (error instanceof AssistantFailure ? error.reason : null) {
     case 'sem-rede':
-      return `Sem ligação à internet. ${local}`;
+      return 'Sem ligação à internet. A IA precisa dela para responder.';
     case 'demorou':
-      return `O assistente online demorou de mais a responder. ${local} `
-        + 'Tenta outra vez — a segunda costuma ser mais rápida.';
+      return 'A IA demorou de mais. A segunda tentativa costuma ser mais rápida.';
     case 'recusado':
-      return `O assistente online recusou o pedido. ${local} `
-        + 'Se continuar assim, é do servidor e não do teu telemóvel.';
+      return error instanceof AssistantFailure && error.status === 429
+        ? 'Foram muitos pedidos seguidos. Espera um minuto e tenta outra vez.'
+        : 'O servidor da IA está com problemas. Não é do teu telemóvel.';
+    case 'limite':
+      return 'Chegaste ao limite de perguntas de hoje. Amanhã há mais.';
     case 'formato':
-      return `O assistente online respondeu qualquer coisa que não percebi. ${local}`;
+      return 'A resposta da IA chegou estragada.';
     case 'sem-configuracao':
-      return `Esta cópia da aplicação não tem assistente online configurado. ${local}`;
+      return 'Esta cópia da aplicação não tem a IA ligada.';
     default:
-      return `Não cheguei ao assistente online. ${local}`;
+      return 'Não consegui falar com a IA.';
   }
 }
 
@@ -117,12 +122,12 @@ export function AssistantScreen(): ReactElement {
   const [draft, setDraft] = useState(() => searchParams.get('pergunta') ?? '');
   const [busy, setBusy] = useState(false);
   /**
-   * O que correu mal da última vez, e o que se tinha escrito.
-   *
-   * Guarda-se a mensagem para o botão "Tentar outra vez" não obrigar ninguém a
-   * escrever tudo de novo.
+   * O que correu mal da última vez, e a pergunta inteira — com os anexos — para
+   * "Tentar outra vez" não obrigar ninguém a escrever nem a fotografar de novo.
    */
-  const [notice, setNotice] = useState<{ text: string; retry: string | null } | null>(null);
+  const [failure, setFailure] = useState<{
+    text: string; question: string; attachments: PendingAttachment[];
+  } | null>(null);
   /** A proposta de semana aberta para rever — aceitar, editar ou rejeitar. */
   const [schedule, setSchedule] = useState<ScheduleDraft | null>(null);
   /** A playlist acabada de guardar, aberta para se ouvir logo. */
@@ -154,7 +159,7 @@ export function AssistantScreen(): ReactElement {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, busy]);
+  }, [messages.length, busy, failure]);
 
   /**
    * Uma pergunta trazida de outro ecrã ("Perguntar à PACE") entra no campo,
@@ -169,31 +174,22 @@ export function AssistantScreen(): ReactElement {
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  const send = useCallback(async (text: string) => {
+  const send = useCallback(async (text: string, attachments = pending) => {
     const message = text.trim();
-    if ((!message && pending.length === 0) || busy || preparing) return;
-    const sending = pending;
+    if ((!message && attachments.length === 0) || busy || preparing) return;
     setDraft('');
     setPending([]);
     setBusy(true);
-    setNotice(null);
+    setFailure(null);
     try {
-      const result = await ask(
+      await ask(
         repos, platform, preferences, message,
-        sending.flatMap((item) => item.parts),
-        describePending(sending),
+        attachments.flatMap((item) => item.parts),
+        describePending(attachments),
       );
       feedback.touch();
-      // Quando o backend falha, a resposta local sai à mesma — mas convém
-      // dizê-lo, sem alarme e sem esconder.
-      setNotice(result.fallback
-        ? { text: fallbackText(result.fallbackReason), retry: message }
-        : null);
-    } catch {
-      setNotice({
-        text: 'Não consegui responder agora. Tenta outra vez daqui a pouco.',
-        retry: message,
-      });
+    } catch (error) {
+      setFailure({ text: failureText(error, message), question: message, attachments });
     } finally {
       setBusy(false);
     }
@@ -331,22 +327,23 @@ export function AssistantScreen(): ReactElement {
 
         {busy ? <Waiting /> : null}
 
-        {notice ? (
-          <div className="coach-notice-line" role="status">
-            <span>{notice.text}</span>
-            {notice.retry ? (
+        {failure ? (
+          <>
+            {failure.question ? <div className="coach-bubble">{failure.question}</div> : null}
+            <div className="coach-notice-line" role="alert">
+              <span>{failure.text}</span>
               <button
                 type="button"
                 className="link"
-                onClick={() => { const again = notice.retry; setNotice(null); if (again) void send(again); }}
+                onClick={() => void send(failure.question, failure.attachments)}
               >
                 Tentar outra vez
               </button>
-            ) : null}
-          </div>
+            </div>
+          </>
         ) : null}
 
-        <div ref={endRef} />
+        <div ref={endRef} className="coach-end" />
       </div>
 
       <div className="coach-suggestions">

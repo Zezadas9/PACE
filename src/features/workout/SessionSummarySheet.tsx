@@ -55,6 +55,9 @@ export function SessionSummarySheet({
       }
     >
       <div className="stack stack-5">
+        {progress.setsTotal === 0 ? (
+          <Metric label="Duração" value={format.duration(elapsedSec)} />
+        ) : (
         <div className="grid-2">
           <Metric label="Duração" value={format.duration(elapsedSec)} />
           <Metric
@@ -68,6 +71,7 @@ export function SessionSummarySheet({
             <Metric label="Repetições" value={String(training.sessionReps(session, workout))} />
           )}
         </div>
+        )}
 
         <Field label="Esforço percebido" hint={rpeLabel(rpe)}>
           <div className="rpe-scale">

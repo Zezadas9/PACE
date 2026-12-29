@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { hasSections, WORKOUT_SECTION_LABELS, WORKOUT_TYPE_LABELS } from '../../core/constants';
+import { hasSections, WORKOUT_SECTION_LABELS } from '../../core/constants';
 import type { Workout, WorkoutSession } from '../../core/types';
 import * as training from '../../domain/training';
 import {
@@ -33,7 +33,8 @@ import { RestTimer } from './RestTimer';
 import { clock, useTicker } from './useTicker';
 import { useVoice } from '../guidance/useVoice';
 import { useWakeLock } from '../guidance/useWakeLock';
-import { sportOf } from '../../domain/sport';
+import { sportOf, workoutKind } from '../../domain/sport';
+import { GlyphMark, workoutGlyph } from '../../ui/sportGlyph';
 import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setWorkoutPlaylist } from '../../services/music';
@@ -94,6 +95,9 @@ export function SessionScreen(): ReactElement {
     [session, workout, version],
   );
 
+  // Uma aula de dança ou um jogo de ténis não têm séries: têm tempo.
+  const free = progress?.setsTotal === 0;
+
   // A primeira frase, só num treino acabado de começar. Voltar a um treino a
   // meio não o anuncia de novo.
   const announced = useRef(false);
@@ -137,7 +141,9 @@ export function SessionScreen(): ReactElement {
     if (!session) { navigate('/treino', { replace: true }); return; }
     const ok = await confirm({
       title: 'Sair do treino?',
-      body: 'As séries que já registaste são apagadas e o treino volta a ficar por fazer.',
+      body: free
+        ? 'O tempo que já contou perde-se e o treino volta a ficar por fazer.'
+        : 'As séries que já registaste são apagadas e o treino volta a ficar por fazer.',
       confirmLabel: 'Sair',
       danger: true,
     });
@@ -145,7 +151,7 @@ export function SessionScreen(): ReactElement {
     platform.voice.cancel();
     discardSession(repos, session.id);
     navigate('/treino', { replace: true });
-  }, [confirm, navigate, repos, platform, session]);
+  }, [confirm, navigate, repos, platform, session, free]);
 
   if (!session) {
     return (
@@ -168,11 +174,11 @@ export function SessionScreen(): ReactElement {
           <Icon name="close" />
         </button>
         <div className="session-title">
-          <span className="t-eyebrow">{workout ? WORKOUT_TYPE_LABELS[workout.type] : 'Treino'}</span>
+          <span className="t-eyebrow">{workout ? workoutKind(workout) : 'Treino'}</span>
           <span className="t-h2">{workout?.title ?? 'Treino'}</span>
         </div>
-        <span className="session-clock t-num">{clock(elapsed)}</span>
-        {voice.supported ? (
+        {free ? null : <span className="session-clock t-num">{clock(elapsed)}</span>}
+        {voice.supported && !free ? (
           <button
             type="button"
             className="btn-icon"
@@ -185,13 +191,15 @@ export function SessionScreen(): ReactElement {
         ) : null}
       </header>
 
-      <div className="session-progress">
-        <ProgressBar ratio={progress?.ratio ?? 0} />
-        <span className="t-sm muted-2">
-          {progress?.setsCompleted ?? 0} de {progress?.setsTotal ?? 0} séries ·{' '}
-          {progress?.blocksCompleted ?? 0}/{progress?.blocksTotal ?? 0} exercícios
-        </span>
-      </div>
+      {free ? null : (
+        <div className="session-progress">
+          <ProgressBar ratio={progress?.ratio ?? 0} />
+          <span className="t-sm muted-2">
+            {progress?.setsCompleted ?? 0} de {progress?.setsTotal ?? 0} séries ·{' '}
+            {progress?.blocksCompleted ?? 0}/{progress?.blocksTotal ?? 0} exercícios
+          </span>
+        </div>
+      )}
 
       {workout ? (
         <MusicButton
@@ -205,7 +213,9 @@ export function SessionScreen(): ReactElement {
         <RestTimer key={restKey} seconds={restSeconds} onDone={restDone} />
       ) : null}
 
-      {finished ? (
+      {free ? (
+        <FreeSession workout={workout} elapsedSec={elapsed} />
+      ) : finished ? (
         <div className="session-done">
           <span className="glyph" aria-hidden="true"><Icon name="check" /></span>
           <p className="t-title">Treino completo</p>
@@ -257,6 +267,29 @@ export function SessionScreen(): ReactElement {
             navigate('/treino', { replace: true, state: { done } });
           }}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/** Um treino sem exercícios: o desporto, o relógio, e quanto falta se havia um tempo. */
+function FreeSession({ workout, elapsedSec }: {
+  workout: Workout | null;
+  elapsedSec: number;
+}): ReactElement {
+  const goalMin = workout?.estimatedMin ?? null;
+  const left = goalMin ? goalMin * 60 - elapsedSec : null;
+  return (
+    <div className="session-free">
+      {workout ? <GlyphMark glyph={workoutGlyph(workout)} size={84} /> : null}
+      <span className="live-value t-num">{clock(elapsedSec)}</span>
+      {goalMin && left !== null ? (
+        <div className="session-progress">
+          <ProgressBar ratio={Math.min(1, elapsedSec / (goalMin * 60))} />
+          <span className="t-sm muted-2 center">
+            {left > 0 ? `Faltam ${clock(left)} para os ${goalMin} min` : `Os ${goalMin} min já estão`}
+          </span>
+        </div>
       ) : null}
     </div>
   );

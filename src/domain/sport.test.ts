@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plain, sportOf } from './sport';
+import { plain, sportOf, workoutFacts, workoutKind } from './sport';
 
 const sport = (title: string, type: Parameters<typeof sportOf>[0]['type'] = 'sport') =>
   sportOf({ title, type });
@@ -55,5 +55,20 @@ describe('sportOf', () => {
 
   it('o título ganha ao tipo, porque é o que a pessoa lê', () => {
     expect(sport('Preparação para o surf', 'functional')).toBe('surf');
+  });
+});
+
+describe('o que se diz de um treino', () => {
+  it('troca "Desportivo" e "Outro" pelo desporto do título', () => {
+    expect(workoutKind({ title: 'Ténis com a Ana', type: 'other' })).toBe('Ténis');
+    expect(workoutKind({ title: 'Aula de dança', type: 'sport' })).toBe('Dança');
+    expect(workoutKind({ title: 'Qualquer coisa', type: 'other' })).toBe('Treino');
+    expect(workoutKind({ title: 'Pernas', type: 'strength' })).toBe('Musculação');
+  });
+
+  it('nunca diz "0 exercícios"', () => {
+    expect(workoutFacts(0, 30)).toEqual(['30 min']);
+    expect(workoutFacts(1, null)).toEqual(['1 exercício']);
+    expect(workoutFacts(8, 45)).toEqual(['8 exercícios', '45 min']);
   });
 });

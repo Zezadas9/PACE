@@ -692,6 +692,19 @@ export interface CelebrationState {
 export interface BackupSettings {
   /** Quando foi feita a última cópia. Null enquanto nunca tiver havido uma. */
   lastExportAt: Timestamp | null;
+  /** "Agora não": até quando o lembrete do Hoje fica calado. */
+  snoozedUntil: DayKey | null;
+}
+
+/** A conta, tal como este telemóvel a conhece. Ver `services/account.ts`. */
+export interface AccountSettings {
+  /** O código. É a única chave dos dados, e nunca é enviado. */
+  code: string | null;
+  /** A marca da última versão que os dois lados tiveram em comum. */
+  version: string | null;
+  savedAt: Timestamp | null;
+  /** O resumo dos dados nessa altura, para se saber se mudaram desde aí. */
+  hash: string | null;
 }
 
 /**
@@ -728,6 +741,7 @@ export interface AppSettings {
   /** Additive, como o feedback: normalize preenche, sem migração. */
   ai: AiSettings;
   backup: BackupSettings;
+  account: AccountSettings;
 }
 
 /* --- Assistant ------------------------------------------------------------- */

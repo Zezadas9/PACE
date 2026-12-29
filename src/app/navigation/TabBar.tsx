@@ -1,7 +1,7 @@
 /**
  * Bottom navigation.
  *
- * NavLink renders an anchor whose click the router intercepts — it never lets
+ * Link renders an anchor whose click the router intercepts — it never lets
  * the WebView perform a top-level navigation, which inside a Capacitor shell
  * would tear down the app.
  *
@@ -10,27 +10,34 @@
  * onde estas ser o unico a cores.
  */
 
-import { NavLink } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { TABS } from '../../core/constants';
 import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
 import { useFeedback } from '../providers/appContext';
 
+const within = (path: string, base: string | undefined): boolean =>
+  base !== undefined && (path === base || path.startsWith(`${base}/`));
+
 export function TabBar(): ReactElement {
   const feedback = useFeedback();
+  const { pathname } = useLocation();
 
   return (
     <nav className="nav" aria-label="Navegação principal">
       {TABS.map((tab) => (
-        <NavLink
+        <Link
           key={tab.id}
           to={tab.path}
           className="nav-item"
+          aria-current={
+            within(pathname, tab.path) || within(pathname, tab.also) ? 'page' : undefined
+          }
           onClick={() => feedback.touch()}
         >
           <BrandIcon name={tab.brand as BrandIconName} size={26} />
           <span className="label">{tab.label}</span>
-        </NavLink>
+        </Link>
       ))}
     </nav>
   );

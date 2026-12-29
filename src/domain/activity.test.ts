@@ -4,7 +4,7 @@ import type { ActivitySession, ActivityTrackPoint } from '../core/types';
 import {
   elapsedSec, goalProgress, goalWindow, haversineM, history, isRunning,
   metricsOf, paceSecPerKm, shouldRecordPoint, speedKmh, totals,
-  trackDistanceM, trackElevationGainM, weeklyBuckets,
+  trackDistanceM, trackElevationGainM, trackGapSec, weeklyBuckets,
 } from './activity';
 
 const TODAY = '2026-08-31';
@@ -343,5 +343,19 @@ describe('totals — melhor ritmo', () => {
   it('devolve null quando só houve bicicleta', () => {
     const result = totals([done({ type: 'ride', distanceM: 24000, durationSec: 3600 })]);
     expect(result.bestPaceSecPerKm).toBeNull();
+  });
+});
+
+describe('trackGapSec', () => {
+  it('conta o tempo em que se andou sem GPS', () => {
+    // 0,01 graus de latitude são cerca de 1,1 km.
+    const track = [point(38.70, -9.1, 0), point(38.7001, -9.1, 5_000), point(38.71, -9.1, 305_000)];
+    expect(trackGapSec(track)).toBe(300);
+  });
+
+  it('não chama falha a uma paragem nem a um percurso normal', () => {
+    expect(trackGapSec([point(38.7, -9.1, 0), point(38.7001, -9.1, 600_000)])).toBe(0);
+    expect(trackGapSec([point(38.7, -9.1, 0), point(38.7003, -9.1, 10_000)])).toBe(0);
+    expect(trackGapSec([])).toBe(0);
   });
 });

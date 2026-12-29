@@ -292,3 +292,14 @@
 }
 .delta.up { background: var(--c-accent-soft); color: var(--c-accent-ink); }
 .delta.down { background: var(--c-ember-soft); color: var(--c-ember); }
+
+/* --- Treino sem exercícios --------------------------------------------------- */
+
+.session-free {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-8) 0;
+}
+.session-free .session-progress { width: 100%; }

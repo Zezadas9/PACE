@@ -14,7 +14,7 @@ import type {
   ActivityType, DayKey, SessionDifficulty, WorkoutSession,
 } from '../core/types';
 import { addDaysToKey, todayKey } from '../core/utils/date';
-import { sportOf, type SportId } from '../domain/sport';
+import { SPORT_LABELS, sportOf, type SportId } from '../domain/sport';
 import type { Repositories } from '../data/repositories';
 import { emptyManualEntry, saveManual } from './activity';
 
@@ -27,22 +27,22 @@ export interface QuickSport {
 }
 
 export const QUICK_SPORTS: ReadonlyArray<QuickSport> = [
-  { id: 'strength', label: 'Ginásio' },
-  { id: 'running', label: 'Corrida', activity: 'run' },
-  { id: 'football', label: 'Futebol' },
-  { id: 'walking', label: 'Caminhada', activity: 'walk' },
-  { id: 'basketball', label: 'Basquetebol' },
-  { id: 'cycling', label: 'Bicicleta', activity: 'ride' },
-  { id: 'tennis', label: 'Ténis' },
-  { id: 'swimming', label: 'Natação' },
-  { id: 'dance', label: 'Dança' },
-  { id: 'boxing', label: 'Boxe' },
-  { id: 'volleyball', label: 'Voleibol' },
-  { id: 'yoga', label: 'Ioga' },
-  { id: 'surf', label: 'Surf' },
-  { id: 'skate', label: 'Skate' },
-  { id: 'martialarts', label: 'Artes marciais' },
-  { id: 'climbing', label: 'Escalada' },
+  { id: 'strength', label: SPORT_LABELS.strength },
+  { id: 'running', label: SPORT_LABELS.running, activity: 'run' },
+  { id: 'football', label: SPORT_LABELS.football },
+  { id: 'walking', label: SPORT_LABELS.walking, activity: 'walk' },
+  { id: 'basketball', label: SPORT_LABELS.basketball },
+  { id: 'cycling', label: SPORT_LABELS.cycling, activity: 'ride' },
+  { id: 'tennis', label: SPORT_LABELS.tennis },
+  { id: 'swimming', label: SPORT_LABELS.swimming },
+  { id: 'dance', label: SPORT_LABELS.dance },
+  { id: 'boxing', label: SPORT_LABELS.boxing },
+  { id: 'volleyball', label: SPORT_LABELS.volleyball },
+  { id: 'yoga', label: SPORT_LABELS.yoga },
+  { id: 'surf', label: SPORT_LABELS.surf },
+  { id: 'skate', label: SPORT_LABELS.skate },
+  { id: 'martialarts', label: SPORT_LABELS.martialarts },
+  { id: 'climbing', label: SPORT_LABELS.climbing },
 ];
 
 export const QUICK_DURATIONS = [15, 30, 45, 60, 90] as const;

@@ -6,7 +6,7 @@
  * the copy change.
  */
 
-import { useCallback, type ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH } from '../../core/constants';
 import { firstName } from '../../core/utils/format';
@@ -14,6 +14,7 @@ import { completeOnboarding } from '../../services/profile';
 import { useApp, useFeedback } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Button, IconButton } from '../../ui/primitives';
+import { JoinAccountSheet } from '../account/JoinAccountSheet';
 import {
   AboutStep, BodyStep, GoalsStep, NameStep, SummaryStep, ThemeStep, UnitsStep, WelcomeStep,
 } from './steps';
@@ -78,7 +79,8 @@ function StepBody({ step, form }: { step: number; form: OnboardingForm }): React
 
 export function OnboardingScreen(): ReactElement {
   const form = useOnboardingForm();
-  const { repos, store } = useApp();
+  const { repos, store, platform } = useApp();
+  const [joining, setJoining] = useState(false);
   const feedback = useFeedback();
   const { toast } = useUi();
   const navigate = useNavigate();
@@ -125,8 +127,22 @@ export function OnboardingScreen(): ReactElement {
             onClick={isLast ? () => void finish() : form.next}
           />
           {copy.hint ? <p className="t-sm muted-2 center">{copy.hint}</p> : null}
+          {form.step === 0 && platform.account.available() ? (
+            <Button variant="ghost" block label="Já tenho uma conta" onClick={() => setJoining(true)} />
+          ) : null}
         </div>
       </div>
+
+      {joining ? (
+        <JoinAccountSheet
+          hasData={false}
+          onClose={() => setJoining(false)}
+          onDone={() => {
+            navigate(DEFAULT_PATH, { replace: true });
+            toast('Está tudo como deixaste.');
+          }}
+        />
+      ) : null}
     </div>
   );
 }

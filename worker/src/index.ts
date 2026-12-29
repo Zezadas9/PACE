@@ -12,7 +12,7 @@
  * 2. **O pedido é validado antes de custar dinheiro.** Tamanho, forma, origem e
  *    frequência — tudo verificado antes de chamar o modelo.
  * 3. **A resposta é validada antes de chegar ao ecrã.** Um modelo que devolva
- *    algo fora do formato não passa; o cliente cai no motor local.
+ *    algo fora do formato não passa, e o cliente diz que falhou.
  * 4. **Nada do conteúdo é registado.** Nem mensagens, nem perfil, nem contexto,
  *    nem a chave. Os logs guardam códigos, não pessoas.
  */
@@ -24,7 +24,9 @@ import {
 import { foodByBarcode, searchFoods } from './foods';
 import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
+import { checkAccount, handleConta, readCredentials } from './conta';
 import { respondWhenReady } from './slow';
+import { AI_PER_ACCOUNT, AI_PER_NETWORK, overDailyLimit } from './uso';
 import {
   handleCheckout, handleLicenca, handleWebhook, paymentsConfigured, requireLicence,
 } from './licenca';
@@ -96,6 +98,18 @@ export default {
         : handleLicenca(request, url, env, cors);
     }
 
+    /*
+     * A conta. Ver src/conta.ts.
+     *
+     * Sem licenca, de proposito: quem deixou de pagar continua a poder ir
+     * buscar o que escreveu.
+     */
+    if (url.pathname.startsWith('/api/conta/')) {
+      if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
+      if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
+      return handleConta(request, url, env, cors);
+    }
+
     // O lembrete da sequencia. Ver src/push.ts.
     if (url.pathname.startsWith('/api/push/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
@@ -141,6 +155,15 @@ export default {
     // O detalhe do erro fica de fora de propósito: descreveria os dados que
     // vieram no pedido.
     if (!parsed.success) return fail('invalid_request', 400, cors);
+
+    if (env.PUSH) {
+      const account = readCredentials(parsed.data.account);
+      const known = account !== null && await checkAccount(env.PUSH, account) === 'ok';
+      const limited = known
+        ? await overDailyLimit(env.PUSH, `conta:${account.id}`, AI_PER_ACCOUNT)
+        : await overDailyLimit(env.PUSH, `rede:${clientIp(request)}`, AI_PER_NETWORK);
+      if (limited) return fail('daily_limit', 429, cors);
+    }
 
     const pending = askClaude(
       parsed.data,

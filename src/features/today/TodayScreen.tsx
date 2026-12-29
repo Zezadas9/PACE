@@ -11,6 +11,7 @@ import { EVENT_CATEGORY_LABELS } from '../../core/constants';
 import { fromMinutes } from '../../core/scheduling';
 import type { Workout } from '../../core/types';
 import * as format from '../../core/utils/format';
+import { workoutFacts, workoutKind } from '../../domain/sport';
 import { mediumDate } from '../../core/utils/date';
 import {
   advanceHabit, isFirstRun, setHabitDone, toggleTask, todayModel, type TodayModel,
@@ -35,6 +36,7 @@ import { StreakCard } from './StreakCard';
 import { TrialNotice } from '../subscription/TrialNotice';
 import { AskPace } from '../assistant/AskPace';
 import { SleepCard } from '../sleep/SleepCard';
+import { BackupNudge } from './BackupNudge';
 import { FirstRunCard } from './FirstRunCard';
 
 /** Um copo. É o que o botão da água regista de cada vez. */
@@ -114,6 +116,7 @@ export function TodayScreen(): ReactElement {
           { icon: 'sono', label: 'Sono', onClick: () => navigate('/sono') },
         ]}
       />
+      <BackupNudge />
       {primeiroDia ? (
         <FirstRunCard name={model.user?.name ?? null} />
       ) : (
@@ -389,8 +392,8 @@ function WorkoutSection({ model, onDone }: {
                 <p className="t-h2" style={{ marginTop: '0.2rem' }}>{model.workout.title}</p>
                 <p className="t-sm muted">
                   {[
-                    model.workout.blockCount ? `${model.workout.blockCount} exercícios` : null,
-                    model.workout.estimatedMin ? `${model.workout.estimatedMin} min` : null,
+                    model.workout.workout ? workoutKind(model.workout.workout) : null,
+                    ...workoutFacts(model.workout.blockCount, model.workout.estimatedMin),
                   ].filter(Boolean).join(' · ')}
                 </p>
               </div>
@@ -402,7 +405,7 @@ function WorkoutSection({ model, onDone }: {
                     : 'Começar'}
               </span>
             </div>
-            {model.workout.running || model.workout.completed ? (
+            {model.workout.blockCount && (model.workout.running || model.workout.completed) ? (
               <div style={{ marginTop: 'var(--s-3)' }}>
                 <ProgressBar ratio={model.workout.progress} />
               </div>

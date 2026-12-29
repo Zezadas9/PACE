@@ -24,7 +24,7 @@ import { repairTurn } from './repair';
  * é conversa: um treino de futebol com doze exercícios, cada um com séries,
  * tempos e nota, é JSON a sério — e a meio de o escrever o modelo batia no
  * tecto. A ferramenta ficava com JSON cortado, o Zod recusava-o, e a aplicação
- * caía no motor local a dizer que não tinha chegado ao assistente. Nada
+ * dizia que não tinha chegado ao assistente. Nada
  * falhava com barulho; simplesmente nunca funcionava para pedidos grandes,
  * que são precisamente os que precisam do modelo.
  *

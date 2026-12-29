@@ -222,32 +222,6 @@ export interface CoachTurn {
   actions: CoachAction[];
   /** Perguntas de seguimento, oferecidas como atalhos. */
   followUps: string[];
-  /**
-   * O que foi entendido nesta vez.
-   *
-   * Fica guardado com a resposta para a mensagem seguinte poder corrigi-la —
-   * "mas só de superiores" precisa de saber que antes disto houve um pedido de
-   * treino de 45 minutos.
-   */
-  intent?: unknown;
-}
-
-/* --- Ajudas partilhadas ---------------------------------------------------------- */
-
-export function text(value: string): CoachBlock {
-  return { kind: 'text', text: value };
-}
-
-export function notice(tone: 'info' | 'caution' | 'medical', value: string): CoachBlock {
-  return { kind: 'notice', tone, text: value };
-}
-
-export function sources(...ids: string[]): CoachBlock {
-  return { kind: 'references', ids };
-}
-
-export function caveat(value: string): CoachBlock {
-  return { kind: 'caveat', text: value };
 }
 
 export type { Reference, SessionDifficulty };

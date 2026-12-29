@@ -347,7 +347,8 @@ export function createSettings(partial: Partial<AppSettings> = {}): AppSettings 
       },
       acceptedAt: null,
     },
-    backup: { lastExportAt: null },
+    backup: { lastExportAt: null, snoozedUntil: null },
+    account: { code: null, version: null, savedAt: null, hash: null },
     ...partial,
   };
 }

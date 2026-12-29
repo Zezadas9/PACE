@@ -2,7 +2,7 @@
  * PACE — copia de seguranca.
  *
  * A aplicacao guarda tudo numa unica chave de armazenamento, num unico
- * telemovel. Nao ha conta nem sincronizacao, o que quer dizer que uma limpeza
+ * telemovel. Quem nao criou conta nao tem mais nada: uma limpeza
  * de dados do browser, um telemovel novo, ou o sistema a libertar espaco de uma
  * app que nao se abre ha uns dias levam meses de historico com eles.
  *
@@ -16,6 +16,8 @@
  */
 
 import { APP } from '../core/constants';
+import { addDaysToKey, todayKey } from '../core/utils/date';
+import { emptySnapshot, type Snapshot } from '../data/snapshot';
 import type { Store } from '../data/store';
 import type { Repositories } from '../data/repositories';
 
@@ -70,7 +72,11 @@ export interface ExportResult {
  * copia" — uma copia que a pessoa se esquece de fazer nao e copia nenhuma.
  */
 export function exportBackup(store: Store, repos: Repositories): ExportResult {
-  const json = store.exportJson();
+  // O código da conta abre os dados todos, os de hoje e os de amanhã. Um ficheiro
+  // que se envia a alguém não o pode levar dentro.
+  const snapshot = JSON.parse(store.exportJson()) as Snapshot;
+  snapshot.settings.account = emptySnapshot().settings.account;
+  const json = JSON.stringify(snapshot);
   repos.settings.updateBackup({ lastExportAt: new Date().toISOString() });
   return {
     filename: backupFilename(),
@@ -131,11 +137,38 @@ export function inspectBackup(json: string): ImportPreview | { ok: false; proble
   };
 }
 
-/** Aplica a copia. Substitui tudo — quem chama ja perguntou. */
+/**
+ * Aplica a copia. Substitui tudo — quem chama ja perguntou.
+ *
+ * Menos a conta: quem esta numa continua nela, e e para la que vai o que se
+ * restaurou.
+ */
 export async function restoreBackup(store: Store, json: string): Promise<boolean> {
   try {
-    return await store.importJson(json);
+    const account = store.snapshot.settings.account;
+    const snapshot = JSON.parse(json) as Snapshot;
+    return await store.importJson(JSON.stringify({
+      ...snapshot, settings: { ...snapshot.settings, account },
+    }));
   } catch {
     return false;
   }
+}
+
+/** Antes disto, ainda não há histórico que custe perder. */
+const WORTH_KEEPING = 15;
+const STALE_DAYS = 30;
+const SNOOZE_DAYS = 14;
+
+/** Está na altura de insistir? Só com dados a sério, e sem conta nem cópia recente. */
+export function backupDue(store: Store, repos: Repositories, today = todayKey()): boolean {
+  const settings = repos.settings.get();
+  if (settings.account.code) return false;
+  if (settings.backup.snoozedUntil && settings.backup.snoozedUntil > today) return false;
+  const { records, daysSince } = backupState(store, repos);
+  return records >= WORTH_KEEPING && (daysSince === null || daysSince >= STALE_DAYS);
+}
+
+export function snoozeBackup(repos: Repositories, today = todayKey()): void {
+  repos.settings.updateBackup({ snoozedUntil: addDaysToKey(today, SNOOZE_DAYS) });
 }

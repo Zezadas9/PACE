@@ -163,6 +163,13 @@ export class SettingsRepository {
     return this.store.snapshot.settings;
   }
 
+  updateAccount(patch: Partial<AppSettings['account']>): AppSettings {
+    const current = this.store.snapshot.settings;
+    this.store.snapshot.settings = { ...current, account: { ...current.account, ...patch } };
+    this.store.persist();
+    return this.store.snapshot.settings;
+  }
+
   updateMusic(patch: Partial<AppSettings['music']>): AppSettings {
     const current = this.store.snapshot.settings;
     this.store.snapshot.settings = { ...current, music: { ...current.music, ...patch } };

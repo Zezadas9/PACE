@@ -20,6 +20,7 @@ import {
 } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
+import { TrainingSwitch } from '../../app/navigation/TrainingSwitch';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { EmptyState, ProgressBar, Row, Rows } from '../../ui/data';
 import { Fab } from '../../ui/Fab';
@@ -103,6 +104,7 @@ export function ActivityScreen(): ReactElement {
           title="Atividade"
           subtitle="Corridas, caminhadas e passeios."
         />
+        <TrainingSwitch value="/atividade" />
 
         {model.running ? (
           <Card onClick={() => navigate('/atividade/sessao')}>

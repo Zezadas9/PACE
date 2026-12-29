@@ -34,6 +34,7 @@ import { IdentitySection } from './IdentitySection';
 import { NotificationsSection } from './NotificationsSection';
 import type { Repositories } from '../../data/repositories';
 import { AskPace } from '../assistant/AskPace';
+import { AccountSection } from '../account/AccountSection';
 import { BackupSection } from './BackupSection';
 
 function toNumber(raw: string): number | null {
@@ -71,6 +72,7 @@ export function ProfileScreen(): ReactElement {
       <NotificationsSection />
       <FeedbackSection />
       <MusicSection />
+      <AccountSection />
       <BackupSection />
       <AskPace questions={[
         'Que objetivo faz sentido para mim?',
@@ -393,14 +395,16 @@ function GoalsSection({
 }
 
 function DataSection(): ReactElement {
-  const { store, platform } = useApp();
+  const { store, platform, repos } = useApp();
   const { confirm } = useUi();
   const navigate = useNavigate();
 
   const reset = async (): Promise<void> => {
     const ok = await confirm({
       title: 'Repor a aplicação?',
-      body: 'Apaga o perfil e todos os registos guardados neste dispositivo. Não é reversível.',
+      body: repos.settings.get().account.code
+        ? 'Apaga tudo neste telemóvel. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.'
+        : 'Apaga o perfil e todos os registos guardados neste dispositivo. Não é reversível.',
       confirmLabel: 'Apagar tudo',
       danger: true,
     });
@@ -420,9 +424,11 @@ function DataSection(): ReactElement {
             sub={
               store.degraded
                 ? 'Armazenamento indisponível — os dados não persistem'
-                : `Via ${platform.storage.name}. ${platform.assistant.isRemote()
-                  ? 'Só o que autorizares no assistente sai daqui, e só quando lhe perguntas algo.'
-                  : 'Nada sai deste dispositivo.'}`
+                : [
+                  platform.assistant.isRemote()
+                    ? 'À IA só vai o que autorizares, e só quando lhe perguntas algo.' : null,
+                  repos.settings.get().account.code ? 'A tua conta tem uma cópia cifrada.' : null,
+                ].filter(Boolean).join(' ') || 'Nada sai deste dispositivo.'
             }
           />
           <Row

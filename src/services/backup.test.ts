@@ -4,7 +4,7 @@ import { Store } from '../data/store';
 import type { StoragePort } from '../platform/types';
 import { APP } from '../core/constants';
 import {
-  backupFilename, backupState, exportBackup, inspectBackup, restoreBackup,
+  backupFilename, backupState, exportBackup, inspectBackup, restoreBackup, backupDue, snoozeBackup,
 } from './backup';
 
 function memoryStorage(): StoragePort {
@@ -91,6 +91,31 @@ describe('ler uma cópia antes de a aplicar', () => {
     expect(preview.ok).toBe(true);
     expect(preview.ok && preview.records).toBe(1);
     expect(preview.ok && preview.name).toBe('Ana');
+  });
+});
+
+describe('a conta e as cópias', () => {
+  const code = 'PACE-00000-11111-22222-33333';
+
+  it('o ficheiro nunca leva o código, e restaurar não tira ninguém da conta', async () => {
+    repos.settings.updateAccount({ code });
+    const backup = exportBackup(store, repos);
+    expect(backup.json).not.toContain(code);
+    await restoreBackup(store, backup.json);
+    expect(repos.settings.get().account.code).toBe(code);
+  });
+
+  it('lembra só quem tem o que perder, e cala-se quando lhe pedem', () => {
+    expect(backupDue(store, repos)).toBe(false);
+    for (let n = 0; n < 15; n += 1) repos.tasks.create({ title: `Tarefa ${n}` });
+    expect(backupDue(store, repos, '2026-12-29')).toBe(true);
+
+    snoozeBackup(repos, '2026-12-29');
+    expect(backupDue(store, repos, '2027-01-11')).toBe(false);
+    expect(backupDue(store, repos, '2027-01-12')).toBe(true);
+
+    repos.settings.updateAccount({ code });
+    expect(backupDue(store, repos, '2027-01-12')).toBe(false);
   });
 });
 

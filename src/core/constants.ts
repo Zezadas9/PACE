@@ -268,11 +268,13 @@ export const MAX_AGE = 130;
 /* --- Navigation ----------------------------------------------------------- */
 
 export type TabId =
-  | 'today' | 'agenda' | 'workout' | 'activity' | 'nutrition' | 'assistant' | 'profile';
+  | 'today' | 'agenda' | 'workout' | 'nutrition' | 'assistant' | 'profile';
 
 export interface TabRoute {
   id: TabId;
   path: string;
+  /** Outro caminho que vive neste separador. */
+  also?: string;
   label: string;
   icon: string;
   /** O icone ilustrado da folha da marca, pela legenda que tem por baixo. */
@@ -283,8 +285,10 @@ export interface TabRoute {
 export const TABS: ReadonlyArray<TabRoute> = [
   { id: 'today', path: '/hoje', label: 'Hoje', icon: 'sun', brand: 'progresso' },
   { id: 'agenda', path: '/agenda', label: 'Agenda', icon: 'calendar', brand: 'agenda' },
-  { id: 'workout', path: '/treino', label: 'Treino', icon: 'dumbbell', brand: 'treinos' },
-  { id: 'activity', path: '/atividade', label: 'Atividade', icon: 'run', brand: 'corrida' },
+  {
+    id: 'workout', path: '/treino', also: '/atividade',
+    label: 'Treino', icon: 'dumbbell', brand: 'treinos',
+  },
   { id: 'nutrition', path: '/alimentacao', label: 'Alimentação', icon: 'leaf', brand: 'alimentacao' },
   { id: 'assistant', path: '/ia', label: 'IA', icon: 'sparkle', brand: 'ia' },
   { id: 'profile', path: '/perfil', label: 'Perfil', icon: 'user', brand: 'perfil' },

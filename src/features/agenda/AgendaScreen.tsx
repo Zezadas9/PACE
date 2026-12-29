@@ -150,7 +150,7 @@ export function AgendaScreen(): ReactElement {
     <>
       <Screen>
         <header className="page-head">
-          <p className="t-eyebrow">Agenda</p>
+          <h1 className="t-eyebrow">Agenda</h1>
           <Segmented
             ariaLabel="Escala da agenda"
             value={view}

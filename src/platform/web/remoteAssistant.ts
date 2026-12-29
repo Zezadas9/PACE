@@ -1,20 +1,22 @@
 /**
- * PACE — o assistente remoto.
+ * PACE — o assistente.
  *
  * Fala com o Worker da PACE, e só com ele. A chave da Anthropic não existe
  * deste lado: o browser conhece um URL público e mais nada.
  *
  * Três coisas que este ficheiro leva a sério:
  *
- * 1. **Timeout.** Uma resposta que nunca chega é pior do que uma resposta
- *    local: o `AbortController` corta e o motor local responde.
+ * 1. **Quem responde é a IA.** Havia aqui um motor de regras que respondia
+ *    quando o servidor falhava, e uma resposta escrita de antemão passava por
+ *    uma resposta pensada. Agora uma falha é uma falha: diz-se qual foi, e
+ *    volta-se a perguntar.
  * 2. **Desconfiança.** O que volta do backend é validado outra vez aqui. Já foi
  *    validado lá, mas quem escreve o cliente não devia assumir isso.
- * 3. **Nunca um beco.** Qualquer falha — rede, timeout, formato — cai no motor
- *    local em vez de deixar o utilizador sem resposta.
+ * 3. **Paciência.** Um plano grande demora, e desistir cedo é deitar fora uma
+ *    resposta que vinha a caminho.
  */
 
-import { respond } from '../../domain/coach';
+import { accountCredentials } from './account';
 import { cardHeaders } from './licence';
 import type { CoachBlock, CoachTurn } from '../../domain/coach/types';
 import type {
@@ -46,8 +48,8 @@ const RETRY_PAUSE_MS = 900;
  *
  * O corpo cresce com os dados do utilizador. Sem este corte, ao fim de uns
  * meses de uso o pedido passava o limite do backend, o backend recusava-o, e a
- * aplicacao caia sem barulho no motor local — que responde a outra coisa. Era
- * um problema que so aparecia a quem usasse a aplicacao a serio.
+ * IA deixava de responder. Era um problema que so aparecia a quem usasse a
+ * aplicacao a serio.
  */
 const MAX_BODY_BYTES = 900 * 1024;
 
@@ -98,19 +100,21 @@ function fit(body: Record<string, unknown>, attachments: AssistantAttachment[] =
  * delas se distinguia das outras, nem para quem usa nem para quem corrige.
  * Passar a saber qual foi custa um campo.
  */
-export type FallbackReason =
+export type FailureReason =
   | 'sem-configuracao'
   | 'sem-rede'
   | 'demorou'
   | 'recusado'
+  /** O limite diário por pessoa. Ver worker/src/uso.ts. */
+  | 'limite'
   | 'formato'
   | 'desconhecido';
 
-/** O erro traz o motivo colado, para o fallback o poder ler. */
-class RemoteFailure extends Error {
-  constructor(readonly reason: FallbackReason, readonly status?: number) {
+/** O erro traz o motivo colado, para o ecrã poder dizer o que fazer. */
+export class AssistantFailure extends Error {
+  constructor(readonly reason: FailureReason, readonly status?: number) {
     super(reason);
-    this.name = 'RemoteFailure';
+    this.name = 'AssistantFailure';
   }
 }
 
@@ -186,7 +190,7 @@ function readTurn(value: unknown): CoachTurn | null {
 
 /** Falhas que uma segunda tentativa costuma resolver. */
 function passing(error: unknown): boolean {
-  if (!(error instanceof RemoteFailure)) return false;
+  if (!(error instanceof AssistantFailure)) return false;
   if (error.reason === 'sem-rede') return true;
   return error.reason === 'recusado' && (error.status ?? 0) >= 500 && error.status !== 503;
 }
@@ -212,6 +216,7 @@ export class RemoteAssistantPort implements AssistantPort {
    * Uma falha lenta já não se repete: quem esperou não espera outra vez.
    */
   async respond(request: AssistantRequest): Promise<AssistantReply> {
+    if (!await this.isAvailable()) throw new AssistantFailure('sem-rede');
     const started = Date.now();
     try {
       return await this.ask(request);
@@ -235,111 +240,62 @@ export class RemoteAssistantPort implements AssistantPort {
         headers: { 'content-type': 'application/json', ...cardHeaders() },
         signal: controller.signal,
         body: fit({
-          message: request.message,
+          // Uma fotografia sem texto é um pedido inteiro, mas o servidor recusa
+          // uma mensagem vazia. Isto é a pergunta que ficou por escrever.
+          message: request.message.trim() || 'Vê o que enviei e diz-me o que faço com isto.',
           context: request.context,
-          previousIntent: request.previousIntent ?? null,
           history: request.history ?? [],
+          account: accountCredentials(),
         }, request.attachments ?? []),
       });
 
-      if (!response.ok) throw new RemoteFailure('recusado', response.status);
+      if (!response.ok) {
+        const { error } = await response.json().catch(() => ({})) as { error?: unknown };
+        throw new AssistantFailure(error === 'daily_limit' ? 'limite' : 'recusado', response.status);
+      }
 
       const payload = await response.json().catch(() => {
         // Cortada a meio pelo relógio ou pela rede não é um formato errado.
-        if (controller.signal.aborted) throw new RemoteFailure('demorou');
-        throw new RemoteFailure('formato');
+        if (controller.signal.aborted) throw new AssistantFailure('demorou');
+        throw new AssistantFailure('formato');
       }) as { turn?: unknown; error?: unknown } | null;
       // Uma resposta demorada começa a chegar antes de se saber como acaba, e
       // por isso um erro pode vir com o código 200. Ver worker/src/slow.ts.
-      if (payload?.error) throw new RemoteFailure('recusado', 200);
+      if (payload?.error) throw new AssistantFailure('recusado', 200);
       const turn = readTurn(payload?.turn);
-      if (!turn) throw new RemoteFailure('formato');
+      if (!turn) throw new AssistantFailure('formato');
 
       return {
-        // A intenção continua a ser lida pelo motor local: é ela que faz uma
-        // correção ("mas só de superiores") colar-se ao pedido anterior, e não
-        // se confia essa continuidade a texto gerado.
-        turn: { ...turn, intent: request.previousIntent ?? null },
+        turn,
         elapsedMs: Date.now() - started,
         engine: this.engine,
         remote: true,
       };
     } catch (error) {
-      if (error instanceof RemoteFailure) throw error;
+      if (error instanceof AssistantFailure) throw error;
       // Perguntar ao sinal, e não ao erro: o nome do erro de um `fetch`
       // cortado muda com o motor, e o sinal sabe sempre se fomos nós a cortar.
       // Tudo o resto que o `fetch` rejeita é rede que não chegou lá.
-      throw new RemoteFailure(controller.signal.aborted ? 'demorou' : 'sem-rede');
+      throw new AssistantFailure(controller.signal.aborted ? 'demorou' : 'sem-rede');
     } finally {
       clearTimeout(timer);
     }
   }
 }
 
-/**
- * O remoto com o motor local por baixo.
- *
- * A ordem importa: tenta-se o Claude, e se ele falhar por qualquer razão a
- * resposta local sai à mesma. O utilizador fica sempre com uma resposta, e o
- * ecrã sabe qual das duas foi, para o poder dizer sem drama.
- */
-export function withLocalFallback(
-  remote: AssistantPort,
-  local: AssistantPort,
-): AssistantPort {
-  return {
-    engine: remote.engine,
-    isRemote: () => true,
-    isAvailable: () => remote.isAvailable(),
+/** Sem endereço de servidor não há IA nenhuma, e diz-se isso em vez de fingir. */
+export class UnavailableAssistantPort implements AssistantPort {
+  readonly engine = 'nenhum';
 
-    async respond(request: AssistantRequest): Promise<AssistantReply> {
-      let reason: FallbackReason = 'sem-rede';
-      if (await remote.isAvailable().catch(() => false)) {
-        try {
-          return await remote.respond(request);
-        } catch (error) {
-          // Sem consola suja: uma falha do backend é um caminho previsto, não
-          // um erro do programa. Mas o motivo fica, para o ecrã o poder dizer.
-          reason = error instanceof RemoteFailure ? error.reason : 'desconhecido';
-        }
-      } else if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
-        // Há rede, e mesmo assim o remoto diz que não está disponível: o que
-        // falta é o endereço do backend, e isso é configuração, não avaria.
-        reason = 'sem-configuracao';
-      }
+  async isAvailable(): Promise<boolean> {
+    return false;
+  }
 
-      const reply = await local.respond(request);
+  isRemote(): boolean {
+    return false;
+  }
 
-      // O motor local nao le imagens nem ficheiros. Se a pergunta trazia um,
-      // a resposta tem de dizer que ele nao foi visto — calar isso seria deixar
-      // o utilizador a achar que a fotografia contou para a resposta.
-      if ((request.attachments?.length ?? 0) > 0) {
-        return {
-          ...reply,
-          fallback: true,
-          fallbackReason: reason,
-          turn: {
-            ...reply.turn,
-            blocks: [
-              {
-                kind: 'notice',
-                tone: 'caution',
-                text: 'Não consegui ligar-me ao assistente online, e o motor que corre '
-                  + 'aqui no telemóvel não lê imagens nem ficheiros. Esta resposta não '
-                  + 'teve em conta o que enviaste.',
-              },
-              ...reply.turn.blocks,
-            ],
-          },
-        };
-      }
-
-      return { ...reply, fallback: true, fallbackReason: reason };
-    },
-  };
-}
-
-/** O motor local, para quem só precisa dele (testes e fallback direto). */
-export function localTurn(request: AssistantRequest): CoachTurn {
-  return respond(request.context, request.message, request.previousIntent ?? null);
+  async respond(): Promise<AssistantReply> {
+    throw new AssistantFailure('sem-configuracao');
+  }
 }

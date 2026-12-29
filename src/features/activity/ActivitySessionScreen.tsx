@@ -31,6 +31,7 @@ import { useUi } from '../../app/providers/uiContext';
 import { clock, useTicker } from '../workout/useTicker';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
+import { GapNote } from './GapNote';
 import { ActivitySummarySheet } from './ActivitySummarySheet';
 import { RunGuideCard, useDistanceGuide, useRunGuide } from '../guidance/RunGuide';
 import { useVoice } from '../guidance/useVoice';
@@ -188,6 +189,8 @@ export function ActivitySessionScreen(): ReactElement {
           escrita no fim.
         </p>
       ) : null}
+
+      <GapNote track={session.track} />
 
       <div className="live-actions">
         {paused ? (

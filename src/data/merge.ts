@@ -1,0 +1,65 @@
+/**
+ * Juntar os dados de dois telemóveis.
+ *
+ * Quando os dois mudaram, nenhum dos lados ganha por inteiro: ficam os registos
+ * de ambos, e de um registo que exista nos dois fica a versão mais recente.
+ *
+ * O preço é conhecido: uma coisa apagada num telemóvel volta, se o outro ainda a
+ * tinha e também mudou. Voltar a apagar é um toque; recuperar um treino perdido
+ * não é nenhum.
+ */
+
+import type { HabitEntry } from '../core/types';
+import { COLLECTION_KEYS, type Snapshot } from './snapshot';
+
+interface Dated {
+  id: string;
+  updatedAt?: string;
+  completedAt?: string | null;
+}
+
+function stamp(record: Dated): string {
+  return record.updatedAt ?? record.completedAt ?? '';
+}
+
+function newest<T extends Dated>(mine: T, theirs: T): T {
+  return stamp(mine) >= stamp(theirs) ? mine : theirs;
+}
+
+function union<T extends Dated>(mine: T[], theirs: T[], keyOf: (record: T) => string): T[] {
+  const records = new Map<string, T>();
+  for (const record of theirs) records.set(keyOf(record), record);
+  for (const record of mine) {
+    const other = records.get(keyOf(record));
+    records.set(keyOf(record), other ? newest(record, other) : record);
+  }
+  return [...records.values()];
+}
+
+/** Um hábito marcado nos dois telemóveis no mesmo dia é um hábito, e não dois. */
+const habitDay = (entry: HabitEntry): string => `${entry.habitId}|${entry.date}`;
+
+/**
+ * `joining`: este telemóvel acabou de entrar numa conta que já existia. O perfil
+ * e as definições são os da conta, porque os daqui acabaram de ser estreados.
+ */
+export function mergeSnapshots(mine: Snapshot, theirs: Snapshot, joining = false): Snapshot {
+  const merged: Snapshot = { ...mine };
+
+  for (const key of COLLECTION_KEYS) {
+    const keyOf = key === 'habitEntries'
+      ? (record: Dated) => habitDay(record as unknown as HabitEntry)
+      : (record: Dated) => record.id;
+    (merged as unknown as Record<string, Dated[]>)[key] = union(
+      mine[key] as unknown as Dated[],
+      theirs[key] as unknown as Dated[],
+      keyOf,
+    );
+  }
+
+  merged.user = mine.user && theirs.user && !joining
+    ? newest(mine.user, theirs.user)
+    : theirs.user ?? mine.user;
+  if (joining) merged.settings = theirs.settings;
+  return merged;
+}

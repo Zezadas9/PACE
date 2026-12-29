@@ -23,6 +23,7 @@ import { sportOfActivity } from '../../services/quickLog';
 import { workoutCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
 import { RouteMap } from './RouteMap';
+import { GapNote } from './GapNote';
 import { ActivityForm } from './ActivityForm';
 import { useState } from 'react';
 
@@ -89,7 +90,10 @@ export function ActivityDetailScreen(): ReactElement {
         />
 
         {session.track.length > 1 ? (
-          <Card variant="flush"><RouteMap track={session.track} height={220} /></Card>
+          <>
+            <Card variant="flush"><RouteMap track={session.track} height={220} /></Card>
+            <GapNote track={session.track} />
+          </>
         ) : (
           <Card variant="quiet">
             <p className="t-sm muted-2">

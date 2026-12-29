@@ -89,19 +89,7 @@ export function screen(message: string): SafetyVerdict {
   return { level: 'none', trigger: null, message: '' };
 }
 
-/**
- * Limites que nenhuma sugestão ultrapassa, mesmo que o utilizador peça.
- *
- * Não são números de uma diretriz: são travões de bom senso para o caso em que
- * alguém escreve "quero correr 30 km no sábado" sem nunca ter corrido.
- */
+/** O travão do ajuste automático: o máximo que uma semana sobe em relação à anterior. */
 export const LIMITS = {
-  /** Aumento máximo de volume semanal proposto de uma semana para a outra. */
   weeklyVolumeIncrease: 0.1,
-  /** Sessões de corrida por semana num plano de iniciação. */
-  maxRunSessionsPerWeek: 4,
-  /** Séries semanais por grupo muscular acima das quais se avisa. */
-  weeklySetsCaution: 22,
-  /** Dias de treino seguidos sem descanso antes de avisar. */
-  maxConsecutiveTrainingDays: 6,
 } as const;

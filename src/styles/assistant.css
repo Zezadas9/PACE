@@ -15,6 +15,9 @@
   gap: var(--s-4);
 }
 
+/* Rolar até ao fim para antes do campo de escrever, que fica por cima da conversa. */
+.coach-end { scroll-margin-bottom: calc(var(--nav-h) + var(--safe-bottom) + 5rem); }
+
 .coach-empty {
   padding: var(--s-6) var(--s-2);
   text-align: center;
@@ -214,11 +217,7 @@
   .coach-typing span { animation: none; }
 }
 
-/* Uma linha discreta quando a resposta veio do motor local, ou quando falhou.
-   Não é um erro vermelho: é uma nota de rodapé com uma saída. */
-/* Quando o assistente online falha, quem responde e o motor local — e ele
-   responde a menos coisas. Dizer isso em cinzento pequeno era o mesmo que nao
-   dizer: o utilizador via a resposta errada e nao via a razao. */
+/* A IA falhou: diz-se porquê, com a saída ao lado. Em cinzento pequeno ninguém via. */
 .coach-notice-line {
   display: flex;
   flex-wrap: wrap;

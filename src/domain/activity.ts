@@ -66,6 +66,27 @@ export function trackElevationGainM(track: ActivityTrackPoint[], thresholdM = 3)
   return Math.round(gain);
 }
 
+/** Acima disto, dois pontos seguidos já não são o GPS a respirar. */
+const GAP_MS = 60_000;
+const GAP_DISTANCE_M = 100;
+
+/**
+ * Segundos em que se andou sem percurso.
+ *
+ * Só conta quando houve caminho no meio: ficar parado num café também deixa
+ * minutos sem pontos, e aí não falta distância nenhuma.
+ */
+export function trackGapSec(track: ActivityTrackPoint[]): number {
+  let total = 0;
+  for (let i = 1; i < track.length; i += 1) {
+    const before = track[i - 1]!;
+    const after = track[i]!;
+    const ms = after.t - before.t;
+    if (ms >= GAP_MS && haversineM(before, after) >= GAP_DISTANCE_M) total += ms;
+  }
+  return Math.round(total / 1000);
+}
+
 /** True when a new fix is far enough from the last to be movement, not noise. */
 export function shouldRecordPoint(
   track: ActivityTrackPoint[],

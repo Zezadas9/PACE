@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 export function Sheet({
@@ -71,7 +72,9 @@ export function Sheet({
     };
   }, []);
 
-  return (
+  // Fora do ecrã que a abriu: um ecrã entra com uma animação, e dentro dela uma
+  // folha "fixa" fica presa ao fundo do conteúdo, onde ninguém a vê.
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div
         className="sheet"
@@ -95,6 +98,7 @@ export function Sheet({
         <div className="sheet-body">{children}</div>
         {footer ? <div className="sheet-foot">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
