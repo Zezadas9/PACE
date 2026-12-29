@@ -176,15 +176,7 @@ export function plannedForDay(
   repos: Repositories,
   date: DayKey = todayKey(),
 ): { session: WorkoutSession | null; workout: Workout | null } {
-  const session = sessionForDay(repos, date);
-  if (session) {
-    return {
-      session,
-      workout: session.workoutId ? repos.workouts.byId(session.workoutId) : null,
-    };
-  }
-  const scheduled = training.workoutsForDay(repos.workouts.all(), date)[0] ?? null;
-  return { session: null, workout: scheduled };
+  return training.planForDay(repos.workoutSessions.all(), repos.workouts.all(), date);
 }
 
 /** The session planned for a day, started or not. */

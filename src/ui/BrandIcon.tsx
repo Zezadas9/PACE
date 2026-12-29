@@ -1,18 +1,16 @@
 /**
  * O conjunto de ícones ilustrados.
  *
- * Um ficheiro por ícone, em `public/icons/`, cada um com transparência
- * verdadeira e o conteúdo centrado numa tela quadrada com a mesma área de
- * segurança — por isso todos aparecem do mesmo tamanho visual, mesmo tendo
- * desenhos de proporções diferentes.
+ * Quase todos são desenhos em vetor (ver `art.tsx`), com partes que mexem.
+ * Os que sobram — os do IMC e mais três — continuam a ser imagens em
+ * `public/icons/`, geradas por `tools/build-brand-icons.cjs`.
  *
- * Os assets são gerados por `tools/build-brand-icons.cjs` a partir da folha
- * original. Nada aqui recorta nada em runtime: o que chega ao ecrã já vem
- * limpo, sem fundo preto, sem halo e sem borda de recorte.
+ * Quem usa um ícone não precisa de saber qual é qual: pede pelo nome.
  */
 
 import type { CSSProperties, ReactElement } from 'react';
 
+import { Art, hasArt } from './art';
 import { BRAND_ICON_VERSION } from './brandIconVersion';
 
 export type BrandIconName =
@@ -26,6 +24,8 @@ export type BrandIconName =
   | 'relogio' | 'vibracao' | 'frequencia' | 'som' | 'cadeado' | 'caixote'
   // Desenhado por codigo: nenhuma folha trazia hiking
   | 'hiking'
+  // As bolas dos desportos
+  | 'basquetebol' | 'futebol' | 'tenis' | 'voleibol'
   | 'imc-baixo' | 'imc-normal' | 'imc-alto'
   // A chama cresce com a sequência
   | 'streak-1' | 'streak-3' | 'streak-7' | 'streak-14'
@@ -51,46 +51,6 @@ export function streakIcon(days: number): BrandIconName {
 }
 
 /**
- * Ícones que desaparecem contra um dos temas.
- *
- * A arte é a mesma nos dois temas, mas nem toda ela se vê nos dois: a figura
- * da caminhada é uma silhueta preta, e sobre o fundo preto do tema escuro não
- * sobra nada dela. O contrário também acontece — o calendário branco e o
- * cronómetro sobre o branco do tema claro.
- *
- * As listas saem de uma medição, não de olhómetro. Para cada asset conta-se a
- * fração de píxeis opacos com luminância abaixo de 0,22 e acima de 0,80; quem
- * passar de 40% num dos lados entra na lista desse lado. `tools/_lum.cjs`
- * refaz a conta quando os assets mudarem.
- */
-const DARK_ARTWORK: ReadonlySet<BrandIconName> = new Set([
-  'caminhada', 'caminhada-rapida', 'som', 'treinos', 'perfil', 'cadeado', 'vibracao',
-]);
-
-const LIGHT_ARTWORK: ReadonlySet<BrandIconName> = new Set([
-  'agenda', 'corrida', 'planos', 'dias-perfeitos', 'relogio',
-]);
-
-/**
- * Icones com uma copia propria para o tema escuro.
- *
- * Os tres da sequencia vem da folha branca, e sobre branco o que sobra do
- * recorte nao se ve. Sobre preto via-se tudo: poeira por baixo da chama e das
- * barras, buracos na estrela, um bloco branco pendurado por baixo do
- * calendario. A copia escura e gerada a parte por `tools/build-brand-icons.cjs`
- * — assim a versao clara, que esta boa, nao corre risco nenhum.
- */
-const DARK_VARIANT: ReadonlySet<BrandIconName> = new Set([
-  'sequencia', 'dias-perfeitos', 'consistencia',
-]);
-
-function contrastOf(name: BrandIconName): 'dark' | 'light' | undefined {
-  if (DARK_ARTWORK.has(name)) return 'dark';
-  if (LIGHT_ARTWORK.has(name)) return 'light';
-  return undefined;
-}
-
-/**
  * O endereço de um ícone.
  *
  * Relativo de propósito — a app é servida de um subcaminho no GitHub Pages — e
@@ -99,8 +59,8 @@ function contrastOf(name: BrandIconName): 'dark' | 'light' | undefined {
  * correção. Com ele, arte nova é um endereço novo, e um endereço novo não
  * pode estar em cache. `tools/stamp-icons.cjs` mantém o valor.
  */
-function assetFor(name: BrandIconName, variant: '' | '-escuro' = ''): string {
-  return `./icons/${name}${variant}.png?v=${BRAND_ICON_VERSION}`;
+function assetFor(name: BrandIconName): string {
+  return `./icons/${name}.png?v=${BRAND_ICON_VERSION}`;
 }
 
 export function BrandIcon({
@@ -114,41 +74,31 @@ export function BrandIcon({
   className?: string;
 }): ReactElement {
   const style: CSSProperties = { width: size, height: size };
-  const classes = (theme?: 'theme-light-only' | 'theme-dark-only'): string => [
-    'brand-icon',
-    float ? 'is-floating' : '',
-    `brand-${name}`,
-    theme ?? '',
-    className ?? '',
-  ].filter(Boolean).join(' ');
+  const classes = ['brand-icon', `brand-${name}`, className ?? ''];
 
-  const common = {
-    'data-contrast': contrastOf(name),
-    width: size,
-    height: size,
-    style,
-    alt: label ?? '',
-    'aria-hidden': label ? undefined : true,
-    draggable: false,
-    decoding: 'async' as const,
-  };
-
-  /*
-   * As duas copias ficam no DOM e o CSS mostra uma. Escolher em JavaScript
-   * obrigava a seguir o tema do sistema em tempo real; o CSS ja o faz, com as
-   * mesmas regras que o resto da aplicacao usa. A escondida tem
-   * `display: none`, por isso nao ocupa espaco nem e anunciada.
-   */
-  if (DARK_VARIANT.has(name)) {
+  // Um desenho em vetor já mexe por dentro: flutuar por cima disso é demais.
+  if (hasArt(name)) {
     return (
-      <>
-        <img {...common} className={classes('theme-light-only')} src={assetFor(name)} />
-        <img {...common} className={classes('theme-dark-only')} src={assetFor(name, '-escuro')} />
-      </>
+      <Art
+        name={name} size={size} label={label} style={style}
+        className={classes.filter(Boolean).join(' ')}
+      />
     );
   }
 
-  return <img {...common} className={classes()} src={assetFor(name)} />;
+  return (
+    <img
+      className={[...classes, float ? 'is-floating' : ''].filter(Boolean).join(' ')}
+      src={assetFor(name)}
+      width={size}
+      height={size}
+      style={style}
+      alt={label ?? ''}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+      decoding="async"
+    />
+  );
 }
 
 /**

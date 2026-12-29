@@ -3,7 +3,7 @@ import { createSettings, createUser } from '../../core/factories';
 import type { CoachContext } from '../../domain/coach/types';
 import type { AssistantRequest } from '../types';
 import { LocalAssistantPort } from './assistant';
-import { RemoteAssistantPort, withLocalFallback } from './remoteAssistant';
+import { ACTION_KINDS, RemoteAssistantPort, withLocalFallback } from './remoteAssistant';
 
 function context(): CoachContext {
   return {
@@ -80,8 +80,9 @@ describe('RemoteAssistantPort', () => {
       { status: 200 },
     )));
 
-    await expect(new RemoteAssistantPort('https://worker.dev').respond(request()))
-      .rejects.toThrow();
+    const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
+    expect(reply.turn.actions).toEqual([]);
+    expect(reply.turn.blocks).toHaveLength(1);
   });
 
   it('recusa uma ação de tipo desconhecido', async () => {
@@ -90,8 +91,9 @@ describe('RemoteAssistantPort', () => {
       { status: 200 },
     )));
 
-    await expect(new RemoteAssistantPort('https://worker.dev').respond(request()))
-      .rejects.toThrow();
+    const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
+    expect(reply.turn.actions).toEqual([]);
+    expect(reply.turn.blocks).toHaveLength(1);
   });
 
   it('recusa levar o utilizador para fora da aplicação', async () => {
@@ -102,8 +104,9 @@ describe('RemoteAssistantPort', () => {
       { status: 200 },
     )));
 
-    await expect(new RemoteAssistantPort('https://worker.dev').respond(request()))
-      .rejects.toThrow();
+    const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
+    expect(reply.turn.actions).toEqual([]);
+    expect(reply.turn.blocks).toHaveLength(1);
   });
 
   it('aceita uma proposta de treino bem formada', async () => {
@@ -120,6 +123,27 @@ describe('RemoteAssistantPort', () => {
     const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
     expect(reply.turn.actions).toHaveLength(1);
     expect(reply.turn.actions[0]?.kind).toBe('create_workout');
+  });
+
+  it('conhece as mesmas ações que o servidor', async () => {
+    const schema = await import('../../../worker/src/schema');
+    expect([...ACTION_KINDS].sort()).toEqual([...schema.ACTION_KINDS].sort());
+  });
+
+  it('volta a pedir uma vez quando a rede falha de repente', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('network'))
+      .mockResolvedValue(new Response(JSON.stringify({ turn }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
+    expect(reply.remote).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('um erro que chega com o código 200 continua a ser um erro', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('   {"error":"upstream_error"}', { status: 200 })));
+    await expect(new RemoteAssistantPort('https://worker.dev').respond(request()))
+      .rejects.toMatchObject({ reason: 'recusado' });
   });
 
   it('recusa uma resposta fora do formato', async () => {
@@ -184,7 +208,7 @@ describe('withLocalFallback', () => {
 
     const port = withLocalFallback(new RemoteAssistantPort('https://worker.dev'), local);
     const pending = port.respond(request());
-    await vi.advanceTimersByTimeAsync(41_000);
+    await vi.advanceTimersByTimeAsync(151_000);
     vi.useRealTimers();
 
     const reply = await pending;

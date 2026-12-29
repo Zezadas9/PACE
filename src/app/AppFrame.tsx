@@ -10,6 +10,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import {
   ACTIVITY_SESSION_PATH, ONBOARDING_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
 } from '../core/constants';
+import { DoneHost } from '../features/rewards/DoneSheet';
+import { RewardWatcher } from '../features/rewards/RewardWatcher';
+import { FLAME_PALETTES, flameVars } from '../ui/art';
 import { TabBar } from './navigation/TabBar';
 import { useHardwareBack } from './navigation/useHardwareBack';
 import {
@@ -35,6 +38,7 @@ export function AppFrame(): ReactElement {
 
   useHardwareBack();
   useTheme();
+  useFlameColor();
   useAudioUnlock();
   useFlushOnBackground();
   useDegradedStorageWarning();
@@ -48,6 +52,8 @@ export function AppFrame(): ReactElement {
         <Outlet />
       </main>
       <TabBar />
+      <DoneHost />
+      <RewardWatcher paused={bare} />
     </div>
   );
 }
@@ -93,6 +99,22 @@ function useTheme(): void {
     void platform.device.setStatusBarStyle(preferences.theme === 'dark' ? 'dark' : 'light');
     return () => window.clearTimeout(timer);
   }, [platform, preferences.theme]);
+}
+
+/**
+ * A cor da chama, quando foi escolhida uma, vale em toda a aplicação.
+ * Em automático não se escreve nada: cada chama tem a cor do seu marco.
+ */
+function useFlameColor(): void {
+  const flame = usePreferences().flame;
+
+  useEffect(() => {
+    if (!flame || flame === 'auto') return;
+    const root = document.documentElement;
+    const vars = Object.entries(flameVars(FLAME_PALETTES[flame]));
+    for (const [name, value] of vars) root.style.setProperty(name, value);
+    return () => { for (const [name] of vars) root.style.removeProperty(name); };
+  }, [flame]);
 }
 
 /**

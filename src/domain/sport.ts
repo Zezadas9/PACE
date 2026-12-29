@@ -71,6 +71,7 @@ const RULES: ReadonlyArray<{ id: SportId; words: ReadonlyArray<string> }> = [
   { id: 'yoga', words: ['ioga', 'yoga'] },
   { id: 'running', words: ['corrida', 'correr', 'running', 'atletismo', 'sprint', 'trail'] },
   { id: 'walking', words: ['caminhada', 'caminhar', 'marcha'] },
+  { id: 'strength', words: ['ginasio', 'musculacao', 'academia'] },
 ];
 
 /** O desporto que o tipo de treino já implica, quando o título não diz nada. */

@@ -165,6 +165,31 @@ export function workoutsForDay(workouts: Workout[], date: DayKey): Workout[] {
   );
 }
 
+/**
+ * What a day is about: the session of a plan first, then the plan the weekday
+ * schedule says is due, and only then something logged without a plan.
+ *
+ * In that order because a football match in the morning must not hide the leg
+ * day that is still to be done.
+ */
+export function planForDay(
+  sessions: WorkoutSession[],
+  workouts: Workout[],
+  date: DayKey,
+): { session: WorkoutSession | null; workout: Workout | null } {
+  const today = sessions.filter((session) => session.date === date);
+  const planned = today.find((session) => session.workoutId !== null);
+  if (planned) {
+    return {
+      session: planned,
+      workout: workouts.find((workout) => workout.id === planned.workoutId) ?? null,
+    };
+  }
+  const due = workoutsForDay(workouts, date)[0] ?? null;
+  if (due) return { session: null, workout: due };
+  return { session: today[0] ?? null, workout: null };
+}
+
 /* --- History --------------------------------------------------------------- */
 
 export interface SessionSummary {
@@ -185,7 +210,7 @@ export function summarizeSession(
   return {
     session,
     workout,
-    title: workout?.title ?? 'Treino',
+    title: workout?.title ?? session.title ?? 'Treino',
     durationSec: session.durationSec ?? 0,
     volumeKg: sessionVolumeKg(session, workout),
     reps: sessionReps(session, workout),

@@ -14,6 +14,7 @@ import { addDaysToKey, greeting, longDate, todayKey } from '../core/utils/date';
 import * as progress from '../domain/progress';
 import type { DaySummary, EssentialItem } from '../domain/progress';
 import { streakDetail, type StreakDetail } from '../domain/streak';
+import { rewards, type Rewards } from '../domain/rewards';
 import * as training from '../domain/training';
 import type { GoalProgress } from '../domain/activity';
 import {
@@ -97,6 +98,8 @@ export interface TodayModel {
   /** Progress on the food and water goals, alongside the activity ones. */
   nutritionGoals: NutritionProgress[];
   streak: StreakDetail;
+  /** Pontos, nível, missões e conquistas. */
+  rewards: Rewards;
   week: DaySummary[];
   upcoming: UpcomingEvent[];
   training: TrainingView;
@@ -134,11 +137,29 @@ export function todayModel(
       repos.nutritionGoals.all(), data.meals, data.foods, repos.waterEntries.all(), date,
     ),
     streak: streakDetail(data, accountStart, date),
+    rewards: rewardsOf(repos, date),
     week: progress.weekOverview(data),
     upcoming: buildUpcoming(repos, date),
     training: buildTraining(repos, date),
     goals: goalsOf(repos),
   };
+}
+
+/** Os pontos e tudo o que sai deles, a partir do que está registado. */
+export function rewardsOf(repos: Repositories, date: DayKey = todayKey()): Rewards {
+  const user = repos.user.get();
+  return rewards({
+    data: progressDataset(repos),
+    water: repos.waterEntries.all(),
+    sleep: repos.sleepEntries.all(),
+    accountStart: user ? user.createdAt.slice(0, 10) : null,
+    today: date,
+  });
+}
+
+export function streakOf(repos: Repositories, date: DayKey = todayKey()): StreakDetail {
+  const user = repos.user.get();
+  return streakDetail(progressDataset(repos), user ? user.createdAt.slice(0, 10) : null, date);
 }
 
 function buildHabits(data: progress.ProgressDataset, date: DayKey): HabitView[] {
@@ -155,20 +176,14 @@ function buildHabits(data: progress.ProgressDataset, date: DayKey): HabitView[] 
 }
 
 function buildWorkout(data: progress.ProgressDataset, date: DayKey): WorkoutView | null {
-  const session = data.workoutSessions.find((candidate) => candidate.date === date) ?? null;
-  // No session yet? The weekday schedule still says what is due.
-  const workout = session
-    ? (session.workoutId
-      ? data.workouts.find((candidate) => candidate.id === session.workoutId) ?? null
-      : null)
-    : training.workoutsForDay(data.workouts, date)[0] ?? null;
+  const { session, workout } = training.planForDay(data.workoutSessions, data.workouts, date);
 
   if (!session && !workout) return null;
 
   return {
     session,
     workout,
-    title: workout?.title ?? 'Treino',
+    title: workout?.title ?? session?.title ?? 'Treino',
     blockCount: workout?.blocks.length ?? 0,
     estimatedMin: workout?.estimatedMin ?? null,
     completed: session?.completed ?? false,

@@ -13,14 +13,16 @@ import type { EssentialItem } from '../../domain/progress';
 import type { StreakDetail } from '../../domain/streak';
 import { BrandIcon, streakIcon } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
+import { Button } from '../../ui/primitives';
 
 export function PerfectDayCard({
-  essentials, streak, milestone,
+  essentials, streak, milestone, onShare,
 }: {
   essentials: EssentialItem[];
   streak: StreakDetail;
   /** O marco alcançado hoje, quando é o caso. */
   milestone: number | null;
+  onShare: () => void;
 }): ReactElement {
   // Entra num quadro seguinte, para a animação começar depois de montar.
   const [shown, setShown] = useState(false);
@@ -59,6 +61,8 @@ export function PerfectDayCard({
           Melhor: {streak.best} {streak.best === 1 ? 'dia' : 'dias'}
         </span>
       </div>
+
+      <Button variant="outline" icon="upload" label="Partilhar" onClick={onShare} />
     </section>
   );
 }

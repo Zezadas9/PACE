@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createExercise, createWorkout, createWorkoutSession } from '../core/factories';
 import type { SetLog, Workout, WorkoutBlock, WorkoutSession } from '../core/types';
 import {
+  planForDay,
   elapsedSeconds, exerciseProgress, history, isBlockComplete, nextSet,
   plannedSets, sessionProgress, sessionReps, sessionVolumeKg, setsFor,
   trainedExercises, trainingStats, volumeApplies, weeklyFrequency, workoutsForDay,
@@ -308,5 +309,21 @@ describe('sections', () => {
     });
     const session = createWorkoutSession({ workoutId: 'w1', logs: { b1: done(3) } });
     expect(nextSet(session, plan)?.block.section).toBe('main');
+  });
+});
+
+describe('planForDay', () => {
+  const plan = { id: 'pernas', title: 'Pernas', weekdays: [0, 1, 2, 3, 4, 5, 6], archived: false, blocks: [] };
+  const quick = { id: 's1', workoutId: null, title: 'Futebol', date: '2026-01-05', completed: true };
+
+  it('um jogo registado à parte não esconde o treino marcado', () => {
+    const day = planForDay([quick] as never, [plan] as never, '2026-01-05');
+    expect(day.workout?.id).toBe('pernas');
+    expect(day.session).toBeNull();
+  });
+
+  it('sem nada marcado, mostra o que foi registado', () => {
+    const day = planForDay([quick] as never, [], '2026-01-05');
+    expect(day.session?.id).toBe('s1');
   });
 });

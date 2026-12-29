@@ -162,7 +162,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       key: `workout-${session.id}`,
       kind: 'workout',
       sourceId: session.id,
-      title: plan?.title ?? 'Treino',
+      title: plan?.title ?? session.title ?? 'Treino',
       subtitle: plan?.estimatedMin ? `${plan.estimatedMin} min` : null,
       startMinutes: null,
       done: session.completed,

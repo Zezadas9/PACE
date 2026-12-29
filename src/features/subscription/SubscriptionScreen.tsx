@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH } from '../../core/constants';
 import { longDate } from '../../core/utils/date';
 import { exportBackup } from '../../services/backup';
@@ -67,6 +67,14 @@ export function SubscriptionScreen(): ReactElement {
   const days = trialDaysLeft(licence);
   const open = accessOf(licence, accountStart(repos)) === 'open';
   const paid = licence.state === 'paid' || licence.state === 'lifetime';
+
+  // Quem veio parar aqui por falta de acesso volta sozinho assim que o ha: uma
+  // conta antiga a abrir pela primeira vez sem ter falado com o servidor ficava
+  // presa neste ecra, a ler que nao havia pagamentos nenhuns.
+  const sentHere = (useLocation().state as { blocked?: boolean } | null)?.blocked === true;
+  useEffect(() => {
+    if (sentHere && open) navigate(DEFAULT_PATH, { replace: true, state: null });
+  }, [sentHere, open, navigate]);
 
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');

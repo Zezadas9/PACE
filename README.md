@@ -91,7 +91,7 @@ futura, é alcançável.
 
 ### Três tipos de item
 
-| | O que é | Repete | Conta para a sequência |
+| | O que é | Repete | Essencial (dia perfeito) |
 | --- | --- | --- | --- |
 | **Evento** | Um bloco de tempo — reunião, consulta, aula | Regra de recorrência | Nunca |
 | **Tarefa** | Algo para fazer num dia | Não | Só se for marcada essencial |
@@ -116,18 +116,22 @@ X em X dias), porque um hábito é ancorado à data de início e não a um event
 
 ### O dia perfeito e a sequência
 
-Um dia é **perfeito** quando todos os itens marcados como *essenciais* nesse dia
-estão feitos. Três regras tornam isto humano em vez de punitivo:
+São duas coisas, e durante muito tempo foram a mesma:
 
-1. Um dia **sem essenciais é neutro** — não prolonga nem quebra. Um domingo não
-   deve custar a sequência só porque os hábitos são de dias úteis.
+- Um dia **conta para a sequência** quando se faz **pelo menos uma coisa** — um
+  hábito, uma tarefa, um treino, uma caminhada.
+- Um dia é **perfeito** quando todos os itens marcados como *essenciais* estão
+  feitos. É um prémio, com conta própria, e já não decide se a sequência vive.
+
+Pedir tudo, todos os dias, fazia da sequência uma coisa a perder em vez de uma
+coisa a construir. Quatro regras mantêm-na humana:
+
+1. Um dia **sem essenciais e sem nada feito é neutro** — não prolonga nem quebra.
 2. **Hoje nunca quebra** enquanto ainda está por terminar.
-3. O que não é essencial é invisível aqui. Um email por responder não é uma
-   promessa quebrada.
-
-Quatro estados, todos derivados dos registos e nenhum guardado:
-🔥 sequência atual · 🏆 melhor · 📅 dias perfeitos · 📊 consistência
-(dias perfeitos sobre dias que tinham essenciais).
+3. **Folgas.** Cada sete dias mantidos dão uma, até duas guardadas. Um dia
+   falhado gasta uma sozinho, e a sequência segue.
+4. **Nada é guardado.** Tudo se lê dos registos: corrigir ontem corrige a
+   sequência.
 
 Avaliar um dia via `dailyProgress` é O(registos); fazê-lo para dois anos de
 histórico a cada render não é aceitável, por isso `domain/streak.ts` indexa os
@@ -155,10 +159,34 @@ ambas as plataformas disparam imediatamente uma notificação agendada no passad
 o que receberia o utilizador com uma rajada de avisos velhos sempre que abrisse
 a aplicação.
 
+### Pontos, missões e conquistas
+
+Registar um treino não dava nada em troca: escrevia-se, e o ecrã ficava igual.
+`domain/rewards.ts` trata disso, puro e testado:
+
+- **Pontos** por cada coisa feita, com o movimento a valer mais (50) e um tecto
+  por dia, para registar vinte refeições não fazer um nível.
+- **Três missões por semana**, com o alvo um degrau acima da semana anterior.
+- **Níveis e dezoito medalhas.** O ecrã é `/conquistas`.
+
+Nada disto é guardado — sai dos registos, como a sequência. O que se guarda, em
+`settings.celebration`, é só o que já foi festejado, para não festejar duas vezes.
+
+O **registo rápido** (`services/quickLog.ts`) existe para quem não quer montar um
+plano: desporto, tempo, como correu. Um jogo registado à parte não esconde o
+treino que estava marcado para o dia (`planForDay`).
+
+### Partilhar
+
+`features/share/` desenha uma imagem de 1080×1920 no telemóvel e entrega-a ao
+menu de partilha do sistema (`SharePort`), onde aparecem o Instagram e o resto.
+Não passa por servidor nenhum, e leva só o feito e os números dele: nunca o nome,
+o peso nem o percurso. Sem menu de partilha, guarda a imagem.
+
 ### O lembrete da sequência
 
-Um aviso por dia, à hora escolhida no perfil (20:00 por omissão), e **só se o
-dia ainda não fechou**. Quem já marcou os essenciais não recebe nada.
+Um aviso por dia, à hora escolhida no perfil (20:00 por omissão), e **só se
+ainda não se fez nada hoje**. Quem já marcou uma coisa não recebe nada.
 
 Não passa pelo planeador acima, porque na web as notificações locais só
 disparam com a aplicação aberta. Este chega por **Web Push**, enviado pelo
@@ -167,7 +195,7 @@ exige a PACE instalada no ecrã principal, em iOS 16.4 ou mais recente.
 
 O servidor sabe o mínimo: o endereço de push que o browser dá, a hora, o fuso
 horário, e "o dia de hoje fechou" — um sim ou não. O push vai **vazio**; o
-texto ("faltam os essenciais para manteres os teus 12 dias") escreve-o o
+texto ("basta uma coisa hoje para manteres os teus 12 dias") escreve-o o
 service worker no telemóvel, com um número que nunca sai de lá.
 
 ---
@@ -570,17 +598,25 @@ fora), e os links colados só são aceites de apps de música conhecidas.
 
 ## Os ícones
 
-A arte ilustrada vive em `public/icons/`, um ficheiro por ícone, gerada por
-`tools/build-brand-icons.cjs`. Os que desaparecem contra um dos temas estão
-listados em `src/ui/BrandIcon.tsx` e ganham um anel de luz ou de sombra; três
-têm mesmo uma cópia própria para o tema escuro.
+Quase todos são **desenhos em vetor**, em `src/ui/art.tsx`, feitos de peças: as
+pernas andam, a tampa do caixote abre, o ponteiro do relógio roda. O movimento
+está todo em `src/styles/art.css`. Os grandes repetem o gesto; os pequenos
+fazem-no duas vezes ao aparecer; na barra de baixo só mexe o separador onde se
+está; e quem pediu menos movimento ao sistema não vê nenhum.
+
+**A chama tem uma cor por marco** — laranja, vermelha, rosa, roxa, azul, verde e
+dourada — ou a cor que se escolher no Perfil (`preferences.flame`).
+
+Os do IMC, a frequência cardíaca, o relaxamento e a saúde continuam a ser imagens
+em `public/icons/`, geradas por `tools/build-brand-icons.cjs`. As imagens antigas
+dos outros ficam lá para as versões já instaladas que ainda as pedem.
 
 **Cada treino tem a figura do seu desporto.** O desporto lê-se do título —
 "Basquetebol — Técnica + Físico" é basquetebol para quem o lê — em
 `src/domain/sport.ts`, puro e testado, com o tipo do treino como rede por
 baixo. A figura vem de `src/ui/sportGlyph.tsx`: a arte da casa onde ela existe
-(o haltere da aba do treino, a corrida, a bicicleta, a caminhada) e um emoji do
-sistema onde não existe — 🏀, ⚽, 🕺, 🏊. O emoji é desenhado pelo telemóvel, por
+(o haltere, a corrida, a bicicleta, a caminhada, as bolas) e um emoji do sistema
+onde não existe — 🕺, 🏊, 🥊. O emoji é desenhado pelo telemóvel, por
 isso é o do iPhone no iPhone, e não pesa um byte de transferência.
 
 ---
@@ -654,10 +690,6 @@ Correr outra vez, se as folhas mudarem:
 npm install --no-save jpeg-js pngjs && npm run icons:build
 ```
 
-Quarenta ícones, entre navegação, estados vazios, definições, as três faixas de
-IMC e os oito degraus da chama da sequência. O do perfil é um disco preto: no
-tema escuro leva um anel discreto para não desaparecer contra o fundo.
-
 ### Cor
 
 A paleta segue o mark: um interface essencialmente monocromático com **um só
@@ -725,8 +757,9 @@ conhece `VITE_PACE_API_URL` — o endereço público do Worker.
 **Sem `VITE_PACE_API_URL`, a aplicação funciona na mesma**: o assistente usa o
 motor local, determinístico, que corre no dispositivo. Com a variável definida,
 tenta o Claude primeiro e **cai no motor local** se a rede falhar, se o Worker
-não estiver configurado, se der timeout (12 s) ou se a resposta não couber no
-formato. O ecrã diz, numa linha discreta, quando isso aconteceu.
+não estiver configurado, se der timeout (150 s — um plano de dez semanas leva
+perto de um) ou se a resposta não couber no formato. Uma falha rápida de rede ou
+do servidor é tentada outra vez, uma só, antes de desistir. O ecrã diz, numa linha discreta, quando isso aconteceu.
 
 ### O que o modelo pode e não pode fazer
 
@@ -734,11 +767,19 @@ O Claude responde **apenas** através de uma ferramenta obrigatória,
 `submit_coach_turn`, e o resultado é validado com Zod no Worker antes de sair.
 O schema da ferramenta orienta o modelo; quem garante o formato é a validação,
 não o schema.
-A validação recusa: tipos de bloco fora dos seis conhecidos, textos acima dos
-limites, mais de três sugestões, e **qualquer ação**. Nesta versão `actions` é
-sempre `[]` — o modelo não cria treinos, hábitos, planos nem eventos. As ações
-que escrevem na aplicação continuam a nascer do motor local, onde são código e
-não texto gerado, e continuam a precisar de confirmação explícita.
+Uma resposta quase certa **aproveita-se** (`worker/src/repair.ts`): um bloco com um
+defeito sai sozinho, um texto comprido demais encurta-se, e o resto chega ao
+ecrã. Um valor nutricional impossível é retirado, nunca corrigido. Se uma
+proposta se perder, o pedido repete-se uma vez, e se se perder outra vez a
+resposta diz que ela falta.
+
+As ações são **propostas**. A lista das que o modelo pode fazer sai do próprio
+schema (`ACTION_KINDS`) — escrita à mão em dois sítios, faltavam-lhe duas, e a IA
+dizia "aqui está a playlist" sem playlist nenhuma. Nada se escreve na aplicação
+sem confirmação explícita.
+
+Respostas demoradas mantêm a ligação viva (`worker/src/slow.ts`): passados oito
+segundos o Worker vai enviando espaços em branco, que um JSON ignora.
 
 Os blocos de fontes são filtrados contra o catálogo real
 (`src/domain/coach/references.ts`): um identificador inventado é removido antes
@@ -945,14 +986,14 @@ animar cores permanentemente custa quadros em todo o lado.
 
 ### A sequência
 
-Deixou de ser quatro números numa grelha. Agora é uma chama que **cresce com os
-dias** (oito degraus, de 1 a 365), os últimos sete dias à vista, e uma frase que
-diz sempre a coisa mais útil que há para dizer: quanto falta para o recorde,
-para o próximo marco, ou para fechar hoje. Um dia sem essenciais marcados
-aparece com um traço, não com um círculo vazio — não foi falhado, não contava.
+Deixou de ser quatro números numa grelha. Agora é uma chama que **cresce e muda de
+cor com os dias** (oito degraus, de 1 a 365), os últimos sete dias à vista, e uma
+frase que diz sempre a coisa mais útil que há para dizer: quanto falta para o
+recorde, para o próximo marco, ou o que basta fazer hoje. Um dia coberto por uma
+folga aparece a meia-luz, e um dia sem nada marcado com um traço.
 
-O aviso é discreto e tem um limite: *"Falta 1 essencial para manteres a tua
-sequência."* Não há contagens decrescentes nem vermelho.
+O aviso é discreto e tem um limite: *"Uma coisa hoje e chegas aos 13 dias."* Não
+há contagens decrescentes nem vermelho.
 
 ### O dia perfeito
 

@@ -11,19 +11,23 @@ import { WORKOUT_TYPE_LABELS } from '../../core/constants';
 import type { Workout } from '../../core/types';
 import { longDate, todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
+import type { SportId } from '../../domain/sport';
 import * as training from '../../domain/training';
+import { quickSports } from '../../services/quickLog';
 import {
-  archiveWorkout, draftFromWorkout, planSession, plannedForDay, saveWorkout,
+  activeSession, archiveWorkout, draftFromWorkout, planSession, plannedForDay, saveWorkout,
   startSession, type WorkoutDraft,
 } from '../../services/training';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
-import { Card, SectionHeader } from '../../ui/primitives';
+import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { EmptyState, Metric, ProgressBar, Row, Rows } from '../../ui/data';
 import { Fab } from '../../ui/Fab';
 import { PageHeader } from '../../ui/page';
-import { GlyphMark, workoutGlyph } from '../../ui/sportGlyph';
+import { Icon } from '../../ui/Icon';
+import { GlyphMark, glyphOfSport, workoutGlyph } from '../../ui/sportGlyph';
+import { QuickLogSheet } from '../rewards/QuickLogSheet';
 import { WorkoutBuilder } from './WorkoutBuilder';
 import { HistorySection } from './HistorySection';
 import { AskPace } from '../assistant/AskPace';
@@ -48,6 +52,7 @@ export function WorkoutScreen(): ReactElement {
   const version = useStoreVersion();
 
   const [builder, setBuilder] = useState<{ draft?: WorkoutDraft } | null>(null);
+  const [logging, setLogging] = useState<{ sport?: SportId; workout?: Workout } | null>(null);
   const today = todayKey();
 
   const data = useMemo(() => {
@@ -63,6 +68,8 @@ export function WorkoutScreen(): ReactElement {
   }, [repos, today, version]);
 
   const todayWorkout = data.planned.workout;
+  const running = useMemo(() => activeSession(repos) !== null, [repos, version]);
+  const favourites = useMemo(() => quickSports(repos).slice(0, 4), [repos, version]);
 
   const begin = (workout: Workout): void => {
     // O toque que começa o treino é o que deixa a voz falar no iPhone.
@@ -81,11 +88,33 @@ export function WorkoutScreen(): ReactElement {
           subtitle="Planos, sessões e progressão."
         />
 
+        <section>
+          <SectionHeader title="Já treinaste?" />
+          <div className="quick-actions" role="group" aria-label="Registar um treino feito">
+            {favourites.map((sport) => (
+              <button
+                key={sport.id} type="button" className="quick-action"
+                onClick={() => setLogging({ sport: sport.id })}
+              >
+                <span className="quick-art">
+                  <GlyphMark glyph={glyphOfSport(sport.id)} size={38} />
+                </span>
+                <span>{sport.label}</span>
+              </button>
+            ))}
+            <button type="button" className="quick-action" onClick={() => setLogging({})}>
+              <span className="quick-art"><Icon name="plus" size={24} /></span>
+              <span>Outro</span>
+            </button>
+          </div>
+        </section>
+
         <TodayCard
           session={data.planned.session}
           workout={todayWorkout}
           onStart={() => todayWorkout && begin(todayWorkout)}
           onResume={() => navigate('/treino/sessao')}
+          onDone={() => todayWorkout && setLogging({ workout: todayWorkout })}
         />
 
         <section>
@@ -100,8 +129,8 @@ export function WorkoutScreen(): ReactElement {
             <Card variant="flush">
               <Rows>
                 {data.workouts.map((workout) => (
+                  <div className="workout-row" key={workout.id}>
                   <Row
-                    key={workout.id}
                     {...workoutGlyph(workout)}
                     hue={workout.type}
                     title={workout.title}
@@ -112,10 +141,16 @@ export function WorkoutScreen(): ReactElement {
                       describeWeekdays(workout.weekdays),
                       workout.timeOfDay,
                     ].filter(Boolean).join(' · ')}
-                    chevron
                     onClick={() =>
                       setBuilder({ draft: draftFromWorkout(workout, repos.exercises.all()) })}
                   />
+                  <button
+                    type="button" className="workout-play" aria-label={`Começar ${workout.title}`}
+                    onClick={() => (running ? navigate('/treino/sessao') : begin(workout))}
+                  >
+                    <Icon name="play" />
+                  </button>
+                  </div>
                 ))}
               </Rows>
             </Card>
@@ -132,6 +167,12 @@ export function WorkoutScreen(): ReactElement {
       </Screen>
 
       <Fab label="Novo treino" onClick={() => setBuilder({})} />
+
+      {logging ? (
+        <QuickLogSheet
+          sport={logging.sport} workout={logging.workout} onClose={() => setLogging(null)}
+        />
+      ) : null}
 
       {builder !== null ? (
         <WorkoutBuilder
@@ -166,12 +207,13 @@ export function WorkoutScreen(): ReactElement {
 }
 
 function TodayCard({
-  session, workout, onStart, onResume,
+  session, workout, onStart, onResume, onDone,
 }: {
   session: import('../../core/types').WorkoutSession | null;
   workout: Workout | null;
   onStart: () => void;
   onResume: () => void;
+  onDone: () => void;
 }): ReactElement {
   if (!workout) {
     return (
@@ -196,7 +238,7 @@ function TodayCard({
       <SectionHeader title="Hoje" />
       <Card onClick={running ? onResume : onStart}>
         <div className="row row-between">
-          <GlyphMark glyph={workoutGlyph(workout)} size={38} className="today-mark" />
+          <GlyphMark glyph={workoutGlyph(workout)} size={48} className="today-mark" />
           <div className="grow">
             <p className="t-eyebrow">{WORKOUT_TYPE_LABELS[workout.type]}</p>
             <p className="t-h1" style={{ marginTop: '0.25rem' }}>{workout.title}</p>
@@ -218,6 +260,11 @@ function TodayCard({
           </div>
         ) : null}
       </Card>
+      {running || session?.completed ? null : (
+        <div style={{ marginTop: 'var(--s-3)' }}>
+          <Button variant="outline" block icon="check" label="Já fiz este treino" onClick={onDone} />
+        </div>
+      )}
     </section>
   );
 }

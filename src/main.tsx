@@ -16,6 +16,8 @@ import './styles/assistant.css';
 import './styles/motion.css';
 import './styles/brand.css';
 import './styles/polish.css';
+import './styles/rewards.css';
+import './styles/art.css';
 import './styles/hues.css';
 
 const container = document.getElementById('root');

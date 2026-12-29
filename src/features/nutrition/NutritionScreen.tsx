@@ -7,7 +7,7 @@
  * suggests a target — PACE counts what is entered and says when it cannot.
  */
 
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { MEAL_LABELS } from '../../core/constants';
 import { createFood, createMealPlan } from '../../core/factories';
 import type { DayKey, Food, MealPlanEntry, NutritionGoal } from '../../core/types';
@@ -34,7 +34,7 @@ import {
   GoalsSection, HistorySection, MealsSection, PlanSection, TotalsCard, WaterCard,
 } from './sections';
 import { AskPace } from '../assistant/AskPace';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 type View = 'diary' | 'plan' | 'history';
 
@@ -68,7 +68,15 @@ export function NutritionScreen(): ReactElement {
   const today = todayKey();
   const [date, setDate] = useState<DayKey>(today);
   const [view, setView] = useState<View>('diary');
-  const [sheet, setSheet] = useState<SheetState>(null);
+  // Quem vem do botão do Hoje já disse ao que vinha: abre logo o formulário.
+  const location = useLocation();
+  const wanted = (location.state as { registar?: boolean } | null)?.registar === true;
+  const [sheet, setSheet] = useState<SheetState>(
+    () => (wanted ? { kind: 'meal', draft: emptyMealDraft(today) } : null),
+  );
+  useEffect(() => {
+    if (wanted) navigate('/alimentacao', { replace: true, state: null });
+  }, [wanted, navigate]);
 
   const model = useMemo(() => nutritionDay(repos, date), [repos, date, version]);
   const foods = useMemo(() => repos.foods.all(), [repos, version]);

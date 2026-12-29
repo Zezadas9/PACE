@@ -24,6 +24,7 @@ import {
 import { foodByBarcode, searchFoods } from './foods';
 import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
+import { respondWhenReady } from './slow';
 import {
   handleCheckout, handleLicenca, handleWebhook, paymentsConfigured, requireLicence,
 } from './licenca';
@@ -141,7 +142,7 @@ export default {
     // vieram no pedido.
     if (!parsed.success) return fail('invalid_request', 400, cors);
 
-    const result = await askClaude(
+    const pending = askClaude(
       parsed.data,
       // Um espaço ou uma quebra de linha colados a mais na chave dão 401 e
       // parecem uma chave errada. Cortam-se aqui.
@@ -151,20 +152,19 @@ export default {
       env.ANTHROPIC_WORKSPACE_ID?.trim() || undefined,
     );
 
-    if (!result.ok) {
-      const status = result.failure === 'rate_limited' ? 429 : 502;
-      return json(
-        {
-          error: result.failure,
-          upstreamStatus: result.upstreamStatus,
-          upstreamMessage: result.upstreamMessage,
-        },
-        status,
-        cors,
-      );
-    }
-
-    return json({ turn: result.turn }, 200, cors);
+    return respondWhenReady(
+      pending.then((result) => (result.ok
+        ? { status: 200, body: { turn: result.turn } }
+        : {
+          status: result.failure === 'rate_limited' ? 429 : 502,
+          body: {
+            error: result.failure,
+            upstreamStatus: result.upstreamStatus,
+            upstreamMessage: result.upstreamMessage,
+          },
+        })),
+      cors,
+    );
   },
 
   /**

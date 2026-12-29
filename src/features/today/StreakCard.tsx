@@ -2,17 +2,16 @@
  * A sequência.
  *
  * É a peça que faz voltar amanhã, por isso é a única do ecrã com direito a
- * protagonismo: a chama cresce com os dias, os últimos sete estão à vista, e a
- * frase por baixo diz sempre a coisa mais útil que há para dizer — quanto falta
- * para o recorde, para o próximo marco, ou para fechar o dia de hoje.
+ * protagonismo: a chama cresce e muda de cor com os dias, os últimos sete estão
+ * à vista, e a frase diz sempre a coisa mais útil que há para dizer.
  *
  * E tem de dar gosto. A chama arde e solta faúlhas, mais quanto mais quente
- * está a sequência; o número salta com um "+1" no momento em que sobe; os dias
- * perfeitos seguidos ficam presos por uma corrente; e há uma escada com as oito
- * chamas, para se ver o que já se ganhou e o que ainda falta ganhar.
+ * está a sequência; o número salta com um "+1" no momento em que sobe; e os
+ * dias seguidos ficam presos por uma corrente. A escada dos marcos e as contas
+ * vivem nas Conquistas, a um toque daqui.
  *
  * O que ela não faz: pressão. Sem contagens decrescentes, sem vermelho, sem
- * "vais perder tudo". Um aviso discreto quando falta um essencial, e mais nada.
+ * "vais perder tudo". Basta uma coisa por dia, e há folgas para os dias maus.
  */
 
 import {
@@ -23,34 +22,34 @@ import { percent } from '../../core/utils/format';
 import {
   milestoneProgress, streakHeat, type StreakDetail,
 } from '../../domain/streak';
+import { usePreferences } from '../../app/providers/appContext';
+import { flameVars, paletteFor } from '../../ui/art';
 import { BrandIcon, STREAK_STEPS, streakIcon } from '../../ui/BrandIcon';
+import { Icon } from '../../ui/Icon';
 import { useCountUpInt } from '../../ui/useCountUp';
 
 /** A frase por baixo do número. Uma só, a mais útil das que se aplicam. */
 export function streakLine(stats: StreakDetail): string {
   if (stats.current === 0) {
-    return stats.remainingToday > 0
-      ? 'Fecha os essenciais de hoje e começa uma sequência.'
-      : 'Marca um item como essencial para a sequência começar a contar.';
+    return stats.best > 1
+      ? `Faz uma coisa hoje e recomeça. O teu recorde é de ${stats.best} dias.`
+      : 'Faz uma coisa hoje e a chama acende.';
   }
-  if (stats.remainingToday > 0) {
-    return stats.remainingToday === 1
-      ? 'Falta 1 essencial para manteres a tua sequência.'
-      : `Faltam ${stats.remainingToday} essenciais para manteres a tua sequência.`;
+  if (!stats.keptToday) {
+    return `Uma coisa hoje e chegas aos ${stats.current + 1} dias.`;
   }
   if (stats.toRecord != null) {
     return stats.toRecord === 1
-      ? 'Mais 1 dia para bateres o teu recorde.'
-      : `Mais ${stats.toRecord} dias para bateres o teu recorde.`;
+      ? 'Hoje já conta. Mais 1 dia e bates o teu recorde.'
+      : `Hoje já conta. Faltam ${stats.toRecord} dias para o recorde.`;
   }
-  if (stats.current >= 30) return 'Estás numa sequência incrível.';
   if (stats.nextMilestone) {
     const left = stats.nextMilestone - stats.current;
     return left === 1
-      ? `Mais 1 dia e chegas aos ${stats.nextMilestone}.`
-      : `Mais ${left} dias e chegas aos ${stats.nextMilestone}.`;
+      ? `Hoje já conta. Amanhã chegas aos ${stats.nextMilestone}.`
+      : `Hoje já conta. Faltam ${left} dias para os ${stats.nextMilestone}.`;
   }
-  return 'Sequência mantida.';
+  return 'Hoje já conta.';
 }
 
 /**
@@ -82,7 +81,12 @@ function useRise(value: number): number {
   return rises;
 }
 
-export function StreakCard({ stats }: { stats: StreakDetail }): ReactElement {
+export function StreakCard({ stats, onOpen, onShare }: {
+  stats: StreakDetail;
+  onOpen: () => void;
+  onShare: () => void;
+}): ReactElement {
+  const flame = usePreferences().flame;
   const current = useCountUpInt(stats.current);
   const rises = useRise(stats.current);
   const heat = streakHeat(stats.current);
@@ -91,13 +95,16 @@ export function StreakCard({ stats }: { stats: StreakDetail }): ReactElement {
   const embers = EMBERS.slice(0, Math.round(2 + heat * 4));
 
   return (
-    <div className="streak" style={{ '--heat': heat } as CSSProperties}>
-      <div className="streak-head">
-        <div className="streak-hero" data-hot={String(hot)}>
+    <div
+      className="streak"
+      style={{ '--heat': heat, ...flameVars(paletteFor(flame, stats.current)) } as CSSProperties}
+    >
+      <button type="button" className="streak-head" onClick={onOpen}>
+        <span className="streak-hero" data-hot={String(hot)}>
           <span className="streak-glow" aria-hidden="true" />
           <BrandIcon
             name={streakIcon(stats.current)}
-            size={56}
+            size={76}
             className="streak-flame"
             key={streakIcon(stats.current)}
           />
@@ -116,33 +123,51 @@ export function StreakCard({ stats }: { stats: StreakDetail }): ReactElement {
               ))}
             </span>
           ) : null}
-        </div>
-        <div className="grow">
-          <div className="streak-count-wrap">
-            <p className={rises > 0 ? 'streak-count is-rising' : 'streak-count'} key={rises}>
+        </span>
+        <span className="grow">
+          <span className="streak-count-wrap">
+            <span className={rises > 0 ? 'streak-count is-rising' : 'streak-count'} key={rises}>
               {current}
               <span>{stats.current === 1 ? ' dia' : ' dias'}</span>
-            </p>
+            </span>
             {rises > 0 ? (
               <span className="streak-plus" key={`mais-${rises}`} aria-hidden="true">+1</span>
             ) : null}
-          </div>
-          <p className="streak-line">{streakLine(stats)}</p>
-        </div>
-      </div>
+          </span>
+          <span className="streak-line">{streakLine(stats)}</span>
+        </span>
+      </button>
 
       <WeekStrip stats={stats} />
-      <MilestoneTrack stats={stats} />
 
-      <div className="streak-stats">
-        <Stat icon="melhor-sequencia" label="Melhor" value={String(stats.best)} />
-        <Stat icon="dias-perfeitos" label="Perfeitos" value={String(stats.perfectDays)} />
-        <Stat
-          icon="consistencia"
-          label="Consistência"
-          value={stats.qualifyingDays === 0 ? '—' : percent(stats.consistency)}
-        />
+      <div className="streak-foot">
+        <span className="t-sm muted">
+          {stats.restDays === 0
+            ? 'Sem folgas guardadas'
+            : stats.restDays === 1 ? '1 folga guardada' : `${stats.restDays} folgas guardadas`}
+        </span>
+        {hot ? (
+          <button type="button" className="streak-share" onClick={onShare}>
+            <Icon name="upload" />
+            <span>Partilhar</span>
+          </button>
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+/** O melhor, os perfeitos e a consistência. */
+export function StreakStats({ stats }: { stats: StreakDetail }): ReactElement {
+  return (
+    <div className="streak-stats">
+      <Stat icon="melhor-sequencia" label="Melhor" value={String(stats.best)} />
+      <Stat icon="dias-perfeitos" label="Perfeitos" value={String(stats.perfectDays)} />
+      <Stat
+        icon="consistencia"
+        label="Consistência"
+        value={stats.qualifyingDays === 0 ? '—' : percent(stats.consistency)}
+      />
     </div>
   );
 }
@@ -154,7 +179,7 @@ export function StreakCard({ stats }: { stats: StreakDetail }): ReactElement {
  * se ganhou não se perde por um dia falhado. A de agora distingue-se das
  * outras por estar maior.
  */
-function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement {
+export function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement {
   const progress = milestoneProgress(stats.current, stats.nextMilestone);
   const currentIcon = stats.current > 0 ? streakIcon(stats.current) : null;
 
@@ -183,7 +208,7 @@ function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement {
         </div>
       ) : null}
 
-      <ol className="streak-ladder" aria-label="Marcos da sequência">
+      <ol className="streak-ladder own-flame" aria-label="Marcos da sequência">
         {STREAK_STEPS.map((step, index) => {
           const reached = stats.best >= step.days;
           return (
@@ -198,7 +223,7 @@ function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement {
               }`}
             >
               <span className="rung-art" aria-hidden="true">
-                <BrandIcon name={step.icon} size={20} />
+                <BrandIcon name={step.icon} size={26} />
               </span>
               <span className="rung-days" aria-hidden="true">{step.days}</span>
             </li>
@@ -212,35 +237,37 @@ function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement {
 /**
  * Os últimos sete dias.
  *
- * Um dia sem essenciais marcados fica com um traço em vez de um círculo vazio:
+ * Aceso é um dia que contou; com uma estrela, um dia perfeito; a meia-luz, um
+ * dia falhado que uma folga cobriu. Um dia sem nada marcado fica com um traço:
  * não foi falhado, simplesmente não contava.
  */
 function WeekStrip({ stats }: { stats: StreakDetail }): ReactElement {
   return (
     <div className="streak-week" role="list">
       {stats.recent.map((day, index) => {
-        // Dois dias perfeitos seguidos ficam presos por uma corrente: é a
-        // sequência a ver-se, e não só a contar-se.
-        const linked = day.perfect && stats.recent[index - 1]?.perfect === true;
+        const lit = day.kept || day.rested;
+        const before = stats.recent[index - 1];
+        const linked = lit && before != null && (before.kept || before.rested);
+        const state = day.perfect ? 'perfect' : day.kept ? 'kept' : day.rested ? 'rested'
+          : day.neutral ? 'neutral' : 'open';
         return (
           <div
             key={day.date}
             role="listitem"
             className="streak-day"
-            data-state={day.perfect ? 'perfect' : day.neutral ? 'neutral' : 'open'}
+            data-state={state}
             data-today={String(day.isToday)}
             style={{ '--i': index } as CSSProperties}
-            aria-label={`${WEEKDAYS_SHORT[day.weekday]}: ${
-              day.perfect ? 'dia perfeito' : day.neutral ? 'sem essenciais' : 'por fechar'
-            }`}
+            aria-label={`${WEEKDAYS_SHORT[day.weekday]}: ${DAY_WORDS[state]}`}
           >
             <span className="mark-slot">
               {linked ? <i className="streak-chain" aria-hidden="true" /> : null}
               <span className="mark" aria-hidden="true">
-                {day.perfect
+                {lit
                   ? <BrandIcon name="sequencia" size={22} />
                   : <i className={day.neutral ? 'dash' : 'ring'} />}
               </span>
+              {day.perfect ? <i className="day-star" aria-hidden="true"><Icon name="star" /></i> : null}
             </span>
             <span className="weekday">{WEEKDAYS_SHORT[day.weekday]}</span>
           </div>
@@ -249,6 +276,14 @@ function WeekStrip({ stats }: { stats: StreakDetail }): ReactElement {
     </div>
   );
 }
+
+const DAY_WORDS = {
+  perfect: 'dia perfeito',
+  kept: 'contou',
+  rested: 'coberto por uma folga',
+  neutral: 'sem nada marcado',
+  open: 'por fechar',
+} as const;
 
 function Stat({
   icon, label, value,

@@ -25,6 +25,7 @@ import { ActivityDetailScreen } from '../features/activity/ActivityDetailScreen'
 import { ActivityHistoryScreen } from '../features/activity/ActivityHistoryScreen';
 import { SleepScreen } from '../features/sleep/SleepScreen';
 import { NutritionScreen } from '../features/nutrition/NutritionScreen';
+import { RewardsScreen } from '../features/rewards/RewardsScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { AssistantScreen } from '../features/assistant/AssistantScreen';
 import { ConsentScreen } from '../features/assistant/ConsentScreen';
@@ -51,7 +52,9 @@ function RequireAccess({ children }: { children: ReactNode }): ReactElement {
     () => accessOf(repos.settings.get().licence, accountStart(repos)),
     [repos, version],
   );
-  if (access === 'blocked') return <Navigate to={SUBSCRIPTION_PATH} replace />;
+  if (access === 'blocked') {
+    return <Navigate to={SUBSCRIPTION_PATH} replace state={{ blocked: true }} />;
+  }
   return <>{children}</>;
 }
 
@@ -104,6 +107,8 @@ export function AppRoutes(): ReactElement {
             <Route path="/alimentacao" element={<NutritionScreen />} />
             {/* O sono nao tem separador proprio: chega-se la pelo cartao do Hoje. */}
             <Route path="/sono" element={<SleepScreen />} />
+            {/* Tambem sem separador: chega-se pela sequencia e pelas missoes do Hoje. */}
+            <Route path="/conquistas" element={<RewardsScreen />} />
             <Route path="/ia" element={<AssistantScreen />} />
             <Route path="/ia/dados" element={<ConsentScreen />} />
             {/* O plano corre-se na Atividade. O endereco antigo continua a

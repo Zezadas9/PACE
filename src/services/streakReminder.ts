@@ -2,7 +2,7 @@
  * PACE — o lembrete diário da sequência.
  *
  * Um aviso por dia, à hora escolhida, e só se o dia ainda não fechou. Quem já
- * marcou os essenciais não recebe nada: um lembrete que chega a quem já fez o
+ * fez alguma coisa hoje não recebe nada: um lembrete que chega a quem já fez o
  * que tinha a fazer é ruído, e ruído ensina a ignorar os avisos todos.
  *
  * Na web, com a aplicação fechada, só um push chega — por isso este lembrete
@@ -106,9 +106,10 @@ export async function syncStreakReminder(
     reportedDay = '';
   }
 
-  // O dia fecha quando não falta nenhum essencial. Um dia sem essenciais
-  // também conta como fechado: não há sequência a proteger, e não se avisa.
-  const closed = detail.remainingToday === 0;
+  // O dia fecha com a primeira coisa feita: a partir daí a sequência está segura
+  // e não há nada a avisar. Um dia sem essenciais também conta como fechado —
+  // não a parte, e por isso não se chama ninguém por causa dele.
+  const closed = detail.keptToday || detail.remainingToday === 0;
   const day = `${today}|${closed}`;
   if (reportedDay !== day && await platform.push.reportDay({ id, date: today, closed })) {
     reportedDay = day;

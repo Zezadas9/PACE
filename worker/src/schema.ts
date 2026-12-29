@@ -448,6 +448,15 @@ export const actionSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+/**
+ * Os tipos de ação que existem, lidos do próprio schema.
+ *
+ * A lista que se dá ao modelo estava escrita à mão noutro ficheiro, e as
+ * playlists e os horários nunca lá chegaram: o modelo dizia "aqui está a
+ * playlist" e não tinha como a entregar. Lida daqui, não há como divergir.
+ */
+export const ACTION_KINDS = actionSchema.options.map((option) => option.shape.kind.value);
+
 export const MAX_ACTIONS = 3;
 
 /**

@@ -33,6 +33,8 @@ import { RestTimer } from './RestTimer';
 import { clock, useTicker } from './useTicker';
 import { useVoice } from '../guidance/useVoice';
 import { useWakeLock } from '../guidance/useWakeLock';
+import { sportOf } from '../../domain/sport';
+import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setWorkoutPlaylist } from '../../services/music';
 
@@ -247,7 +249,12 @@ export function SessionScreen(): ReactElement {
           onClose={() => setFinishing(false)}
           onDone={() => {
             platform.voice.cancel();
-            navigate('/treino', { replace: true });
+            const done: DoneInfo = {
+              title: workout?.title ?? 'Treino',
+              sport: workout ? sportOf(workout) : 'generic',
+              minutes: Math.max(1, Math.round(elapsed / 60)),
+            };
+            navigate('/treino', { replace: true, state: { done } });
           }}
         />
       ) : null}

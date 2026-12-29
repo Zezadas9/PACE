@@ -1,0 +1,256 @@
+/* ============================================================================
+   PACE — Sequência, missões, conquistas e partilha
+   ----------------------------------------------------------------------------
+   A chama manda na cor: tudo o que é da sequência lê --flame-*, que muda com o
+   marco alcançado ou com a cor que a pessoa escolheu.
+   ========================================================================== */
+
+/* Aqui cada chama mostra a sua cor, seja qual for a escolhida. `initial` numa
+   variável é o mesmo que não a ter: o desenho volta à cor de origem. */
+.own-flame, .own-flame .art {
+  --flame-o1: initial; --flame-o2: initial; --flame-m1: initial;
+  --flame-m2: initial; --flame-c1: initial; --flame-c2: initial;
+}
+
+/* --- O cartão da sequência ------------------------------------------------------- */
+
+.streak-head { width: 100%; text-align: left; }
+.streak-head .streak-count { display: block; font-size: 2.6rem; }
+.streak-head .streak-line { display: block; }
+.streak-hero { width: 84px; height: 84px; }
+/* A chama já arde por dentro: a de fora só entra. */
+.streak-hero[data-hot="true"] .streak-flame { animation: flame-in 520ms var(--ease-out) both; }
+/* Sem sequência, a chama está apagada — e acende com a primeira coisa do dia. */
+.streak-hero[data-hot="false"] .streak-flame { filter: grayscale(1); opacity: 0.4; }
+
+.streak::before { background: radial-gradient(circle, var(--flame-o1) 0%, transparent 62%); opacity: calc(var(--heat, 0) * 0.24); }
+.streak-glow { background: radial-gradient(circle, color-mix(in srgb, var(--flame-m2) 62%, transparent) 0%, transparent 68%); }
+.streak-embers { bottom: 18px; }
+.streak-embers i { background: var(--flame-m1); box-shadow: 0 0 6px 1px color-mix(in srgb, var(--flame-m2) 80%, transparent); }
+.streak-plus { color: var(--flame-m2); }
+
+.streak-day:is([data-state="kept"], [data-state="perfect"], [data-state="rested"]) .mark {
+  background: color-mix(in srgb, var(--flame-m2) 18%, var(--c-surface));
+  box-shadow: none;
+  animation: mark-pop 420ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.streak-day[data-state="rested"] .mark .brand-icon { opacity: 0.35; filter: grayscale(0.6); }
+.streak-day[data-today="true"]:is([data-state="kept"], [data-state="perfect"]) .mark { box-shadow: 0 0 0 2px var(--flame-m2); }
+.streak-chain { background: color-mix(in srgb, var(--flame-m2) 55%, var(--c-surface)); }
+.day-star {
+  position: absolute; z-index: 2; top: -4px; left: calc(50% + 7px);
+  display: grid; place-items: center;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: #FFB300; box-shadow: 0 0 0 2px var(--c-surface);
+}
+.day-star svg { width: 9px; height: 9px; fill: #fff; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
+
+.streak-foot { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; gap: var(--s-3); }
+.streak-share {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 2.75rem; padding: 0 var(--s-4);
+  border-radius: var(--r-full);
+  background: var(--c-surface-2);
+  font-size: var(--fs-sm); font-weight: var(--fw-medium);
+}
+.streak-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.streak-next-bar > span { background: linear-gradient(90deg, var(--flame-o1, #FF8A3D), var(--flame-m1, #FFC04D)); }
+.streak-rung .rung-art { width: min(36px, 100%); }
+
+/* Três números lado a lado: ícone, valor e nome no mesmo eixo. */
+.streak-stats .streak-stat { align-items: center; text-align: center; }
+
+/* --- Ações rápidas ------------------------------------------------------------------ */
+
+.quick-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
+.quick-action {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--c-ink-2);
+}
+.quick-action > span:last-child { max-width: 100%; line-height: 1.2; letter-spacing: -0.01em; text-align: center; }
+.quick-art {
+  display: grid; place-items: center;
+  width: 100%; max-width: 64px; aspect-ratio: 1;
+  border-radius: var(--r-lg);
+  background: var(--c-surface); border: 1px solid var(--c-line);
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.quick-action:active .quick-art { transform: scale(0.9); }
+.quick-art > svg:not(.art) { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+
+/* --- Nível e missões ------------------------------------------------------------------- */
+
+.missions-card { display: flex; flex-direction: column; gap: var(--s-4); width: 100%; text-align: left; }
+.level { display: flex; align-items: center; gap: var(--s-3); }
+.level .title, .mission .title { font-size: var(--fs-body); font-weight: var(--fw-medium); }
+.level-badge {
+  display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(140deg, #FFD95A, #F08A00);
+  color: #3B1F00; font-size: 1.125rem; font-weight: var(--fw-semi);
+  font-variant-numeric: tabular-nums;
+}
+.level-bar {
+  display: block; position: relative; height: 10px; margin-top: 7px;
+  border-radius: var(--r-full); background: var(--c-surface-2); overflow: hidden;
+}
+.level-bar i {
+  position: absolute; inset: 0 auto 0 0; border-radius: inherit; overflow: hidden;
+  background: linear-gradient(90deg, #F59300, #FFD15C);
+  transition: width 900ms var(--ease-out);
+}
+.level-bar i::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.6) 50%, transparent 80%);
+  transform: translateX(-100%); animation: bar-shine 3.4s ease-in-out 900ms infinite;
+}
+.level-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); }
+
+.mission { display: flex; align-items: center; gap: var(--s-3); }
+.mission .title { display: block; }
+.mission .sub { display: block; font-size: var(--fs-sm); color: var(--c-ink-3); }
+.mission .bar { margin-top: 6px; }
+.mission .t-num { flex: none; font-size: var(--fs-sm); color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.mission[data-done="true"] .title { color: var(--c-ink-3); }
+.mission-check { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #1FA463; animation: mark-pop 420ms var(--ease-out) both; }
+.mission-check svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.worth { display: flex; flex-direction: column; gap: var(--s-4); }
+
+/* --- Medalhas ----------------------------------------------------------------------------- */
+
+.badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.badge-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: var(--s-4) var(--s-2); text-align: center;
+  border-radius: var(--r-lg); background: var(--c-surface); border: 1px solid var(--c-line);
+}
+.badge-tile .title { margin-top: 5px; font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.25; }
+.badge-tile .sub { font-size: var(--fs-xs); line-height: 1.35; color: var(--c-ink-3); }
+.badge-tile[data-won="false"] .brand-icon { filter: grayscale(1); opacity: 0.38; }
+.badge-tile[data-won="false"] [class*="a-"] { animation: none; }
+.badge-tile[data-won="false"] .title { color: var(--c-ink-3); }
+.badge-progress { width: 70%; margin-top: auto; padding-top: 6px; }
+button.badge-tile:active { transform: scale(0.96); }
+
+/* --- A cor da chama ------------------------------------------------------------------------- */
+
+.flame-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.flame-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: var(--s-3) 2px var(--s-2);
+  border-radius: var(--r-md); border: 1.5px solid transparent; background: var(--c-surface-2);
+  font-size: var(--fs-xs); color: var(--c-ink-2);
+}
+.flame-choice[aria-pressed="true"] { border-color: var(--c-ink); color: var(--c-ink); font-weight: var(--fw-medium); }
+.flame-swatch { display: flex; align-items: flex-end; justify-content: center; height: 38px; }
+.flame-swatch .art + .art { margin-left: -9px; }
+
+/* --- Registo rápido --------------------------------------------------------------------------- */
+
+.sport-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.sport-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 5.25rem; padding: var(--s-2) 2px;
+  border-radius: var(--r-md); border: 1.5px solid transparent; background: var(--c-surface-2);
+  font-size: var(--fs-xs); line-height: 1.2; color: var(--c-ink-2);
+}
+.sport-tile[aria-pressed="true"] { border-color: var(--c-ink); color: var(--c-ink); font-weight: var(--fw-medium); }
+.sport-tile:active { transform: scale(0.95); }
+
+.workout-row { display: flex; align-items: center; border-top: 1px solid var(--c-line); }
+.workout-row:first-child { border-top: none; }
+.workout-row .row-item { flex: 1; min-width: 0; border-top: none; padding-right: var(--s-2); }
+.workout-play {
+  display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; margin-right: var(--s-4);
+  border-radius: 50%; background: var(--c-ink); color: var(--c-bg);
+}
+.workout-play svg { width: 17px; height: 17px; fill: currentColor; stroke: none; margin-left: 2px; }
+.workout-play:active { transform: scale(0.9); }
+
+.done { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); text-align: center; }
+.done-art { display: grid; place-items: center; width: 168px; height: 150px; animation: flame-in 620ms var(--ease-out) both; }
+.done-lines { display: flex; flex-direction: column; gap: var(--s-4); width: 100%; margin-top: var(--s-5); text-align: left; }
+
+/* --- Pontos e festa ------------------------------------------------------------------------------ */
+
+.gain {
+  position: fixed; z-index: 90; left: 50%; top: calc(var(--safe-top) + 14px);
+  padding: 0.55rem 1.1rem; border-radius: var(--r-full);
+  background: linear-gradient(140deg, #FFD95A, #F59300); color: #3B1F00;
+  font-size: var(--fs-body); font-weight: var(--fw-semi); white-space: nowrap;
+  box-shadow: 0 10px 28px -10px rgba(200, 110, 0, 0.7);
+  pointer-events: none;
+  animation: gain 1.7s var(--ease-out) both;
+}
+@keyframes gain {
+  0% { opacity: 0; transform: translate(-50%, -24px) scale(0.8); }
+  16% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  26%, 78% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+}
+
+.party {
+  position: fixed; inset: 0; z-index: 78;
+  display: grid; place-items: center; padding: var(--gutter);
+  background: rgba(10, 10, 14, 0.62);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  animation: fade-in var(--d-base) var(--ease) both;
+}
+.party-panel {
+  position: relative; overflow: hidden; outline: none;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2);
+  width: 100%; max-width: 360px; max-height: 88dvh; overflow-y: auto;
+  padding: var(--s-6) var(--s-5) var(--s-5); text-align: center;
+  border-radius: var(--r-xl); background: var(--c-bg-elev); box-shadow: var(--e-3);
+  animation: party-in 520ms cubic-bezier(0.34, 1.4, 0.5, 1) both;
+}
+@keyframes party-in { from { opacity: 0; transform: scale(0.84) translateY(20px); } }
+.party-art { display: grid; place-items: center; height: 140px; }
+.party-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.party-badges li { display: flex; align-items: center; gap: var(--s-2); }
+.party-actions { display: flex; gap: var(--s-3); width: 100%; margin-top: var(--s-5); }
+.party-actions > * { flex: 1; }
+
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i {
+  position: absolute; top: -12px; left: calc(4% + var(--i) * 5.4%);
+  width: 7px; height: 12px; border-radius: 2px; background: #FF5A52;
+  animation: confetti 2.3s cubic-bezier(0.3, 0.3, 0.6, 1) both;
+  animation-delay: calc(mod(var(--i) * 7, 9) * 70ms);
+}
+.confetti i:nth-child(4n+1) { background: #FFC02E; }
+.confetti i:nth-child(4n+2) { background: #4FB3FF; width: 9px; height: 9px; border-radius: 50%; }
+.confetti i:nth-child(4n+3) { background: #48E0A6; }
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(440px) rotate(560deg); opacity: 0; }
+}
+
+/* --- Partilha --------------------------------------------------------------------------------------- */
+
+.share-preview {
+  display: grid; place-items: center; align-self: center;
+  height: min(48dvh, 440px); aspect-ratio: 9 / 16;
+  border-radius: var(--r-lg); overflow: hidden; background: var(--c-surface-2);
+}
+.share-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.share-body { align-items: center; }
+.share-body > .segmented { width: 100%; }
+.share-hint { text-align: center; }
+.share-source { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.perfect-card .btn { margin-top: var(--s-4); }
+
+/* --- A espera do assistente -------------------------------------------------------------------------- */
+
+.coach-waiting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
+.coach-waiting p { flex: 1 1 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .level-bar i::after, .done-art, .party-panel, .gain { animation: none; }
+  .confetti { display: none; }
+}

@@ -43,6 +43,62 @@ describe('streakStats — current', () => {
   });
 });
 
+describe('streakStats — one thing is enough', () => {
+  const two = [
+    createHabit({ id: 'h1', essential: true, startDate: '2026-08-01' }),
+    createHabit({ id: 'h2', essential: true, startDate: '2026-08-01' }),
+  ];
+
+  it('keeps the run on a day that was good but not perfect', () => {
+    const data = dataset({
+      habits: two,
+      habitEntries: ['2026-08-28', '2026-08-29', TODAY].map((date) =>
+        createHabitEntry({ habitId: 'h1', date, completed: true })),
+    });
+    const stats = streakStats(data, '2026-08-01', TODAY);
+    expect(stats.current).toBe(3);
+    expect(stats.perfectDays).toBe(0);
+  });
+
+  it('counts a workout nobody marked as essential', () => {
+    const data = dataset({ workoutSessions: [createWorkoutSession({ date: TODAY, completed: true })] });
+    expect(streakStats(data, '2026-08-01', TODAY).current).toBe(1);
+  });
+
+  it('a habit half way to its target is not something done', () => {
+    const data = dataset({
+      habits: [createHabit({ id: 'h1', kind: 'count', target: 8, startDate: '2026-08-01' })],
+      habitEntries: [createHabitEntry({ habitId: 'h1', date: TODAY, value: 3 })],
+    });
+    expect(streakStats(data, '2026-08-01', TODAY).current).toBe(0);
+  });
+});
+
+describe('streakStats — rest days', () => {
+  const days = (from: string, count: number): string[] =>
+    Array.from({ length: count }, (_, i) => addDaysToKey(from, i));
+
+  it('seven days earn a rest day, and it covers a miss on its own', () => {
+    // 20..26 kept, 27 missed, 28..30 kept.
+    const data = withHabitOn([...days('2026-08-20', 7), ...days('2026-08-28', 3)], '2026-08-20');
+    const stats = streakStats(data, '2026-08-20', TODAY);
+    expect(stats.current).toBe(10);
+    expect(stats.restDays).toBe(0);
+    const missed = streakDetail(data, '2026-08-20', TODAY).recent.find((day) => day.date === '2026-08-27');
+    expect(missed).toMatchObject({ rested: true, kept: false });
+  });
+
+  it('does not cover two misses with one rest day', () => {
+    const data = withHabitOn([...days('2026-08-19', 7), ...days('2026-08-28', 3)], '2026-08-19');
+    expect(streakStats(data, '2026-08-19', TODAY).current).toBe(3);
+  });
+
+  it('never keeps more than two in the bank', () => {
+    const data = withHabitOn(days('2026-08-01', 30));
+    expect(streakStats(data, '2026-08-01', TODAY).restDays).toBe(2);
+  });
+});
+
 describe('streakStats — neutral days', () => {
   it('does not break a run on a day with no essentials scheduled', () => {
     // Weekday-only habit: the weekend is neutral, not a failure.
@@ -100,7 +156,7 @@ describe('streakStats — best, perfect days and consistency', () => {
       habits: [createHabit({ id: 'h1', essential: false, startDate: '2026-08-01' })],
     });
     expect(streakStats(data, '2026-08-01', TODAY)).toEqual({
-      current: 0, best: 0, perfectDays: 0, consistency: 0, qualifyingDays: 0,
+      current: 0, best: 0, perfectDays: 0, consistency: 0, qualifyingDays: 0, restDays: 0,
     });
   });
 });
@@ -179,6 +235,11 @@ describe('streakDetail', () => {
       habitEntries: [createHabitEntry({ habitId: 'h1', date: TODAY, completed: true })],
     });
     expect(streakDetail(data, null, TODAY).remainingToday).toBe(1);
+  });
+
+  it('sabe que o dia de hoje já conta, mesmo sem estar perfeito', () => {
+    expect(streakDetail(withHabitOn([TODAY]), null, TODAY).keptToday).toBe(true);
+    expect(streakDetail(withHabitOn([]), null, TODAY).keptToday).toBe(false);
   });
 
   it('aponta o próximo marco', () => {

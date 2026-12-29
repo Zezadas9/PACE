@@ -35,7 +35,7 @@ beforeEach(() => {
   env = {
     LICENCAS: store,
     LICENCE_SECRET: SECRET,
-    ACCESS_CODE: 'CR7desconto100',
+    ACCESS_CODE: 'EXEMPLO-acesso-1',
     LS_API_KEY: 'chave-de-api',
     LS_STORE_ID: '42',
     LS_VARIANT_ID: '77',
@@ -108,7 +108,7 @@ describe('codigo de acesso', () => {
   it('da acesso permanente, e nao passa pelo Lemon Squeezy', async () => {
     const fetcher = vi.fn(async () => new Response('{}'));
     const { body } = await call(
-      '/api/licenca/codigo', { device: DEVICE, code: 'CR7desconto100' }, DIA_9, fetcher as unknown as typeof fetch,
+      '/api/licenca/codigo', { device: DEVICE, code: 'EXEMPLO-acesso-1' }, DIA_9, fetcher as unknown as typeof fetch,
     );
     expect(body.state).toBe('lifetime');
     expect(fetcher).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe('codigo de acesso', () => {
   });
 
   it('um codigo errado nao passa', async () => {
-    const { status } = await call('/api/licenca/codigo', { device: DEVICE, code: 'CR7desconto101' });
+    const { status } = await call('/api/licenca/codigo', { device: DEVICE, code: 'EXEMPLO-acesso-2' });
     expect(status).toBe(400);
   });
 });
@@ -179,7 +179,7 @@ describe('checkout', () => {
     });
     const request = new Request('https://worker.example/api/pagamento/checkout', {
       method: 'POST',
-      body: JSON.stringify({ device: DEVICE, code: 'ZEZADAS9' }),
+      body: JSON.stringify({ device: DEVICE, code: 'EXEMPLO-metade' }),
     });
     const response = await handleCheckout(request, env, {}, fetcher as unknown as typeof fetch);
     expect(await response.json()).toEqual({ url: 'https://loja.lemonsqueezy.com/checkout/abc' });
@@ -187,7 +187,7 @@ describe('checkout', () => {
     const enviado = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
     expect(enviado.data.attributes.checkout_data).toEqual({
       custom: { device: DEVICE },
-      discount_code: 'ZEZADAS9',
+      discount_code: 'EXEMPLO-metade',
     });
     expect(enviado.data.relationships.variant.data.id).toBe('77');
   });
@@ -259,7 +259,9 @@ describe('a porta dos endpoints pagos', () => {
   });
 
   it('com cartao, passa', async () => {
-    const { body } = await call('/api/licenca', { device: DEVICE });
+    // Emitido agora: `requireLicence` le o relogio a serio, e um cartao com a
+    // data fixa dos outros testes ja expirou ha meses.
+    const { body } = await call('/api/licenca', { device: DEVICE }, new Date());
     const request = new Request('https://worker.example/api/coach', {
       method: 'POST', headers: { authorization: `Bearer ${body.card}` },
     });

@@ -5,22 +5,30 @@
  * looks. Completion is one tap on a row, everywhere.
  */
 
-import { useMemo, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EVENT_CATEGORY_LABELS } from '../../core/constants';
 import { fromMinutes } from '../../core/scheduling';
+import type { Workout } from '../../core/types';
 import * as format from '../../core/utils/format';
 import { mediumDate } from '../../core/utils/date';
 import {
   advanceHabit, isFirstRun, setHabitDone, toggleTask, todayModel, type TodayModel,
 } from '../../services/dashboard';
+import { addWater } from '../../services/nutrition';
 import { useApp, useFeedback, usePreferences, useStoreVersion } from '../../app/providers/appContext';
+import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
-import { WeekStrip } from '../../ui/calendar';
-import { Card, Chip, Divider, SectionHeader } from '../../ui/primitives';
+import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Avatar } from '../../ui/Avatar';
 import { EmptyState, Metric, ProgressBar, Ring, Row, Rows } from '../../ui/data';
 import { Icon } from '../../ui/Icon';
+import { GlyphMark, workoutGlyph } from '../../ui/sportGlyph';
+import { MissionsCard } from '../rewards/MissionsCard';
+import { QuickLogSheet } from '../rewards/QuickLogSheet';
+import { perfectCard, streakCard, type ShareCard } from '../share/card';
+import { ShareSheet } from '../share/ShareSheet';
+import { QuickActions } from './QuickActions';
 import { PerfectDayCard } from './PerfectDayCard';
 import { useCelebrations } from './useCelebrations';
 import { StreakCard } from './StreakCard';
@@ -28,6 +36,9 @@ import { TrialNotice } from '../subscription/TrialNotice';
 import { AskPace } from '../assistant/AskPace';
 import { SleepCard } from '../sleep/SleepCard';
 import { FirstRunCard } from './FirstRunCard';
+
+/** Um copo. É o que o botão da água regista de cada vez. */
+const GLASS_ML = 250;
 
 export function TodayScreen(): ReactElement {
   const { repos } = useApp();
@@ -41,6 +52,19 @@ export function TodayScreen(): ReactElement {
     [repos, preferences, version],
   );
   const celebration = useCelebrations(model);
+  const navigate = useNavigate();
+  const { toast } = useUi();
+  const [logging, setLogging] = useState<{ workout?: Workout } | null>(null);
+  const [share, setShare] = useState<ShareCard | null>(null);
+  const openRewards = (): void => { void navigate('/conquistas'); };
+
+  const drink = (): void => {
+    addWater(repos, GLASS_ML, model.date);
+    feedback.play('complete');
+    const total = repos.waterEntries.where((entry) => entry.date === model.date)
+      .reduce((sum, entry) => sum + entry.ml, 0);
+    toast(`Mais ${GLASS_ML} ml. Hoje vais em ${format.number(total, 0)} ml.`);
+  };
 
   /**
     * Sound only on the tap that finishes something. Incrementing a counted
@@ -52,6 +76,7 @@ export function TodayScreen(): ReactElement {
   };
 
   return (
+    <>
     <Screen>
       <Hero model={model} />
       <TrialNotice />
@@ -60,30 +85,45 @@ export function TodayScreen(): ReactElement {
           essentials={model.essentials}
           streak={model.streak}
           milestone={celebration.milestone}
+          onShare={() => setShare(perfectCard(model.essentials.length, model.streak.current))}
         />
       ) : null}
       {/*
-        * No primeiro dia nao ha nada que mostrar, e cinco caixas vazias sao a
-        * pior maneira de o dizer. O cartao substitui-as por um caminho.
+        * A sequencia primeiro, e logo a seguir a maneira de a manter: registar
+        * qualquer coisa esta sempre a um toque do topo, sem procurar.
         *
-        * O anel a 0% e a sequencia a zero saem tambem: um por cento de nada nao
-        * e uma medida, e explicar a mecanica da sequencia antes de existir algo
-        * para marcar como essencial e explicar uma regra de um jogo que ainda
-        * nao comecou. Tudo isto volta assim que houver a primeira coisa.
+        * No primeiro dia nao ha sequencia nem contas que mostrar — um por cento
+        * de nada nao e uma medida —, e o cartao de arranque ocupa esse lugar.
         */}
+      {primeiroDia ? null : (
+        <StreakCard
+          stats={model.streak}
+          onOpen={openRewards}
+          onShare={() => setShare(streakCard(model.streak, preferences.flame))}
+        />
+      )}
+      <QuickActions
+        actions={[
+          { icon: 'treinos', label: 'Treinei', onClick: () => setLogging({}) },
+          { icon: 'hidratacao', label: 'Água', onClick: drink },
+          {
+            icon: 'alimentacao', label: 'Refeição',
+            onClick: () => navigate('/alimentacao', { state: { registar: true } }),
+          },
+          { icon: 'corrida', label: 'Correr', onClick: () => navigate('/atividade/preparar/run') },
+          { icon: 'sono', label: 'Sono', onClick: () => navigate('/sono') },
+        ]}
+      />
       {primeiroDia ? (
         <FirstRunCard name={model.user?.name ?? null} />
       ) : (
         <>
-          <SummaryCard model={model} />
-          <section>
-            <SectionHeader title="Sequência" />
-            <StreakCard stats={model.streak} />
-          </section>
-        </>
-      )}
-      {primeiroDia ? null : (
-        <>
+        <section>
+          <SectionHeader title="Missões da semana" actionLabel="Conquistas" onAction={openRewards} />
+          <MissionsCard rewards={model.rewards} onOpen={openRewards} />
+        </section>
+        <SummaryCard model={model} />
+        <WorkoutSection model={model} onDone={(workout) => setLogging({ workout })} />
         <HabitsSection
           model={model}
           onTap={(habitId) => tap(() => {
@@ -106,12 +146,10 @@ export function TodayScreen(): ReactElement {
             return !before;
           })}
         />
-        <WorkoutSection model={model} />
         <MovementSection model={model} />
         <NutritionSection model={model} />
         <SleepCard />
         <UpcomingSection model={model} />
-        <RecapSection model={model} />
         </>
       )}
       {/* No primeiro dia, "como esta o meu dia?" e uma pergunta sobre nada.
@@ -126,6 +164,9 @@ export function TodayScreen(): ReactElement {
         'Organiza-me o resto do dia',
       ]} />
     </Screen>
+    {logging ? <QuickLogSheet workout={logging.workout} onClose={() => setLogging(null)} /> : null}
+    {share ? <ShareSheet card={share} onClose={() => setShare(null)} /> : null}
+    </>
   );
 }
 
@@ -199,10 +240,6 @@ function SummaryCard({ model }: { model: TodayModel }): ReactElement {
             </div>
           ) : null}
         </div>
-      </div>
-      <Divider />
-      <div style={{ marginTop: '1rem' }}>
-        <WeekStrip days={model.week} />
       </div>
     </Card>
   );
@@ -318,7 +355,11 @@ function TasksSection({
  * Training on the dashboard: today's session first, then what is next, then
  * what just happened. The detail lives on the Treino tab; this is the glance.
  */
-function WorkoutSection({ model }: { model: TodayModel }): ReactElement {
+function WorkoutSection({ model, onDone }: {
+  model: TodayModel;
+  /** Dar o treino por feito sem passar pela sessão. */
+  onDone: (workout: Workout) => void;
+}): ReactElement {
   const navigate = useNavigate();
   const { next, recent, stats } = model.training;
 
@@ -331,8 +372,18 @@ function WorkoutSection({ model }: { model: TodayModel }): ReactElement {
       />
       <div className="stack stack-3">
         {model.workout ? (
+          <>
           <Card onClick={() => navigate(model.workout!.completed ? '/treino' : '/treino/sessao')}>
             <div className="row row-between">
+              <GlyphMark
+                size={44}
+                className="today-mark"
+                glyph={workoutGlyph({
+                  title: model.workout.title,
+                  type: model.workout.workout?.type ?? 'other',
+                  tags: model.workout.workout?.tags,
+                })}
+              />
               <div className="grow">
                 <p className="t-eyebrow">Hoje</p>
                 <p className="t-h2" style={{ marginTop: '0.2rem' }}>{model.workout.title}</p>
@@ -357,6 +408,13 @@ function WorkoutSection({ model }: { model: TodayModel }): ReactElement {
               </div>
             ) : null}
           </Card>
+          {model.workout.workout && !model.workout.completed && !model.workout.running ? (
+            <Button
+              variant="outline" block icon="check" label="Já fiz este treino"
+              onClick={() => onDone(model.workout!.workout!)}
+            />
+          ) : null}
+          </>
         ) : (
           <EmptyState
             brand="treinos"
@@ -545,36 +603,6 @@ function UpcomingSection({ model }: { model: TodayModel }): ReactElement | null 
             />
           ))}
         </Rows>
-      </Card>
-    </section>
-  );
-}
-
-function RecapSection({ model }: { model: TodayModel }): ReactElement {
-  const s = model.summary;
-  return (
-    <section>
-      <SectionHeader title="Resumo do dia" />
-      <Card variant="quiet">
-        <div className="grid-2">
-          <Metric label="Hábitos" value={`${s.habitsCompleted}/${s.habitsTotal}`} />
-          <Metric label="Tarefas" value={`${s.tasksCompleted}/${s.tasksTotal}`} />
-          <Metric
-            label="Essenciais"
-            value={`${s.essentialCompleted}/${s.essentialTotal}`}
-          />
-          <Metric label="Movimento" value={format.duration(s.activityDurationSec)} />
-        </div>
-        <div style={{ marginTop: '1rem' }}>
-          <ProgressBar ratio={s.score} />
-        </div>
-        {model.goals.length > 0 ? (
-          <div className="chips" style={{ marginTop: '1rem' }}>
-            {model.goals.map((goal) => (
-              <Chip key={goal.id} label={goal.label} pressed />
-            ))}
-          </div>
-        ) : null}
       </Card>
     </section>
   );

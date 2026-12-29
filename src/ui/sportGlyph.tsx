@@ -29,11 +29,11 @@ const GLYPHS: Record<SportId, Glyph> = {
   cycling: { brand: 'bicicleta' },
   walking: { brand: 'caminhada' },
 
-  basketball: { emoji: '🏀' },
-  football: { emoji: '⚽' },
-  tennis: { emoji: '🎾' },
+  basketball: { brand: 'basquetebol' },
+  football: { brand: 'futebol' },
+  tennis: { brand: 'tenis' },
   tabletennis: { emoji: '🏓' },
-  volleyball: { emoji: '🏐' },
+  volleyball: { brand: 'voleibol' },
   handball: { emoji: '🤾' },
   swimming: { emoji: '🏊' },
   dance: { emoji: '🕺' },
@@ -65,6 +65,14 @@ export function glyphOfSport(id: SportId): Glyph {
   return GLYPHS[id];
 }
 
+/** Como cada figura do sistema mexe: a dança balança, o surf desliza. */
+const MOVES: Record<string, 'sway' | 'glide' | 'punch' | 'breathe'> = {
+  '🕺': 'sway', '🤸': 'sway', '🧗': 'sway',
+  '🏊': 'glide', '🏄': 'glide', '🛹': 'glide', '⛸️': 'glide', '🎿': 'glide', '🚣': 'glide',
+  '🥊': 'punch', '🥋': 'punch', '🏓': 'punch', '🏸': 'punch', '🏒': 'punch',
+  '🧘': 'breathe', '🔥': 'breathe',
+};
+
 /** A figura de um treino, pronta a espalhar em `<Row {...workoutGlyph(w)} />`. */
 export function workoutGlyph(
   workout: { title: string; type: WorkoutType; tags?: ReadonlyArray<string> },
@@ -89,6 +97,7 @@ export function GlyphMark({
   return (
     <span
       className={['emoji-mark', className ?? ''].filter(Boolean).join(' ')}
+      data-move={MOVES[glyph.emoji]}
       style={{ fontSize: size * 0.82, width: size, height: size }}
       aria-hidden="true"
     >

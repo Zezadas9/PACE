@@ -210,6 +210,17 @@ export interface AuthPort extends Capability {
   onSessionChange(handler: (session: AuthSession | null) => void): () => void;
 }
 
+/* --- Partilha --------------------------------------------------------------- */
+
+/** `saved`: não havia menu de partilha, e a imagem foi guardada. */
+export type ShareOutcome = 'shared' | 'cancelled' | 'saved';
+
+export interface SharePort extends Capability {
+  /** Abre o menu do sistema com a imagem. Só funciona dentro de um toque. */
+  image(blob: Blob, filename: string): Promise<ShareOutcome>;
+  save(blob: Blob, filename: string): ShareOutcome;
+}
+
 /* --- The aggregate --------------------------------------------------------- */
 
 /* --- Assistant ------------------------------------------------------------- */
@@ -410,4 +421,5 @@ export interface Platform {
   push: PushPort;
   licence: LicencePort;
   voice: VoicePort;
+  share: SharePort;
 }

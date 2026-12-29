@@ -1,7 +1,7 @@
 /**
- * Tema.
+ * Tema e cor da chama.
  *
- * Duas opções, e só duas. "Seguir o sistema" foi retirado: a escolha é feita no
+ * O tema tem duas opções, e só duas. "Seguir o sistema" foi retirado: a escolha é feita no
  * primeiro arranque e vive aqui a partir daí.
  */
 
@@ -11,6 +11,7 @@ import { updatePreferences } from '../../services/profile';
 import { useApp, useFeedback, usePreferences } from '../../app/providers/appContext';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Field, Segmented } from '../../ui/form';
+import { FlamePicker } from '../rewards/FlamePicker';
 
 export function AppearanceSection(): ReactElement {
   const { repos } = useApp();
@@ -32,6 +33,9 @@ export function AppearanceSection(): ReactElement {
             }}
           />
         </Field>
+        <div style={{ marginTop: 'var(--s-5)' }}>
+          <Field label="Cor da chama"><FlamePicker /></Field>
+        </div>
       </Card>
     </section>
   );

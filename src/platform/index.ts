@@ -31,6 +31,7 @@ import { RemoteAssistantPort, withLocalFallback } from './web/remoteAssistant';
 import { UnavailablePushPort, WebPushPort } from './web/push';
 import { RemoteLicencePort, UnmanagedLicencePort } from './web/licence';
 import { WebVoicePort } from './web/voice';
+import { WebSharePort } from './web/share';
 import type { Platform } from './types';
 import { RemoteFoodDatabase, UnavailableFoodDatabase } from './web/foodDatabase';
 
@@ -52,6 +53,7 @@ export async function createWebPlatform(): Promise<Platform> {
     push: createPush(),
     licence: createLicence(),
     voice: new WebVoicePort(),
+    share: new WebSharePort(),
   };
 }
 

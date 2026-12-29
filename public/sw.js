@@ -20,7 +20,7 @@
  * Bump CACHE_VERSION when the precached list below changes.
  */
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE = `pace-${CACHE_VERSION}`;
 
 /**
@@ -41,51 +41,14 @@ const STREAK_KEY = './_sequencia';
  */
 const ICONS_VERSION = '7aec8f4d';
 
+// So os que ainda sao imagens. Os outros sao vetor e vao dentro da aplicacao.
 const ICON_NAMES = [
-  'agenda',
-  'alimentacao',
-  'bicicleta',
-  'cadeado',
-  'caixote',
-  'caminhada-rapida',
-  'caminhada',
-  'consistencia',
-  'consistencia-escuro',
-  'corrida',
-  'dias-perfeitos',
-  'dias-perfeitos-escuro',
-  'estatisticas',
   'frequencia',
-  'hidratacao',
-  'hiking',
-  'ia',
   'imc-alto',
   'imc-baixo',
   'imc-normal',
-  'lembretes',
-  'melhor-sequencia',
-  'objetivos',
-  'perfil',
-  'planos',
-  'progresso',
-  'refeicoes',
   'relaxamento',
-  'relogio',
   'saude',
-  'sequencia',
-  'sequencia-escuro',
-  'som',
-  'sono',
-  'streak-1',
-  'streak-100',
-  'streak-14',
-  'streak-3',
-  'streak-30',
-  'streak-365',
-  'streak-60',
-  'streak-7',
-  'treinos',
-  'vibracao',
 ];
 
 /** Relative on purpose: the app is served from a repository subpath on Pages. */
@@ -192,10 +155,10 @@ self.addEventListener('push', (event) => {
     }
 
     const body = days > 0
-      ? `Faltam os essenciais de hoje para manteres os teus ${days} ${days === 1 ? 'dia' : 'dias'}.`
-      : 'Fecha os essenciais de hoje e começa uma sequência.';
+      ? `Basta uma coisa hoje para chegares aos ${days + 1} dias. Dez minutos contam.`
+      : 'Basta uma coisa hoje para começares uma sequência. Dez minutos contam.';
 
-    await self.registration.showNotification('Não percas a tua sequência 🔥', {
+    await self.registration.showNotification('A tua chama está à espera 🔥', {
       body,
       tag: 'pace-sequencia',
       icon: './apple-touch-icon.png',

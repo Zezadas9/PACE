@@ -30,10 +30,16 @@ import type {
  * antes de a resposta chegar, sempre, e a aplicação dizia que não tinha
  * chegado ao assistente — quando na verdade tinha desistido dele.
  *
- * Quarenta segundos é muito para esperar por uma frase, e é por isso que o
- * ecrã mostra que está à espera. É pouco para perder um treino inteiro.
+ * Quarenta segundos também não chegavam. Medido a sério, um plano de corrida
+ * de dez semanas demora quarenta e cinco: falhava sempre, e falhava por cinco
+ * segundos. Agora espera-se mais do que o backend espera pelo modelo — assim é
+ * ele que decide quando desistir, e a resposta que vem a caminho chega.
  */
-const TIMEOUT_MS = 40_000;
+const TIMEOUT_MS = 150_000;
+
+/** Uma falha que chega depressa costuma ser passageira, e vale outra tentativa. */
+const RETRY_WITHIN_MS = 15_000;
+const RETRY_PAUSE_MS = 900;
 
 /**
  * O tamanho maximo do pedido, com folga sobre o que o backend aceita.
@@ -110,7 +116,7 @@ class RemoteFailure extends Error {
 
 const BLOCK_KINDS = ['text', 'list', 'metrics', 'notice', 'references', 'caveat'];
 
-const ACTION_KINDS = [
+export const ACTION_KINDS = [
   'create_workout', 'create_habits', 'create_run_plan', 'apply_schedule',
   'log_meal', 'create_foods', 'create_events', 'create_playlist', 'open',
 ];
@@ -157,18 +163,32 @@ function isAction(value: unknown): boolean {
   return !!action.draft && typeof action.draft === 'object';
 }
 
-/** Uma validação curta do que chegou. Não substitui a do backend — repete-a. */
-function isTurn(value: unknown): value is CoachTurn {
-  if (!value || typeof value !== 'object') return false;
+/**
+ * O que se aproveita do que chegou. Não substitui a validação do backend —
+ * repete-a.
+ *
+ * Um bloco ou uma ação que não se reconhece sai, e o resto fica. Recusar tudo
+ * por causa de um botão deixava a pessoa sem a resposta, que estava boa.
+ */
+function readTurn(value: unknown): CoachTurn | null {
+  if (!value || typeof value !== 'object') return null;
   const turn = value as Partial<CoachTurn>;
-  if (!Array.isArray(turn.blocks) || turn.blocks.length === 0) return false;
-  if (!turn.blocks.every((block: CoachBlock) => BLOCK_KINDS.includes(block?.kind))) return false;
-  if (turn.actions != null && !Array.isArray(turn.actions)) return false;
-  if (Array.isArray(turn.actions)) {
-    if (turn.actions.length > MAX_ACTIONS) return false;
-    if (!turn.actions.every(isAction)) return false;
-  }
-  return true;
+  const blocks = (Array.isArray(turn.blocks) ? turn.blocks : [])
+    .filter((block: CoachBlock) => BLOCK_KINDS.includes(block?.kind));
+  if (blocks.length === 0) return null;
+  return {
+    ...turn,
+    blocks,
+    actions: (Array.isArray(turn.actions) ? turn.actions : []).filter(isAction).slice(0, MAX_ACTIONS),
+    followUps: Array.isArray(turn.followUps) ? turn.followUps : [],
+  } as CoachTurn;
+}
+
+/** Falhas que uma segunda tentativa costuma resolver. */
+function passing(error: unknown): boolean {
+  if (!(error instanceof RemoteFailure)) return false;
+  if (error.reason === 'sem-rede') return true;
+  return error.reason === 'recusado' && (error.status ?? 0) >= 500 && error.status !== 503;
 }
 
 export class RemoteAssistantPort implements AssistantPort {
@@ -185,7 +205,24 @@ export class RemoteAssistantPort implements AssistantPort {
     return true;
   }
 
+  /**
+   * Pede, e volta a pedir uma vez se a falha foi rápida.
+   *
+   * O telemóvel que sai do wifi para os dados perde um pedido e mais nenhum.
+   * Uma falha lenta já não se repete: quem esperou não espera outra vez.
+   */
   async respond(request: AssistantRequest): Promise<AssistantReply> {
+    const started = Date.now();
+    try {
+      return await this.ask(request);
+    } catch (error) {
+      if (!passing(error) || Date.now() - started > RETRY_WITHIN_MS) throw error;
+      await new Promise((resolve) => { setTimeout(resolve, RETRY_PAUSE_MS); });
+      return this.ask(request);
+    }
+  }
+
+  private async ask(request: AssistantRequest): Promise<AssistantReply> {
     const started = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -207,9 +244,16 @@ export class RemoteAssistantPort implements AssistantPort {
 
       if (!response.ok) throw new RemoteFailure('recusado', response.status);
 
-      const payload: unknown = await response.json();
-      const turn = (payload as { turn?: unknown })?.turn;
-      if (!isTurn(turn)) throw new RemoteFailure('formato');
+      const payload = await response.json().catch(() => {
+        // Cortada a meio pelo relógio ou pela rede não é um formato errado.
+        if (controller.signal.aborted) throw new RemoteFailure('demorou');
+        throw new RemoteFailure('formato');
+      }) as { turn?: unknown; error?: unknown } | null;
+      // Uma resposta demorada começa a chegar antes de se saber como acaba, e
+      // por isso um erro pode vir com o código 200. Ver worker/src/slow.ts.
+      if (payload?.error) throw new RemoteFailure('recusado', 200);
+      const turn = readTurn(payload?.turn);
+      if (!turn) throw new RemoteFailure('formato');
 
       return {
         // A intenção continua a ser lida pelo motor local: é ela que faz uma

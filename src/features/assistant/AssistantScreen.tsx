@@ -76,6 +76,35 @@ const STARTERS = [
   'Organiza a minha semana',
 ];
 
+/**
+ * O que se diz enquanto se espera.
+ *
+ * Um plano de dez semanas demora perto de um minuto a escrever, e três pontos a
+ * piscar durante um minuto parecem uma aplicação parada. Não se finge saber em
+ * que passo vai: diz-se só que demora, e que é normal.
+ */
+const WAITING: ReadonlyArray<{ after: number; text: string }> = [
+  { after: 5, text: 'A pensar na resposta…' },
+  { after: 15, text: 'Ainda a escrever. Treinos e planos demoram mais.' },
+  { after: 40, text: 'Um plano grande pode levar até dois minutos. Deixa este ecrã aberto.' },
+];
+
+function Waiting(): ReactElement {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const text = WAITING.filter((step) => seconds >= step.after).pop()?.text;
+  return (
+    <div className="coach-waiting" role="status">
+      <BrandIcon name="ia" size={34} />
+      <div className="coach-typing"><span /><span /><span /></div>
+      {text ? <p className="t-sm muted">{text}</p> : null}
+    </div>
+  );
+}
+
 export function AssistantScreen(): ReactElement {
   const { repos, platform } = useApp();
   const preferences = usePreferences();
@@ -300,7 +329,7 @@ export function AssistantScreen(): ReactElement {
           )
         ))}
 
-        {busy ? <div className="coach-typing"><span /><span /><span /></div> : null}
+        {busy ? <Waiting /> : null}
 
         {notice ? (
           <div className="coach-notice-line" role="status">

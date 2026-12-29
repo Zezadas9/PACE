@@ -157,7 +157,7 @@ export function essentialsForDay(data: ProgressDataset, date: DayKey): Essential
     items.push({
       id: session.id,
       kind: 'workout',
-      title: plan?.title ?? 'Treino',
+      title: plan?.title ?? session.title ?? 'Treino',
       done: session.completed,
     });
   }

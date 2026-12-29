@@ -12,9 +12,10 @@ import { summarizeContext } from './context';
 import { SYSTEM_PROMPT } from './prompt';
 import { REFERENCE_IDS } from './references';
 import {
-  MAX_ACTIONS, MAX_BLOCKS, MAX_BLOCK_CHARS, MAX_FOLLOW_UPS, OPEN_PATHS,
-  sanitizeTurn, turnSchema, type CoachRequest, type CoachTurnOutput,
+  ACTION_KINDS, MAX_ACTIONS, MAX_BLOCKS, MAX_BLOCK_CHARS, MAX_FOLLOW_UPS, OPEN_PATHS,
+  sanitizeTurn, type CoachRequest, type CoachTurnOutput,
 } from './schema';
+import { repairTurn } from './repair';
 
 /**
  * O tecto da resposta.
@@ -26,8 +27,18 @@ import {
  * caía no motor local a dizer que não tinha chegado ao assistente. Nada
  * falhava com barulho; simplesmente nunca funcionava para pedidos grandes,
  * que são precisamente os que precisam do modelo.
+ *
+ * Quatro mil também não chegava: um plano de corrida de dez semanas anda perto
+ * disso, e um de vinte passa muito. O tecto não custa nada quando não é usado —
+ * só se paga o que se escreve.
  */
-const MAX_TOKENS = 4000;
+const MAX_TOKENS = 12_000;
+
+/** Quanto se espera pela Anthropic. Menos do que o cliente espera por nós. */
+const UPSTREAM_TIMEOUT_MS = 130_000;
+
+/** Depois disto já não se pede uma segunda vez: quem espera já esperou muito. */
+const RETRY_BEFORE_MS = 45_000;
 export const DEFAULT_MODEL = 'claude-sonnet-4-6';
 
 const TOOL_NAME = 'submit_coach_turn';
@@ -44,7 +55,8 @@ const TOOL_DESCRIPTION = [
   'Envia a resposta ao utilizador da PACE. É a única forma de responder: todo o',
   'conteúdo vai nos blocos.',
   '',
-  'Formas de cada ação:',
+  'Formas de cada ação. Os campos com "|null" são opcionais: quando não tens valor,',
+  'omite-os em vez de escreveres null — a resposta chega mais depressa.',
   '',
   'create_workout — draft: { title, type (strength|functional|calisthenics|hiit|',
   'mobility|pilates|sport|other), estimatedMin, weekdays: [0-6], blocks: [{ section',
@@ -161,10 +173,7 @@ const TOOL: Anthropic.Tool = {
           properties: {
             kind: {
               type: 'string',
-              enum: [
-                'create_workout', 'create_habits', 'create_run_plan', 'apply_schedule',
-                'log_meal', 'create_foods', 'open',
-              ],
+              enum: [...ACTION_KINDS],
             },
             label: {
               type: 'string',
@@ -174,7 +183,7 @@ const TOOL: Anthropic.Tool = {
             draft: {
               type: 'object',
               description:
-                'A carga útil de create_workout, create_run_plan ou apply_schedule. '
+                'A carga útil de todas as ações, menos create_habits, create_foods e open. '
                 + 'Ver as formas na descrição da ferramenta.',
             },
             drafts: {
@@ -337,13 +346,56 @@ export async function askClaude(
 ): Promise<CoachSuccess | CoachError> {
   const client = new Anthropic({
     apiKey,
-    maxRetries: 1,
+    // Uma sobrecarga de segundos não é uma avaria: o SDK espera e volta a pedir.
+    maxRetries: 2,
+    timeout: UPSTREAM_TIMEOUT_MS,
     // Uma chave ligada a uma identidade (e não a um espaço de trabalho) obriga
     // a dizer em que workspace o pedido age. Uma chave já ligada a um workspace
     // não precisa disto, e o cabeçalho simplesmente não vai.
     defaultHeaders: workspaceId ? { 'anthropic-workspace-id': workspaceId } : undefined,
   });
 
+  const started = Date.now();
+  const first = await attempt(client, request, model, debug);
+  // Só se repete o que uma segunda tentativa pode resolver: uma resposta que não
+  // se percebeu, ou uma proposta que se perdeu pelo caminho.
+  const worthRetrying = first.ok ? first.lostActions : first.failure === 'invalid_response';
+  if (!worthRetrying || Date.now() - started > RETRY_BEFORE_MS) return finish(first);
+
+  const second = await attempt(client, request, model, debug);
+  if (second.ok && !second.lostActions) return finish(second);
+  return finish(first.ok ? first : second);
+}
+
+type Attempt = (CoachSuccess & { lostActions: boolean }) | CoachError;
+
+function finish(result: Attempt): CoachSuccess | CoachError {
+  if (!result.ok) return result;
+  if (!result.lostActions) return { ok: true, turn: result.turn };
+  // O texto diz "aqui está o treino" e o botão não vem. Dizer porquê é melhor
+  // do que deixar a pessoa à procura dele.
+  return {
+    ok: true,
+    turn: {
+      ...result.turn,
+      blocks: [
+        ...result.turn.blocks,
+        {
+          kind: 'notice',
+          tone: 'info',
+          text: 'A proposta não ficou completa e por isso não aparece o botão. Pede outra vez, por favor.',
+        },
+      ],
+    },
+  };
+}
+
+async function attempt(
+  client: Anthropic,
+  request: CoachRequest,
+  model: string,
+  debug: boolean,
+): Promise<Attempt> {
   let response: Anthropic.Message;
   try {
     response = await client.messages.create({
@@ -391,40 +443,11 @@ export async function askClaude(
   );
   if (!call) return { ok: false, failure: 'invalid_response' };
 
-  const parsed = turnSchema.safeParse(normalizeToolInput(call.input));
-  if (!parsed.success) return { ok: false, failure: 'invalid_response' };
+  const repaired = repairTurn(call.input);
+  if (!repaired) return { ok: false, failure: 'invalid_response' };
 
-  const turn = sanitizeTurn(parsed.data, REFERENCE_IDS);
+  const turn = sanitizeTurn(repaired.turn, REFERENCE_IDS);
   if (!turn) return { ok: false, failure: 'invalid_response' };
 
-  return { ok: true, turn };
-}
-
-/**
- * O schema da ferramenta é mais frouxo do que o do domínio — tem de ser, porque
- * os seis tipos de bloco partilham um objeto só. Aqui os blocos são reduzidos
- * aos campos que cada tipo pode ter, para o Zod poder validar a sério.
- */
-function normalizeToolInput(input: unknown): unknown {
-  if (!input || typeof input !== 'object') return input;
-  const raw = input as Record<string, unknown>;
-  const blocks = Array.isArray(raw.blocks) ? raw.blocks : [];
-
-  return {
-    blocks: blocks.map((block) => {
-      if (!block || typeof block !== 'object') return block;
-      const entry = block as Record<string, unknown>;
-      switch (entry.kind) {
-        case 'text': return { kind: 'text', text: entry.text };
-        case 'caveat': return { kind: 'caveat', text: entry.text };
-        case 'notice': return { kind: 'notice', tone: entry.tone, text: entry.text };
-        case 'references': return { kind: 'references', ids: entry.ids };
-        case 'list': return { kind: 'list', items: entry.items, ordered: entry.ordered };
-        case 'metrics': return { kind: 'metrics', items: entry.items };
-        default: return entry;
-      }
-    }),
-    actions: Array.isArray(raw.actions) ? raw.actions : [],
-    followUps: Array.isArray(raw.followUps) ? raw.followUps : [],
-  };
+  return { ok: true, turn, lostActions: repaired.lostActions };
 }

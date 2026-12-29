@@ -7,7 +7,6 @@ import * as format from '../../core/utils/format';
 import * as training from '../../domain/training';
 import { finishSession } from '../../services/training';
 import { useApp, useFeedback } from '../../app/providers/appContext';
-import { useUi } from '../../app/providers/uiContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
@@ -24,7 +23,6 @@ export function SessionSummarySheet({
 }): ReactElement {
   const { repos } = useApp();
   const feedback = useFeedback();
-  const { toast } = useUi();
 
   const [notes, setNotes] = useState(session.notes ?? '');
   const [rpe, setRpe] = useState<number | null>(session.perceivedEffort);
@@ -41,7 +39,6 @@ export function SessionSummarySheet({
       difficulty,
     });
     feedback.play('workout');
-    toast('Treino registado.');
     onDone();
   };
 

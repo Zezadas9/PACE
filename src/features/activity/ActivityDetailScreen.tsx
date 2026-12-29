@@ -19,6 +19,9 @@ import { Screen } from '../../app/navigation/Screen';
 import { Button, Card } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
 import { PageHeader } from '../../ui/page';
+import { sportOfActivity } from '../../services/quickLog';
+import { workoutCard } from '../share/card';
+import { ShareSheet } from '../share/ShareSheet';
 import { RouteMap } from './RouteMap';
 import { ActivityForm } from './ActivityForm';
 import { useState } from 'react';
@@ -42,6 +45,7 @@ export function ActivityDetailScreen(): ReactElement {
   const version = useStoreVersion();
   const params = useParams<{ id: string }>();
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const detail = useMemo(
     () => (params.id ? sessionDetail(repos, params.id) : null),
@@ -185,9 +189,23 @@ export function ActivityDetailScreen(): ReactElement {
 
         <div className="live-actions">
           <Button variant="outline" block label="Apagar" onClick={remove} />
-          <Button variant="primary" block label="Editar" onClick={() => setEditing(true)} />
+          <Button variant="outline" block label="Editar" onClick={() => setEditing(true)} />
         </div>
+        <Button variant="primary" block icon="upload" label="Partilhar" onClick={() => setSharing(true)} />
       </Screen>
+
+      {sharing ? (
+        <ShareSheet
+          card={workoutCard({
+            title: ACTIVITY_LABELS[session.type],
+            sport: sportOfActivity(session.type),
+            minutes: session.durationSec ? Math.max(1, Math.round(session.durationSec / 60)) : null,
+            distance: session.distanceM ? format.distance(session.distanceM, unit) : null,
+            streak: 0,
+          })}
+          onClose={() => setSharing(false)}
+        />
+      ) : null}
 
       {editing ? (
         <ActivityForm

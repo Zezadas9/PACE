@@ -149,12 +149,18 @@ export type DataSource = 'manual' | 'healthkit' | 'health_connect' | 'device' | 
 
 /* --- User ---------------------------------------------------------------- */
 
+/** `auto` é a cor do marco alcançado; as outras são escolha de quem usa. */
+export type FlameColor =
+  | 'auto' | 'laranja' | 'vermelho' | 'rosa' | 'roxo' | 'azul' | 'verde' | 'dourado';
+
 export interface UserPreferences {
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
   heightUnit: HeightUnit;
   locale: string;
   theme: ThemePreference;
+  /** A cor da chama da sequência. Sem escolha, muda sozinha com os marcos. */
+  flame?: FlameColor;
   timezone: string | null;
 }
 
@@ -363,6 +369,11 @@ export interface SetLog {
 /** One performance of a Workout. */
 export interface WorkoutSession extends Entity {
   workoutId: string | null;
+  /**
+   * O nome de um treino registado sem plano: "Futebol", "Ginásio". Aditivo e
+   * opcional — uma sessão antiga não o tem, e lê-se como sempre se leu.
+   */
+  title?: string | null;
   date: DayKey;
   startedAt: Timestamp | null;
   endedAt: Timestamp | null;
@@ -670,6 +681,12 @@ export interface CelebrationState {
   streak: number;
   /** Quantos objetivos já estavam cumpridos da última vez que se olhou. */
   goalsComplete: number;
+  /**
+   * O último nível e as conquistas já mostradas. Null enquanto nunca se tiver
+   * olhado: quem já cá andava não leva com dez celebrações de uma vez.
+   */
+  level: number | null;
+  badges: string[];
 }
 
 export interface BackupSettings {

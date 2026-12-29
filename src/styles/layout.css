@@ -89,6 +89,7 @@
 .stack-2   { gap: var(--s-2); }
 .stack-3   { gap: var(--s-3); }
 .stack-4   { gap: var(--s-4); }
+.stack-5   { gap: var(--s-5); }
 .stack-6   { gap: var(--s-6); }
 .stack-8   { gap: var(--s-8); }
 
@@ -188,17 +189,16 @@
 /* Os icones ilustrados na barra: esbatidos quando nao sao o separador atual,
    para so um estar a cores de cada vez. */
 .nav-item .brand-icon {
-  opacity: 0.5;
-  /* O contorno entra junto com o esbatimento; ver brand.css. */
-  filter: saturate(0.15) var(--ring-filter);
+  opacity: 0.55;
+  filter: saturate(0.25);
   transition: opacity var(--d-base) var(--ease),
               filter var(--d-base) var(--ease),
               transform var(--d-base) var(--ease-out);
 }
 .nav-item[aria-current="page"] .brand-icon {
   opacity: 1;
-  filter: var(--ring-filter);
-  transform: translateY(-1px) scale(1.06);
+  filter: none;
+  transform: translateY(-2px) scale(1.12);
 }
 .nav-item:active .brand-icon { transform: scale(0.9); }
 

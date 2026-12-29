@@ -56,9 +56,9 @@ describe('cartao de licenca', () => {
 
 describe('comparacao de segredos', () => {
   it('diz sim ao igual e nao ao resto', () => {
-    expect(sameSecret('CR7desconto100', 'CR7desconto100')).toBe(true);
-    expect(sameSecret('CR7desconto100', 'CR7desconto101')).toBe(false);
-    expect(sameSecret('CR7desconto100', 'CR7')).toBe(false);
+    expect(sameSecret('EXEMPLO-acesso-1', 'EXEMPLO-acesso-1')).toBe(true);
+    expect(sameSecret('EXEMPLO-acesso-1', 'EXEMPLO-acesso-2')).toBe(false);
+    expect(sameSecret('EXEMPLO-acesso-1', 'EXEMPLO')).toBe(false);
     expect(sameSecret('', '')).toBe(true);
   });
 });

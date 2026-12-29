@@ -78,7 +78,7 @@ export function HistorySection(): ReactElement {
                     format.duration(row.durationSec),
                     row.volumeKg > 0 && training.volumeApplies(row.workout)
                       ? `${format.number(row.volumeKg, 0)} kg`
-                      : `${row.reps} reps`,
+                      : row.reps > 0 ? `${row.reps} reps` : null,
                   ].filter(Boolean).join(' · ')}
                   trail={row.session.perceivedEffort ? `RPE ${row.session.perceivedEffort}` : null}
                 />

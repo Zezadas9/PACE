@@ -79,72 +79,6 @@
   -webkit-user-drag: none;
 }
 
-/* --- Contorno para a arte que desaparece contra o tema -------------------------
-
-   Um icone de silhueta preta nao se ve sobre preto, e um calendario branco nao
-   se ve sobre branco. A solucao e um contorno tirado do proprio alfa do PNG:
-   duas sombras a distancia zero e raio pequeno desenham um anel que segue o
-   recorte, em vez da caixa retangular que um box-shadow daria.
-
-   O anel vive numa variavel e nao numa regra de `filter`, porque filtros nao
-   se somam: quem escrever `filter` a seguir apaga o que estava. A barra de
-   navegacao esbate os separadores inativos, e sem esta variavel o contorno
-   apagava esse esbatimento — ficavam dois icones a cores e cinco a cinzento.
-   Assim cada sitio que aplica um filtro inclui `var(--ring-filter)`, e as duas
-   coisas convivem.
-
-   Por omissao a variavel esta vazia, o que torna `filter: var(--ring-filter)`
-   invalido e deixa o filtro em `none` — que e o que se quer para a maioria dos
-   icones, que tem cor que chegue. */
-
-.brand-icon { --ring-filter: ; }
-.brand-icon { filter: var(--ring-filter); }
-
-/* Arte escura sobre tema escuro: um anel de luz. */
-:root[data-theme="dark"] .brand-icon[data-contrast="dark"] {
-  --ring-filter:
-    drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.75))
-    drop-shadow(0 0 1px rgba(255, 255, 255, 0.75));
-}
-
-/* Arte clara sobre tema claro: um anel de sombra. */
-:root[data-theme="light"] .brand-icon[data-contrast="light"] {
-  --ring-filter:
-    drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.28))
-    drop-shadow(0 0 1px rgba(0, 0, 0, 0.28));
-}
-
-/* O mesmo para quem nao escolheu tema e segue o sistema. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brand-icon[data-contrast="dark"] {
-    --ring-filter:
-      drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.75))
-      drop-shadow(0 0 1px rgba(255, 255, 255, 0.75));
-  }
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .brand-icon[data-contrast="light"] {
-    --ring-filter:
-      drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.28))
-      drop-shadow(0 0 1px rgba(0, 0, 0, 0.28));
-  }
-}
-
-/* O cadeado e um objeto preto. Sobre o tema claro le-se de longe; sobre o
-   escuro fica um vulto cinzento ao lado do caixote vermelho. O anel de luz
-   acima da-lhe contorno mas nao lhe da corpo — o corpo vem de o levantar. */
-:root[data-theme="dark"] .brand-icon.brand-cadeado {
-  --ring-filter: brightness(1.85) contrast(0.92) drop-shadow(0 0 1px rgba(255, 255, 255, 0.5));
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brand-icon.brand-cadeado {
-    --ring-filter: brightness(1.85) contrast(0.92) drop-shadow(0 0 1px rgba(255, 255, 255, 0.5));
-  }
-}
-
-/* Dentro de um disco proprio o fundo ja separa o icone do ecra. */
-.brand-tile .brand-icon { --ring-filter: ; }
-
 /* Um disco discreto, so onde o icone precisa de presenca sozinho numa linha.
    Segue o tema — nao e o preto da folha original. */
 .brand-tile {
@@ -197,22 +131,6 @@ button:active .brand-icon { transform: scale(0.92); }
   background: none;
   width: 2.25rem;
   height: 2.25rem;
-}
-
-/* --- Copias para o tema escuro -------------------------------------------------
-   Alguns icones tem uma versao so para o escuro (ver DARK_VARIANT em
-   BrandIcon.tsx). As duas estao no DOM; mostra-se a do tema em uso, com as
-   mesmas regras de tema do resto do ficheiro — escolha explicita primeiro,
-   sistema quando nao ha escolha. */
-
-.brand-icon.theme-dark-only { display: none; }
-
-:root[data-theme="dark"] .brand-icon.theme-dark-only { display: block; }
-:root[data-theme="dark"] .brand-icon.theme-light-only { display: none; }
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .brand-icon.theme-dark-only { display: block; }
-  :root:not([data-theme="light"]) .brand-icon.theme-light-only { display: none; }
 }
 
 /* --- Emoji como figura ----------------------------------------------------------

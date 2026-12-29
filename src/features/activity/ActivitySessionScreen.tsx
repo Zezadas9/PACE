@@ -35,6 +35,8 @@ import { ActivitySummarySheet } from './ActivitySummarySheet';
 import { RunGuideCard, useDistanceGuide, useRunGuide } from '../guidance/RunGuide';
 import { useVoice } from '../guidance/useVoice';
 import { useWakeLock } from '../guidance/useWakeLock';
+import { sportOfActivity } from '../../services/quickLog';
+import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setRunPlaylist } from '../../services/music';
 
@@ -233,7 +235,17 @@ export function ActivitySessionScreen(): ReactElement {
               }, session.id);
             }
             feedback.play('workout');
-            navigate(session.planSessionId ? '/atividade/plano' : '/atividade', { replace: true });
+            const saved = repos.activitySessions.byId(session.id) ?? session;
+            const done: DoneInfo = {
+              title: ACTIVITY_LABELS[saved.type],
+              sport: sportOfActivity(saved.type),
+              minutes: saved.durationSec ? Math.max(1, Math.round(saved.durationSec / 60)) : null,
+              distanceM: saved.distanceM,
+            };
+            navigate(
+              session.planSessionId ? '/atividade/plano' : '/atividade',
+              { replace: true, state: { done } },
+            );
           }}
         />
       ) : null}
