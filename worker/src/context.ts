@@ -15,6 +15,9 @@
 import type { CoachContextInput } from './schema';
 
 const MAX_LINES_PER_SECTION = 8;
+/** Uma semana de refeições. Mais do que isto é histórico, e está nos totais. */
+const MAX_MEALS = 40;
+const MAX_FOODS_PER_MEAL = 25;
 
 function str(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -43,6 +46,49 @@ function recent<T>(items: T[], dateOf: (item: T) => string | null, limit: number
 function section(title: string, lines: string[]): string {
   if (lines.length === 0) return `${title}: sem dados.`;
   return `${title}:\n${lines.slice(0, MAX_LINES_PER_SECTION).map((line) => `- ${line}`).join('\n')}`;
+}
+
+const MEALS: Record<string, string> = {
+  breakfast: 'pequeno-almoço', lunch: 'almoço', dinner: 'jantar', snack: 'snack', supper: 'ceia',
+};
+
+const UNITS: Record<string, [string, string]> = {
+  g: ['g', 'g'], ml: ['ml', 'ml'], unit: ['unidade', 'unidades'], portion: ['porção', 'porções'],
+};
+
+/** Texto escrito pela pessoa: numa linha só, para não se fazer passar por outra. */
+function line(value: unknown, max: number): string | null {
+  return str(value)?.replace(/\s+/g, ' ').slice(0, max) ?? null;
+}
+
+/** "Iogurte grego (Marca X), 1 porção: 120 kcal, 10 g proteína, …". */
+function foodLine(item: unknown): string {
+  const quantity = num(field(item, 'quantity'));
+  const unit = UNITS[str(field(item, 'unit')) ?? ''];
+  const brand = line(field(item, 'brand'), 60);
+  const amount = quantity != null && unit
+    ? `, ${Math.round(quantity * 100) / 100} ${unit[quantity === 1 ? 0 : 1]}` : '';
+  const values = ([
+    ['kcal', 'kcal'], ['protein', 'g proteína'], ['carbs', 'g hidratos'],
+    ['fat', 'g gordura'], ['fiber', 'g fibra'],
+  ] as const).flatMap(([key, label]) => {
+    const found = num(field(item, key));
+    return found == null ? [] : [`${Math.round(found * 10) / 10} ${label}`];
+  });
+  const known = values.length === 0
+    ? 'sem valores nutricionais'
+    : `${values.join(', ')}${bool(field(item, 'estimated')) ? ' (valores estimados)' : ''}`;
+  return `${line(field(item, 'name'), 80) ?? 'Alimento'}${brand ? ` (${brand})` : ''}${amount}: ${known}`;
+}
+
+function mealLine(meal: Record<string, unknown> & { items: unknown[] }): string {
+  const time = str(field(meal, 'time'));
+  const notes = line(field(meal, 'notes'), 160);
+  const more = meal.items.length - MAX_FOODS_PER_MEAL;
+  return `${str(field(meal, 'date'))}${time ? ` às ${time}` : ''}, `
+    + `${MEALS[str(field(meal, 'type')) ?? ''] ?? 'refeição'}: `
+    + `${meal.items.slice(0, MAX_FOODS_PER_MEAL).map(foodLine).join('; ')}`
+    + `${more > 0 ? `; e mais ${more} alimentos` : ''}${notes ? `. Nota: ${notes}` : ''}`;
 }
 
 export function summarizeContext(context: CoachContextInput): string {
@@ -148,6 +194,13 @@ export function summarizeContext(context: CoachContextInput): string {
           + `${missing > 0 ? ` (falta o valor de ${missing} alimentos: o total real é maior)` : ''}`;
       }),
     ));
+  }
+  // Sem o nome do que se comeu, "este snack é saudável?" não tinha resposta.
+  if (digest && digest.meals.length > 0) {
+    parts.push(`O que a pessoa comeu (a primeira é a última refeição registada):\n${digest.meals
+      .slice(0, MAX_MEALS)
+      .map((meal) => `- ${mealLine(meal)}`)
+      .join('\n')}`);
   }
   if (digest && digest.targets.length > 0) {
     const units: Record<string, string> = {

@@ -424,6 +424,10 @@ aplicação, e não no modelo.
 
 ---
 
+Vai também o que se comeu em cada refeição dessa semana: nome, marca,
+quantidade e valores, com a última refeição registada à cabeça. É o que deixa
+perguntar "este snack é saudável?" sem o descrever outra vez.
+
 ## A camada de IA
 
 ### Quem responde é a IA, sempre
@@ -545,6 +549,13 @@ Cada treino pode ter uma playlist, e as corridas e caminhadas têm uma própria.
 Na sessão, um botão abre-a na app de música, e a música continua a tocar quando
 se volta à PACE. A IA faz playlists à medida (`create_playlist`); a lista fica
 guardada, e cada música abre na app de quem ouve.
+
+**Playlists privadas.** O leitor do Spotify só toca playlists públicas, e às
+outras responde "Page not found" dentro da moldura, onde a PACE não consegue
+ler. Por isso pergunta-se antes ao endereço público de oEmbed
+(`src/platform/web/playlistCheck.ts`), do browser e só quando se junta ou se
+toca numa playlist: se for recusada, o ecrã explica porquê e o botão passa a
+abrir a app do Spotify. A mesma pergunta traz o nome da playlist.
 
 **Porque não uma ligação à conta do Spotify.** Desde 2026, uma app nova no
 Spotify só se pode ligar à conta de 5 pessoas, e o acesso alargado é só para

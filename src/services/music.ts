@@ -11,8 +11,12 @@
 
 import type { MusicApp, Playlist, PlaylistTrack } from '../core/types';
 import type { PlaylistDraft } from '../domain/coach/types';
-import { cleanMusicLink, normalizeTracks } from '../domain/music';
+import { cleanMusicLink, embedOf, normalizeTracks } from '../domain/music';
 import type { Repositories } from '../data/repositories';
+import type { PlaylistCheck, PlaylistCheckPort } from '../platform/types';
+
+/** O nome de uma playlist colada, enquanto não se sabe o verdadeiro. */
+const UNNAMED = 'Playlist';
 
 export function playlists(repos: Repositories): Playlist[] {
   return repos.playlists
@@ -55,18 +59,21 @@ export type LinkOutcome = { ok: true; playlist: Playlist } | { ok: false; error:
 /**
  * Uma playlist a partir de um link colado.
  *
- * O nome vem de quem a cola, ou é "Playlist" — o link não diz o nome, e ir
- * buscá-lo à app de música exigia a ligação que o Spotify limita.
+ * O nome vem de quem a cola, ou é "Playlist" até `checkPlaylist` o perguntar:
+ * o link não o diz.
  */
 export function playlistFromLink(repos: Repositories, link: string, title = ''): LinkOutcome {
   const url = cleanMusicLink(link);
   if (!url) return { ok: false, error: 'Esse link não parece de uma app de música.' };
 
-  const existing = repos.playlists.all().find((playlist) => playlist.url === url);
+  // O mesmo link partilhado duas vezes traz um `si` diferente: compara-se o leitor.
+  const src = embedOf(url)?.src;
+  const existing = repos.playlists.all().find((playlist) => playlist.url === url
+    || (src != null && playlist.url != null && embedOf(playlist.url)?.src === src));
   if (existing) return { ok: true, playlist: existing };
 
   const playlist = repos.playlists.create({
-    title: title.trim() || 'Playlist',
+    title: title.trim() || UNNAMED,
     url,
     tracks: [],
     source: 'manual',
@@ -80,11 +87,38 @@ export function setPlaylistLink(repos: Repositories, playlistId: string, link: s
   const playlist = repos.playlists.byId(playlistId);
   if (!playlist) return { ok: false, error: 'Essa playlist já não existe.' };
   if (link.trim() === '') {
-    return { ok: true, playlist: repos.playlists.update(playlistId, { url: null }) ?? playlist };
+    return { ok: true, playlist: repos.playlists.update(playlistId, { url: null, playsHere: null }) ?? playlist };
   }
   const url = cleanMusicLink(link);
   if (!url) return { ok: false, error: 'Esse link não parece de uma app de música.' };
-  return { ok: true, playlist: repos.playlists.update(playlistId, { url }) ?? playlist };
+  return { ok: true, playlist: repos.playlists.update(playlistId, { url, playsHere: null }) ?? playlist };
+}
+
+/** Verdadeiro quando um toque a põe a tocar dentro da PACE. */
+export function playsHere(playlist: Playlist | null): boolean {
+  return playlist?.url != null && playlist.playsHere !== false && embedOf(playlist.url) !== null;
+}
+
+/**
+ * Pergunta se este link toca aqui, e guarda a resposta nas playlists que o têm.
+ *
+ * Aproveita para lhes dar o nome verdadeiro, se ainda não tiverem nenhum. Não
+ * se ter conseguido perguntar não muda nada do que se sabia.
+ */
+export async function checkPlaylist(
+  repos: Repositories, port: PlaylistCheckPort, url: string,
+): Promise<PlaylistCheck> {
+  const result = await port.check(url);
+  if (result.state === 'unknown') return result;
+  for (const playlist of repos.playlists.where((item) => item.url === url)) {
+    const plays = result.state === 'ok';
+    const title = result.state === 'ok' && result.title && playlist.title === UNNAMED
+      ? result.title.slice(0, 80) : playlist.title;
+    if (playlist.playsHere !== plays || playlist.title !== title) {
+      repos.playlists.update(playlist.id, { playsHere: plays, title });
+    }
+  }
+  return result;
 }
 
 export function renamePlaylist(repos: Repositories, playlistId: string, title: string): void {
@@ -118,7 +152,7 @@ export interface CreatedPlaylist {
 export function createPlaylistFromDraft(repos: Repositories, draft: PlaylistDraft): CreatedPlaylist {
   const tracks: PlaylistTrack[] = normalizeTracks(draft.tracks);
   const playlist = repos.playlists.create({
-    title: draft.title.trim().slice(0, 80) || 'Playlist',
+    title: draft.title.trim().slice(0, 80) || UNNAMED,
     url: null,
     tracks,
     source: 'ai',

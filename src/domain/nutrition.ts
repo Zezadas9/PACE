@@ -14,7 +14,7 @@
  */
 
 import type {
-  DayKey, Entity, Food, Meal, MealItem, NutritionGoal, WaterEntry,
+  ClockTime, DayKey, Entity, Food, FoodUnit, Meal, MealItem, MealType, NutritionGoal, WaterEntry,
 } from '../core/types';
 import { addDaysToKey, startOfWeekKey, todayKey } from '../core/utils/date';
 
@@ -359,8 +359,28 @@ export interface DigestDay extends Nutrition {
   unknownItems: number;
 }
 
+/** Um alimento de uma refeição, com o nome e a quantidade que a pessoa registou. */
+export interface DigestItem extends Nutrition {
+  name: string;
+  brand: string | null;
+  quantity: number;
+  unit: FoodUnit;
+  /** Os valores são uma estimativa da IA, e não de um rótulo ou de uma tabela. */
+  estimated: boolean;
+}
+
+export interface DigestMeal {
+  date: DayKey;
+  type: MealType;
+  time: ClockTime | null;
+  items: DigestItem[];
+  notes: string | null;
+}
+
 export interface NutritionDigest {
   days: DigestDay[];
+  /** O que se comeu, da última refeição registada para trás. */
+  meals: DigestMeal[];
   targets: Array<{ metric: string; target: number }>;
 }
 

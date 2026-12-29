@@ -343,7 +343,6 @@ export function AssistantScreen(): ReactElement {
           </>
         ) : null}
 
-        <div ref={endRef} className="coach-end" />
       </div>
 
       <div className="coach-suggestions">
@@ -360,75 +359,6 @@ export function AssistantScreen(): ReactElement {
         ))}
       </div>
 
-      {pending.length > 0 || preparing ? (
-        <div className="coach-attachments" role="list" aria-label="Anexos">
-          {pending.map((item) => (
-            <div key={item.id} className="coach-attachment" role="listitem">
-              {item.preview ? (
-                <span className="coach-attachment-thumb" aria-hidden="true">
-                  <img src={item.preview} alt="" />
-                  {item.kind === 'video' ? (
-                    <span className="coach-attachment-badge"><Icon name="video" /></span>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="coach-attachment-doc" aria-hidden="true"><Icon name="file" size={18} /></span>
-              )}
-              <span className="coach-attachment-label t-sm">{item.label}</span>
-              <button
-                type="button"
-                className="btn-icon"
-                aria-label={`Tirar ${item.label.toLowerCase()}`}
-                onClick={() => setPending((current) => current.filter((other) => other.id !== item.id))}
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-          ))}
-          {preparing ? (
-            <div className="coach-attachment is-loading" role="status">
-              <span className="coach-attachment-label t-sm muted">A preparar…</span>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      <form
-        className="coach-composer"
-        onSubmit={(event) => { event.preventDefault(); void send(draft); }}
-      >
-        <input
-          ref={fileRef}
-          type="file"
-          accept={ACCEPT}
-          multiple
-          hidden
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = '';
-            addFiles(files);
-          }}
-        />
-        <button
-          type="button"
-          className="btn-icon"
-          aria-label="Juntar fotos, vídeos ou ficheiros"
-          onClick={() => fileRef.current?.click()}
-        >
-          <Icon name="camera" />
-        </button>
-        <input
-          className="input"
-          value={draft}
-          placeholder={pending.length > 0 ? 'O que queres fazer com isto?' : 'Escreve aqui…'}
-          onChange={(event) => setDraft(event.target.value)}
-          aria-label="Mensagem"
-        />
-        <button type="submit" className="btn-icon" aria-label="Enviar" disabled={busy || preparing}>
-          <Icon name="chevron" />
-        </button>
-      </form>
-
       {messages.length > 0 ? (
         <button
           type="button"
@@ -443,6 +373,79 @@ export function AssistantScreen(): ReactElement {
           Apagar conversa
         </button>
       ) : null}
+      <div ref={endRef} className="coach-end" />
+
+      <div className="coach-dock">
+        {pending.length > 0 || preparing ? (
+          <div className="coach-attachments" role="list" aria-label="Anexos">
+            {pending.map((item) => (
+              <div key={item.id} className="coach-attachment" role="listitem">
+                {item.preview ? (
+                  <span className="coach-attachment-thumb" aria-hidden="true">
+                    <img src={item.preview} alt="" />
+                    {item.kind === 'video' ? (
+                      <span className="coach-attachment-badge"><Icon name="video" /></span>
+                    ) : null}
+                  </span>
+                ) : (
+                  <span className="coach-attachment-doc" aria-hidden="true"><Icon name="file" size={18} /></span>
+                )}
+                <span className="coach-attachment-label t-sm">{item.label}</span>
+                <button
+                  type="button"
+                  className="btn-icon"
+                  aria-label={`Tirar ${item.label.toLowerCase()}`}
+                  onClick={() => setPending((current) => current.filter((other) => other.id !== item.id))}
+                >
+                  <Icon name="close" />
+                </button>
+              </div>
+            ))}
+            {preparing ? (
+              <div className="coach-attachment is-loading" role="status">
+                <span className="coach-attachment-label t-sm muted">A preparar…</span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <form
+          className="coach-composer"
+          onSubmit={(event) => { event.preventDefault(); void send(draft); }}
+        >
+          <input
+            ref={fileRef}
+            type="file"
+            accept={ACCEPT}
+            multiple
+            hidden
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = '';
+              addFiles(files);
+            }}
+          />
+          <button
+            type="button"
+            className="btn-icon"
+            aria-label="Juntar fotos, vídeos ou ficheiros"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Icon name="camera" />
+          </button>
+          <input
+            className="input"
+            value={draft}
+            placeholder={pending.length > 0 ? 'O que queres fazer com isto?' : 'Escreve aqui…'}
+            onChange={(event) => setDraft(event.target.value)}
+            aria-label="Mensagem"
+          />
+          <button type="submit" className="btn-icon" aria-label="Enviar" disabled={busy || preparing}>
+            <Icon name="chevron" />
+          </button>
+        </form>
+      </div>
+
       {openPlaylist ? (
         <PlaylistSheet playlistId={openPlaylist} onClose={() => setOpenPlaylist(null)} />
       ) : null}

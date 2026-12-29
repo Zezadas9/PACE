@@ -8,8 +8,8 @@
  */
 
 import { useMemo, useState, type ReactElement } from 'react';
-import { appOfLink, embedOf } from '../../domain/music';
-import { playlistOf } from '../../services/music';
+import { appOfLink } from '../../domain/music';
+import { checkPlaylist, playlistOf, playsHere } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
@@ -26,14 +26,19 @@ export function MusicButton({
   /** O título da folha de escolha: "Música do treino", "Música para correr". */
   pickTitle: string;
 }): ReactElement {
-  const { repos } = useApp();
+  const { repos, platform } = useApp();
   const version = useStoreVersion();
   const playlist = useMemo(() => playlistOf(repos, playlistId), [repos, playlistId, version]);
   const [open, setOpen] = useState<'view' | 'pick' | null>(null);
 
+  const here = playsHere(playlist);
+
   const tap = (): void => {
     if (playlist?.url) {
-      if (!playHere(playlist.url, playlist.title)) openMusicLink(playlist.url);
+      if (here && playHere(playlist.url, playlist.title)) return;
+      openMusicLink(playlist.url);
+      // Quem a tornou pública entretanto encontra-a a tocar aqui da próxima vez.
+      void checkPlaylist(repos, platform.playlistCheck, playlist.url);
       return;
     }
     setOpen(playlist ? 'view' : 'pick');
@@ -47,7 +52,7 @@ export function MusicButton({
           <span className="music-title">{playlist ? playlist.title : 'Pôr música'}</span>
           <span className="music-sub">
             {playlist?.url
-              ? embedOf(playlist.url)
+              ? here
                 ? `Toca aqui, pelo ${appOfLink(playlist.url)}`
                 : `Abre no ${appOfLink(playlist.url)} · volta aqui, a música continua`
               : playlist
@@ -71,7 +76,7 @@ export function MusicButton({
         <Sheet
           title={pickTitle}
           onClose={() => setOpen(null)}
-          footer={playlist?.url && embedOf(playlist.url) ? (
+          footer={here ? (
             <Button
               variant="primary" icon="play" label="Ouvir"
               onClick={() => { setOpen(null); tap(); }}

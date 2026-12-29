@@ -9,9 +9,9 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import type { MusicApp } from '../../core/types';
-import { MUSIC_APPS, appOfLink, embedOf, trackSearchLink } from '../../domain/music';
+import { MUSIC_APPS, appOfLink, trackSearchLink } from '../../domain/music';
 import {
-  deletePlaylist, musicApp, playlistOf, setMusicApp, setPlaylistLink,
+  checkPlaylist, deletePlaylist, musicApp, playlistOf, playsHere, setMusicApp, setPlaylistLink,
 } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -37,7 +37,7 @@ export function PlaylistSheet({
   playlistId: string;
   onClose: () => void;
 }): ReactElement | null {
-  const { repos } = useApp();
+  const { repos, platform } = useApp();
   const version = useStoreVersion();
   const { confirm, toast } = useUi();
 
@@ -56,6 +56,7 @@ export function PlaylistSheet({
     }
     setError(null);
     toast(link.trim() ? 'Link guardado.' : 'Link tirado.');
+    if (result.playlist.url) void checkPlaylist(repos, platform.playlistCheck, result.playlist.url);
   };
 
   const remove = (): void => {
@@ -86,7 +87,7 @@ export function PlaylistSheet({
       footer={
         <>
           <Button variant="ghost" label="Apagar" onClick={remove} />
-          {playlist.url && embedOf(playlist.url) ? (
+          {playlist.url && playsHere(playlist) ? (
             <Button
               variant="primary" icon="play" label="Ouvir aqui"
               onClick={() => { playHere(playlist.url as string, playlist.title); onClose(); }}
@@ -149,7 +150,9 @@ export function PlaylistSheet({
         <Field
           label="Link da playlist"
           error={error ?? undefined}
-          hint={error ? undefined : 'Na app de música: Partilhar › Copiar link.'}
+          hint={error ? undefined : playlist.url && playlist.playsHere === false
+            ? 'O Spotify não a deixa ouvir fora da app dele. Se for tua, torna-a pública lá.'
+            : 'Na app de música: Partilhar › Copiar link.'}
         >
           <div className="row" style={{ gap: 'var(--s-2)' }}>
             <div className="grow">

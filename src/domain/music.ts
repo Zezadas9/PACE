@@ -106,7 +106,7 @@ export function embedOf(link: string): Embed | null {
   const { url, label } = found;
 
   if (label === 'Spotify') {
-    const match = /^\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]{10,40})\/?$/.exec(url.pathname);
+    const match = /^\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist)\/([A-Za-z0-9]{22})\/?$/.exec(url.pathname);
     if (!match) return null;
     return {
       src: `https://open.spotify.com/embed/${match[1]}/${match[2]}`, height: 80,

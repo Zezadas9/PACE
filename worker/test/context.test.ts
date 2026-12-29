@@ -27,6 +27,32 @@ describe('a alimentação que o modelo lê', () => {
     expect(text).toContain('2200 kcal, 2000 ml de água');
   });
 
+  it('diz o que se comeu, com o nome, a quantidade e os valores', () => {
+    const text = read({
+      nutrition: {
+        meals: [{
+          date: '2026-12-29', type: 'snack', time: '16:40', notes: 'antes\ndo treino',
+          items: [
+            { name: 'Iogurte grego', brand: 'Marca X', quantity: 1, unit: 'portion', kcal: 120.25, protein: 10, carbs: null },
+            { name: 'Bolo da avó', brand: null, quantity: 2, unit: 'unit', kcal: 610, estimated: true },
+          ],
+        }],
+      },
+    });
+    expect(text).toContain(
+      '2026-12-29 às 16:40, snack: Iogurte grego (Marca X), 1 porção: 120.3 kcal, 10 g proteína; '
+      + 'Bolo da avó, 2 unidades: 610 kcal (valores estimados). Nota: antes do treino',
+    );
+    expect(text).toContain('a primeira é a última refeição registada');
+  });
+
+  it('manda a semana toda, e não só oito refeições', () => {
+    const meals = Array.from({ length: 30 }, (_, i) => ({
+      date: '2026-12-28', type: 'lunch', items: [{ name: `Prato ${i}`, quantity: 1, unit: 'unit' }],
+    }));
+    expect(read({ nutrition: { meals } })).toContain('Prato 29, 1 unidade: sem valores nutricionais');
+  });
+
   it('aguenta uma aplicação antiga, que não manda o resumo', () => {
     expect(read({})).toContain('Alimentação: sem registos.');
     expect(read({})).not.toContain('Metas diárias');

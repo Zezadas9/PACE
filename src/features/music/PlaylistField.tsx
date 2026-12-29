@@ -8,7 +8,7 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import { READY_PLAYLISTS, readyLink } from '../../domain/music';
-import { playlistFromLink, playlists } from '../../services/music';
+import { checkPlaylist, playlistFromLink, playlists } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Button, Chip } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
@@ -23,13 +23,14 @@ export function PlaylistField({
   onChange: (playlistId: string | null) => void;
   label?: string;
 }): ReactElement {
-  const { repos } = useApp();
+  const { repos, platform } = useApp();
   const version = useStoreVersion();
   const list = useMemo(() => playlists(repos), [repos, version]);
   const [link, setLink] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const selected = list.find((playlist) => playlist.id === value)?.url ?? null;
+  const current = list.find((playlist) => playlist.id === value) ?? null;
+  const selected = current?.url ?? null;
   const own = list.filter((playlist) => !playlist.url || !READY.has(playlist.url));
 
   const pickReady = (url: string, title: string): void => {
@@ -46,6 +47,7 @@ export function PlaylistField({
     setError(null);
     setLink('');
     onChange(result.playlist.id);
+    if (result.playlist.url) void checkPlaylist(repos, platform.playlistCheck, result.playlist.url);
   };
 
   return (
@@ -62,6 +64,12 @@ export function PlaylistField({
             />
           ))}
         </div>
+        {current?.url && current.playsHere === false ? (
+          <p className="t-sm muted" role="status">
+            O Spotify não deixa ouvir “{current.title}” fora da app dele. Costuma ser por
+            estar privada: torna-a pública lá, ou ouve-a na app do Spotify.
+          </p>
+        ) : null}
         <ReadyPlaylists selected={selected} onPick={pickReady} />
         <Field
           error={error ?? undefined}

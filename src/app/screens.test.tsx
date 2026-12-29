@@ -17,6 +17,7 @@ import { Store } from '../data/store';
 import { WebStoragePort } from '../platform/web/storage';
 import { emptyManualEntry, saveManual, startSession as startActivity } from '../services/activity';
 import { grantAll } from '../services/coach';
+import { playlistFromLink, setWorkoutPlaylist } from '../services/music';
 import { completeOnboarding } from '../services/profile';
 import { emptyBlockDraft, emptyWorkoutDraft, saveWorkout, startSession } from '../services/training';
 import { App } from './App';
@@ -234,6 +235,36 @@ describe('um treino com exercícios', () => {
     expect(document.querySelector('iframe')).toBe(frame);
     await tap('Parar a música');
     expect(document.querySelector('iframe')).toBeNull();
+  });
+});
+
+describe('uma playlist privada do Spotify', () => {
+  it('diz porque não toca, em vez de mostrar um erro em inglês, e passa a abrir lá', async () => {
+    const link = 'https://open.spotify.com/playlist/1aBcDeFgHiJkLmNoPqRsTu';
+    const server = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (!String(input).includes('open.spotify.com')) return server(input, init);
+      if (String(input).includes('1aBcDeFgHiJkLmNoPqRsTu')) throw new TypeError('Failed to fetch');
+      return Response.json({ title: 'Beast Mode' });
+    });
+    await open('/treino/sessao', (repos) => {
+      week(repos);
+      const legs = repos.workouts.where((workout) => workout.blocks.length > 0)[0]!;
+      const added = playlistFromLink(repos, link);
+      if (added.ok) setWorkoutPlaylist(repos, legs.id, added.playlist.id);
+      startSession(repos, legs.id, todayKey());
+    });
+    await act(async () => { document.querySelector<HTMLElement>('.music-pill')!.click(); });
+    await settle(20);
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(text()).toContain('torna-a pública');
+    expect(text()).toContain('Abre no Spotify');
+
+    const opened = vi.spyOn(window, 'open').mockReturnValue(window);
+    await tap('Parar a música');
+    await act(async () => { document.querySelector<HTMLElement>('.music-pill')!.click(); });
+    expect(opened).toHaveBeenCalledWith(link, '_blank', 'noopener');
+    expect(document.querySelector('.player')).toBeNull();
   });
 });
 

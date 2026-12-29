@@ -323,6 +323,11 @@ export interface Playlist extends Entity {
   tracks: PlaylistTrack[];
   source: 'ai' | 'manual';
   note: string | null;
+  /**
+   * Se toca dentro da PACE. Falso quando o Spotify a recusa fora da app dele,
+   * que é o que faz a uma playlist privada; `null` enquanto não se perguntou.
+   */
+  playsHere: boolean | null;
 }
 
 export interface MusicSettings {

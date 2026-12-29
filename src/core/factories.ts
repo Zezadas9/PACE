@@ -361,6 +361,7 @@ export function createPlaylist(partial: Partial<Playlist> = {}): Playlist {
     tracks: [],
     source: 'manual',
     note: null,
+    playsHere: null,
     ...partial,
   };
 }

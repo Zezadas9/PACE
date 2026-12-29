@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFood, createMeal, createNutritionGoal } from '../core/factories';
 import { addDaysToKey, todayKey } from '../core/utils/date';
 import type { Food, MealType } from '../core/types';
@@ -216,6 +216,21 @@ describe('a média e o resumo para a IA', () => {
     expect(digest.days).toHaveLength(1);
     expect(digest.days[0]).toMatchObject({
       date: addDaysToKey(today, -1), meals: 1, kcal: 178, unknownItems: 1,
+    });
+  });
+
+  it('leva o que se comeu, com a última refeição registada à cabeça', () => {
+    const wait = (iso: string): void => { vi.setSystemTime(new Date(iso)); };
+    vi.useFakeTimers();
+    try {
+      wait(`${today}T09:00:00`); eat(0, 'breakfast', [[banana(), 100]]);
+      wait(`${today}T17:00:00`); eat(0, 'snack', [[foodFromLabel(label('Iogurte', 'Marca X', null, 60)), 125]]);
+      eat(9, 'lunch', [[banana(), 100]]);
+    } finally { vi.useRealTimers(); }
+    const { meals } = nutritionDigest(repos, today);
+    expect(meals.map((meal) => meal.type)).toEqual(['snack', 'breakfast']);
+    expect(meals[0]?.items[0]).toMatchObject({
+      name: 'Iogurte', brand: 'Marca X', quantity: 125, unit: 'g', kcal: 75, protein: null, estimated: false,
     });
   });
 });

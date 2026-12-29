@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
-import type { StoragePort } from '../platform/types';
+import type { PlaylistCheck, StoragePort } from '../platform/types';
 import {
-  createPlaylistFromDraft, deletePlaylist, playlistFromLink, runPlaylist, setPlaylistLink,
+  checkPlaylist, createPlaylistFromDraft, deletePlaylist, playlistFromLink, playsHere, runPlaylist,
+  setPlaylistLink,
   setWorkoutPlaylist,
 } from './music';
 
@@ -99,5 +100,38 @@ describe('apagar', () => {
     expect(repos.workouts.byId(treino.id)?.playlistId).toBeNull();
     expect(runPlaylist(repos)).toBeNull();
     expect(repos.playlists.all()).toHaveLength(0);
+  });
+});
+
+describe('uma playlist que o Spotify não deixa tocar aqui', () => {
+  const url = 'https://open.spotify.com/playlist/1aBcDeFgHiJkLmNoPqRsTu';
+  const says = (answer: PlaylistCheck) => ({ check: async () => answer });
+  const add = (link = url) => {
+    const result = playlistFromLink(repos, link);
+    if (!result.ok) throw new Error(result.error);
+    return result.playlist.id;
+  };
+
+  it('deixa de tocar na PACE, e volta quando passa a pública, já com o nome', async () => {
+    const id = add();
+    expect(playsHere(repos.playlists.byId(id)!)).toBe(true);
+    await checkPlaylist(repos, says({ state: 'blocked' }), url);
+    expect(playsHere(repos.playlists.byId(id)!)).toBe(false);
+    await checkPlaylist(repos, says({ state: 'unknown' }), url);
+    expect(playsHere(repos.playlists.byId(id)!)).toBe(false);
+    await checkPlaylist(repos, says({ state: 'ok', title: 'Treino' }), url);
+    expect(playsHere(repos.playlists.byId(id)!)).toBe(true);
+    expect(repos.playlists.byId(id)?.title).toBe('Treino');
+  });
+
+  it('não troca o nome que a pessoa lhe deu', async () => {
+    const result = playlistFromLink(repos, url, 'A minha');
+    await checkPlaylist(repos, says({ state: 'ok', title: 'Outro' }), url);
+    expect(result.ok && repos.playlists.byId(result.playlist.id)?.title).toBe('A minha');
+  });
+
+  it('o mesmo link partilhado outra vez não a guarda em duplicado', () => {
+    expect(add(`${url}?si=um`)).toBe(add(`${url}?si=dois`));
+    expect(repos.playlists.all()).toHaveLength(1);
   });
 });

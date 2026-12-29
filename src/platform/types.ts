@@ -328,6 +328,24 @@ export interface FoodDatabasePort extends Capability {
   byBarcode(barcode: string): Promise<BarcodeLookup>;
 }
 
+/* --- Playlists -------------------------------------------------------------- */
+
+/**
+ * O que se sabe de um link de música antes de o pôr a tocar.
+ *
+ * `blocked` é o Spotify a dizer que, para quem está de fora, aquela playlist
+ * não existe: é privada, ou foi apagada. `unknown` é não se ter conseguido
+ * perguntar, e nunca se apresenta como recusa.
+ */
+export type PlaylistCheck =
+  | { state: 'ok'; title: string | null }
+  | { state: 'blocked' }
+  | { state: 'unknown' };
+
+export interface PlaylistCheckPort {
+  check(url: string): Promise<PlaylistCheck>;
+}
+
 /* --- Leitor de códigos de barras -------------------------------------------- */
 
 export type ScannerFailure = 'denied' | 'no_camera' | 'failed';
@@ -428,6 +446,7 @@ export interface Platform {
   assistant: AssistantPort;
   foodDatabase: FoodDatabasePort;
   scanner: ScannerPort;
+  playlistCheck: PlaylistCheckPort;
   push: PushPort;
   licence: LicencePort;
   voice: VoicePort;

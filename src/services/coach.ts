@@ -140,7 +140,9 @@ export function buildContext(
     habits: can('habits') ? repos.habits.all() : [],
     habitEntries: can('habits') ? recent(repos.habitEntries.all(), today, 60) : [],
     meals: can('nutrition') ? recent(repos.meals.all(), today, 30) : [],
-    foods: can('nutrition') ? repos.foods.all() : [],
+    // Os alimentos vão dentro das refeições, em `nutrition`. A lista toda não dizia
+    // nada ao modelo, e passava do limite do servidor em quem regista há meses.
+    foods: [],
     water: can('nutrition') ? recent(repos.waterEntries.all(), today, 30) : [],
     nutrition: can('nutrition') ? nutritionDigest(repos, today) : null,
     runPlan: can('activity') ? activePlan(repos) : null,

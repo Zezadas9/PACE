@@ -519,8 +519,11 @@ export function nutritionDay(
 
 /* --- O que a IA lê -------------------------------------------------------------------- */
 
+/** Uma semana cheia, com cinco ou seis refeições por dia. */
+const MAX_DIGEST_MEALS = 40;
+
 /**
- * Os últimos dias já somados.
+ * Os últimos dias já somados, e o que se comeu em cada refeição.
  *
  * As contas fazem-se aqui, com o que não se sabe contado à parte, e não no
  * servidor nem no modelo: somar refeições é onde um modelo se engana.
@@ -545,12 +548,37 @@ export function nutritionDigest(
     });
   }
   const targets = nutrition.dailyTargets(repos.nutritionGoals.all());
+  const from = addDaysToKey(today, 1 - days);
   return {
     days: out,
+    meals: meals
+      .filter((meal) => meal.date >= from && meal.date <= today && meal.items.length > 0)
+      // Dentro do dia conta a ordem do registo: "o que comi agora" é a última.
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+      .slice(0, MAX_DIGEST_MEALS)
+      .map((meal) => ({
+        date: meal.date,
+        type: meal.type,
+        time: meal.time,
+        items: meal.items.map((item) => digestItem(item, foods)),
+        notes: meal.notes,
+      })),
     targets: nutrition.DAILY_METRICS.flatMap((metric) => {
       const goal = targets[metric];
       return goal ? [{ metric, target: goal.target }] : [];
     }),
+  };
+}
+
+function digestItem(item: MealItem, foods: Food[]): nutrition.DigestItem {
+  const food = foods.find((candidate) => candidate.id === item.foodId);
+  return {
+    name: food?.name ?? 'Alimento apagado',
+    brand: food?.brand ?? null,
+    quantity: item.quantity,
+    unit: item.unit,
+    estimated: food?.source === 'ai_estimate',
+    ...nutrition.nutritionOf(item, food),
   };
 }
 

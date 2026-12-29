@@ -113,6 +113,7 @@ export const contextSchema = z.looseObject({
   /** Os dias já somados pela aplicação. Uma versão antiga não os manda. */
   nutrition: z.looseObject({
     days: z.array(entry).max(14).default([]),
+    meals: z.array(z.looseObject({ items: z.array(entry).default([]) })).max(60).default([]),
     targets: z.array(entry).max(12).default([]),
   }).nullable().default(null),
   runPlan: entry.nullable().default(null),

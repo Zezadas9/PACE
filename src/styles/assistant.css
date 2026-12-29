@@ -15,8 +15,9 @@
   gap: var(--s-4);
 }
 
-/* Rolar até ao fim para antes do campo de escrever, que fica por cima da conversa. */
-.coach-end { scroll-margin-bottom: calc(var(--nav-h) + var(--safe-bottom) + 5rem); }
+/* O fim da conversa, sugestões incluídas: rolar até aqui deixa-as à vista, com o
+   campo de escrever logo por baixo. */
+.coach-end { scroll-margin-bottom: calc(var(--nav-h) + var(--safe-bottom) + var(--player-h) + 6rem); }
 
 .coach-empty {
   padding: var(--s-6) var(--s-2);
@@ -195,14 +196,27 @@
 .coach-suggestions::-webkit-scrollbar { display: none; }
 .coach-suggestions .chip { flex: none; }
 
-.coach-composer {
+/* O campo de escrever, sempre à mão. Fica acima da margem do fundo do ecrã, e
+   essa margem é tapada até aos separadores: sem isso, a conversa e as sugestões
+   voltavam a aparecer por baixo dele. */
+.coach-dock {
+  --drop: calc(var(--s-8) - var(--s-2));
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--drop));
+  margin-bottom: calc(-1 * var(--drop));
+  z-index: 2;
+  background: var(--c-bg);
+}
+.coach-dock::before,
+.coach-dock::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none; }
+.coach-dock::before { bottom: 100%; height: var(--s-4); background: linear-gradient(to top, var(--c-bg), transparent); }
+.coach-dock::after { top: 100%; height: calc(var(--nav-h) + var(--safe-bottom) + var(--s-2) + var(--player-h)); background: var(--c-bg); }
+
+.coach-composer {
   display: flex;
   gap: var(--s-2);
   align-items: center;
   padding: var(--s-2) 0;
-  background: linear-gradient(to top, var(--c-bg) 70%, transparent);
 }
 .coach-composer .input { flex: 1; }
 
@@ -261,8 +275,6 @@
 /* Os anexos por enviar: uma fila que se desliza, por cima do campo de escrita.
    Cada um mostra a miniatura e "Foto", "Vídeo" ou o nome do documento. */
 .coach-attachments {
-  position: sticky;
-  bottom: 3.25rem;
   display: flex;
   gap: var(--s-2);
   margin-bottom: var(--s-2);
