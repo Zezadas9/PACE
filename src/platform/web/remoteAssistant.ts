@@ -120,7 +120,8 @@ export class AssistantFailure extends Error {
 
 const BLOCK_KINDS = ['text', 'list', 'metrics', 'notice', 'references', 'caveat'];
 
-export const ACTION_KINDS = [
+/** As mesmas do servidor. Um teste do Worker le esta lista e compara-as. */
+const ACTION_KINDS = [
   'create_workout', 'create_habits', 'create_run_plan', 'apply_schedule',
   'log_meal', 'create_foods', 'create_events', 'create_playlist', 'open',
 ];

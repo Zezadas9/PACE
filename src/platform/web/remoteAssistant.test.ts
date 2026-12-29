@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSettings, createUser } from '../../core/factories';
 import type { CoachContext } from '../../domain/coach/types';
 import type { AssistantRequest } from '../types';
-import { ACTION_KINDS, RemoteAssistantPort, UnavailableAssistantPort } from './remoteAssistant';
+import { RemoteAssistantPort, UnavailableAssistantPort } from './remoteAssistant';
 
 function context(): CoachContext {
   return {
@@ -128,11 +128,6 @@ describe('RemoteAssistantPort', () => {
     const reply = await new RemoteAssistantPort('https://worker.dev').respond(request());
     expect(reply.turn.actions).toHaveLength(1);
     expect(reply.turn.actions[0]?.kind).toBe('create_workout');
-  });
-
-  it('conhece as mesmas ações que o servidor', async () => {
-    const schema = await import('../../../worker/src/schema');
-    expect([...ACTION_KINDS].sort()).toEqual([...schema.ACTION_KINDS].sort());
   });
 
   it('volta a pedir uma vez quando a rede falha de repente', async () => {
