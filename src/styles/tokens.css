@@ -135,7 +135,10 @@
 }
 
 /* Explicit override, so a future in-app theme switch works in both directions */
+/* O tema escolhido na app também manda nos controlos do sistema (o calendário). */
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --c-bg:          #0D0E11;
   --c-bg-elev:     #15171B;
   --c-surface:     #15171B;

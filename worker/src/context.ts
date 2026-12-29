@@ -120,9 +120,9 @@ export function summarizeContext(context: CoachContextInput): string {
       + ` (${str(field(habit, 'frequency')) ?? 'diário'}`
       + `${bool(field(habit, 'essential')) ? ', essencial' : ''})`)));
 
-  // Alimentação: dias com registo e água, sem tentar recalcular nutrientes.
-  // O cálculo honesto — com o que é desconhecido em vez de zero — vive no
-  // domínio da aplicação, e não se duplica aqui.
+  // Alimentação: os totais chegam já somados. O cálculo honesto — com o que é
+  // desconhecido em vez de zero — vive no domínio da aplicação, e não se
+  // duplica aqui nem se deixa ao modelo.
   const mealDays = new Set(context.meals.map((meal) => str(field(meal, 'date'))).filter(Boolean));
   const waterToday = context.water
     .filter((entry) => str(field(entry, 'date')) === context.today)
@@ -131,6 +131,38 @@ export function summarizeContext(context: CoachContextInput): string {
     ? 'Alimentação: sem registos.'
     : `Alimentação: ${context.meals.length} refeições registadas em ${mealDays.size} dias; `
       + `água hoje: ${waterToday} ml.`);
+
+  const digest = context.nutrition;
+  if (digest && digest.days.length > 0) {
+    parts.push(section(
+      'Alimentação por dia (hoje ainda pode ir a meio; um valor desconhecido não é zero)',
+      digest.days.map((day) => {
+        const amount = (key: string, unit: string): string => {
+          const found = num(field(day, key));
+          return `${found == null ? 'desconhecido' : Math.round(found)} ${unit}`;
+        };
+        const missing = num(field(day, 'unknownItems')) ?? 0;
+        return `${str(field(day, 'date'))}: ${amount('kcal', 'kcal')}, `
+          + `${amount('protein', 'g proteína')}, ${amount('carbs', 'g hidratos')}, `
+          + `${amount('fat', 'g gordura')}, ${amount('fiber', 'g fibra')}`
+          + `${missing > 0 ? ` (falta o valor de ${missing} alimentos: o total real é maior)` : ''}`;
+      }),
+    ));
+  }
+  if (digest && digest.targets.length > 0) {
+    const units: Record<string, string> = {
+      calories: 'kcal', protein: 'g de proteína', carbs: 'g de hidratos',
+      fat: 'g de gordura', fiber: 'g de fibra', water: 'ml de água',
+    };
+    parts.push(`Metas diárias que a pessoa definiu: ${digest.targets
+      .map((goal) => {
+        const target = num(field(goal, 'target'));
+        const unit = units[str(field(goal, 'metric')) ?? ''];
+        return target != null && unit ? `${target} ${unit}` : null;
+      })
+      .filter(Boolean)
+      .join(', ')}.`);
+  }
 
   const plan = context.runPlan;
   if (plan) {

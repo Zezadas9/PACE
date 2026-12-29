@@ -11,7 +11,8 @@
  * que é o que o dedo estava a tentar fazer.
  */
 
-import { useCallback, type ReactElement } from 'react';
+import { useCallback, useContext, type ReactElement } from 'react';
+import { FieldLabel } from './form';
 
 /** Só os dígitos, no máximo quatro: HHMM. */
 function digitsOf(value: string): string {
@@ -59,6 +60,7 @@ export function TimeField({
   ariaLabel?: string;
   invalid?: boolean;
 }): ReactElement {
+  const fieldLabel = useContext(FieldLabel);
   const handle = useCallback((next: string) => {
     onChange(maskTime(next));
   }, [onChange]);
@@ -73,6 +75,7 @@ export function TimeField({
       value={value}
       placeholder={placeholder}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : fieldLabel}
       aria-invalid={invalid || undefined}
       maxLength={5}
       onChange={(event) => handle(event.target.value)}

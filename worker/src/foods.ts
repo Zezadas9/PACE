@@ -37,14 +37,37 @@ export const foodResultSchema = z.object({
   carbsPer100g: z.number().min(0).max(100).nullable(),
   fatPer100g: z.number().min(0).max(100).nullable(),
   fiberPer100g: z.number().min(0).max(100).nullable(),
+  /** O peso de uma porcao, quando o rotulo o diz. */
+  gramsPerUnit: z.number().positive().max(2000).nullable(),
+  /** 1 quando os valores sao por 100 ml: as contas batem certo em ml. */
+  gramsPerMl: z.number().positive().max(3).nullable(),
 });
 
 export type FoodResult = z.infer<typeof foodResultSchema>;
 
 /** Um numero do OFF, ou null. Zeros vindos de campos vazios nao contam. */
 function value(raw: unknown): number | null {
-  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0) return null;
-  return Math.round(raw * 10) / 10;
+  // Ha campos que chegam como texto ("30") e outros como numero.
+  const parsed = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw;
+  if (typeof parsed !== 'number' || !Number.isFinite(parsed) || parsed < 0) return null;
+  return Math.round(parsed * 10) / 10;
+}
+
+/**
+ * O que se bebe tem o rotulo por 100 ml, e nao por 100 g.
+ *
+ * O Open Food Facts guarda os dois no mesmo campo, "por 100 g". Quem diz qual
+ * dos dois e a unidade da embalagem ou da porcao.
+ */
+function isLiquid(product: Record<string, unknown>): boolean {
+  const unit = product.product_quantity_unit ?? product.serving_quantity_unit;
+  return typeof unit === 'string' && unit.toLowerCase() === 'ml';
+}
+
+/** O peso de uma porcao. Fora do razoavel e um campo mal preenchido. */
+function servingOf(product: Record<string, unknown>): number | null {
+  const grams = value(product.serving_quantity);
+  return grams != null && grams >= 1 && grams <= 1000 ? grams : null;
 }
 
 /** O nome pode vir em varios campos e em varias linguas. Vale o primeiro. */
@@ -64,7 +87,22 @@ function brandOf(product: Record<string, unknown>): string | null {
   return first.split(',')[0]!.trim().slice(0, 60) || null;
 }
 
-export function toFood(product: Record<string, unknown>): FoodResult | null {
+/** Que valores nutricionais existem, e nenhum deles inventado. */
+const NO_VALUES = {
+  kcalPer100g: null, proteinPer100g: null, carbsPer100g: null, fatPer100g: null, fiberPer100g: null,
+};
+
+/**
+ * Um produto do Open Food Facts, na forma da PACE.
+ *
+ * Numa procura, um produto sem valores so ocupa um lugar na lista. Num codigo
+ * de barras e o produto que a pessoa tem na mao: o nome e a marca ja lhe poupam
+ * trabalho, e os valores copia-os ela do rotulo.
+ */
+export function toFood(
+  product: Record<string, unknown>,
+  { evenWithoutValues = false } = {},
+): FoodResult | null {
   const name = nameOf(product);
   if (!name) return null;
 
@@ -78,14 +116,13 @@ export function toFood(product: Record<string, unknown>): FoodResult | null {
     carbsPer100g: value(n.carbohydrates_100g),
     fatPer100g: value(n.fat_100g),
     fiberPer100g: value(n.fiber_100g),
+    gramsPerUnit: servingOf(product),
+    gramsPerMl: isLiquid(product) ? 1 : null,
   };
 
-  // Um alimento sem um unico valor nutricional nao serve para nada aqui: seria
-  // um nome a ocupar um lugar na lista.
   const temValores = food.kcalPer100g != null || food.proteinPer100g != null;
-  if (!temValores) return null;
-
-  return plausible(food) ? food : null;
+  if (temValores && plausible(food)) return food;
+  return evenWithoutValues ? { ...food, ...NO_VALUES } : null;
 }
 
 /**
@@ -155,7 +192,7 @@ export interface FoodError {
 /** Os campos que interessam. Pedir tudo trazia megabytes por pesquisa. */
 const FIELDS = [
   'code', 'product_name', 'product_name_pt', 'generic_name', 'generic_name_pt',
-  'brands', 'nutriments',
+  'brands', 'nutriments', 'serving_quantity', 'serving_quantity_unit', 'product_quantity_unit',
 ].join(',');
 
 /**
@@ -221,7 +258,7 @@ export async function searchFoods(query: string): Promise<FoodSuccess | FoodErro
     const hits = Array.isArray(payload?.hits) ? payload.hits : [];
     const foods = hits
       .filter((hit): hit is Record<string, unknown> => !!hit && typeof hit === 'object')
-      .map(toFood)
+      .map((hit) => toFood(hit))
       .filter((food): food is FoodResult => food != null);
 
     return { ok: true, foods: dedupe(foods).slice(0, MAX_RESULTS) };
@@ -243,7 +280,7 @@ export async function foodByBarcode(barcode: string): Promise<FoodSuccess | Food
 
     // Um codigo que nao existe nao e uma falha: e uma resposta vazia.
     if (!payload?.product) return { ok: true, foods: [] };
-    const food = toFood(payload.product);
+    const food = toFood({ code, ...payload.product }, { evenWithoutValues: true });
     return { ok: true, foods: food ? [food] : [] };
   } catch {
     return { ok: false, failure: 'unavailable' };

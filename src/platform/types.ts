@@ -304,7 +304,17 @@ export interface FoodResult {
   carbsPer100g: number | null;
   fatPer100g: number | null;
   fiberPer100g: number | null;
+  /** O peso de uma porção, quando o rótulo o diz. */
+  gramsPerUnit: number | null;
+  /** 1 quando os valores do rótulo são por 100 ml, como numa bebida. */
+  gramsPerMl: number | null;
 }
+
+/** "Esse produto não existe" e "não consegui perguntar" são respostas diferentes. */
+export type BarcodeLookup =
+  | { kind: 'found'; food: FoodResult }
+  | { kind: 'missing' }
+  | { kind: 'offline' };
 
 /**
  * De onde vêm os valores de um alimento que a pessoa não quer escrever.
@@ -313,8 +323,29 @@ export interface FoodResult {
  * continua a funcionar com o que sempre teve: escrever à mão.
  */
 export interface FoodDatabasePort extends Capability {
-  search(query: string): Promise<FoodResult[]>;
-  byBarcode(barcode: string): Promise<FoodResult | null>;
+  /** `null` quando não foi possível perguntar. */
+  search(query: string): Promise<FoodResult[] | null>;
+  byBarcode(barcode: string): Promise<BarcodeLookup>;
+}
+
+/* --- Leitor de códigos de barras -------------------------------------------- */
+
+export type ScannerFailure = 'denied' | 'no_camera' | 'failed';
+
+export interface ScannerSession {
+  stop(): void;
+  /** Liga e desliga a lanterna, nos telemóveis que o deixam fazer. */
+  torch: ((on: boolean) => Promise<void>) | null;
+}
+
+export interface ScannerPort extends Capability {
+  /** Liga a câmara ao vídeo. `onCode` recebe códigos já confirmados. */
+  start(
+    video: HTMLVideoElement,
+    onCode: (code: string) => void,
+  ): Promise<ScannerSession | ScannerFailure>;
+  /** O código numa fotografia, para quando a câmara ao vivo não dá. */
+  fromImage(image: Blob): Promise<string | null>;
 }
 
 /* --- Voz ----------------------------------------------------------------- */
@@ -396,6 +427,7 @@ export interface Platform {
   account: AccountPort;
   assistant: AssistantPort;
   foodDatabase: FoodDatabasePort;
+  scanner: ScannerPort;
   push: PushPort;
   licence: LicencePort;
   voice: VoicePort;

@@ -1,0 +1,251 @@
+# A tabela de alimentos comuns: que registo do USDA SR28 corresponde a cada um.
+# código | nome | outras palavras por que se procura | medida que vale "1 unidade" | L se for líquido
+# A medida é uma expressão procurada nas medidas do próprio registo; vazia, o alimento só se conta em gramas.
+# Um "=125" é um peso escrito aqui: a embalagem que se vende em Portugal, e não a americana.
+# Gerar: python3 tools/build-foods.py <pasta com FOOD_DES.txt, NUT_DATA.txt e WEIGHT.txt>
+
+## Ovos e laticínios
+01129 | Ovo cozido | ovos | ^large
+01128 | Ovo estrelado | ovos frito | ^large
+01132 | Ovos mexidos | ovo | ^large
+01123 | Ovo cru | ovos | ^large
+01130 | Omelete simples | omelete ovos | ^large
+01124 | Clara de ovo | claras | ^large
+01125 | Gema de ovo | gemas | ^large
+01077 | Leite gordo | leite inteiro | | L
+01174 | Leite meio-gordo | leite | | L
+01151 | Leite magro | leite desnatado | | L
+01116 | Iogurte natural | iogurte | =125
+01118 | Iogurte natural magro | iogurte | =125
+01293 | Iogurte grego natural | iogurte | =125
+01256 | Iogurte grego magro | iogurte skyr | =125
+01120 | Iogurte de fruta | iogurte aromas | =125
+01026 | Mozzarella | queijo mozarela |
+01019 | Queijo feta | |
+01006 | Queijo brie | |
+01018 | Queijo flamengo (edam) | queijo fatia edam |
+01022 | Queijo gouda | |
+01009 | Queijo cheddar | | ^slice
+01040 | Queijo suíço | queijo emmental gruyère | ^slice
+01033 | Queijo parmesão | |
+01159 | Queijo de cabra fresco | queijo chèvre |
+01015 | Queijo cottage | |
+01036 | Requeijão (ricotta) | requeijão ricotta |
+01017 | Queijo creme | philadelphia queijo barrar |
+01001 | Manteiga | | ^pat
+01056 | Natas ácidas | sour cream |
+01053 | Natas para bater | nata creme leite |
+
+## Cereais, pão e massas
+08120 | Flocos de aveia | aveia papas |
+20037 | Arroz integral cozido | |
+20045 | Arroz branco cozido | arroz agulha |
+20421 | Massa cozida | esparguete macarrão penne pasta |
+20029 | Cuscuz cozido | couscous |
+20137 | Quinoa cozida | |
+20013 | Bulgur cozido | |
+18029 | Pão de trigo | pão carcaça papo-seco bico baguete |
+18349 | Pão pequeno (carcaça) | papo-seco pão bola molete | ^roll
+18075 | Pão integral | | ^slice
+18069 | Pão de forma branco | pão fatia tosta | ^slice
+18060 | Pão de centeio | | ^slice
+28397 | Pão de cereais | pão sementes | ^slice
+18041 | Pão pita | | ^pita, large
+18350 | Pão de hambúrguer | pão cachorro | ^roll
+18364 | Tortilha de trigo | wrap | ^tortilla
+18363 | Tortilha de milho | | ^tortilla
+18224 | Tostas | tosta | ^rusk
+18235 | Bolachas de água e sal integrais | crackers |
+19051 | Bolacha de arroz | tortitas galetes arroz | ^cake
+08020 | Corn flakes | cereais flocos milho |
+08037 | Granola | muesli cereais |
+20077 | Farelo de trigo | |
+20081 | Farinha de trigo | |
+20080 | Farinha integral | |
+20027 | Amido de milho | maizena |
+
+## Batatas e leguminosas
+11365 | Batata cozida | batatas | ^potato
+11363 | Batata assada | batatas forno | ^potato
+21138 | Batatas fritas | |
+31036 | Puré de batata | |
+19411 | Batatas fritas de pacote | chips snack |
+11508 | Batata-doce assada | | ^medium
+11510 | Batata-doce cozida | | ^medium
+16057 | Grão-de-bico cozido | grão |
+16015 | Feijão preto cozido | feijão |
+16050 | Feijão branco cozido | feijão |
+16333 | Feijão vermelho cozido | feijão encarnado |
+16043 | Feijão catarino cozido | feijão manteiga |
+16070 | Lentilhas cozidas | |
+11305 | Ervilhas cozidas | |
+11738 | Favas cozidas | |
+16077 | Tremoços | tremoço |
+16158 | Hummus | pasta grão |
+16427 | Tofu | |
+11172 | Milho doce em lata | |
+
+## Carne
+05747 | Peito de frango grelhado | frango bife |
+05062 | Peito de frango cru | frango bife |
+05098 | Coxa de frango assada, sem pele | frango perna |
+05009 | Frango assado com pele | frango churrasco |
+22978 | Nuggets de frango | frango panado |
+05220 | Peito de peru assado | peru |
+07081 | Fiambre de peru | peru fatias |
+23478 | Hambúrguer magro grelhado | carne picada vaca novilho |
+23573 | Hambúrguer grelhado (20% gordura) | carne picada vaca novilho |
+23562 | Carne picada de vaca crua (10% gordura) | novilho |
+23247 | Bife de vaca grelhado | novilho vazia |
+23272 | Entrecôte grelhado | bife vaca costeleta novilho ribeye |
+10026 | Lombo de porco grelhado | porco bife febras |
+10061 | Lombinho de porco assado | porco |
+10216 | Costeleta de porco grelhada | porco |
+07029 | Fiambre | presunto cozido fatias | ^slice
+10862 | Bacon frito | | ^slice
+07926 | Salame | enchido |
+07939 | Salsicha de porco | cachorro frankfurt |
+05142 | Pato assado, sem pele | |
+13326 | Fígado de vaca | iscas |
+
+## Peixe e marisco
+15016 | Bacalhau fresco cozinhado | peixe |
+15237 | Salmão cozinhado | peixe |
+15179 | Salmão fumado | peixe |
+15121 | Atum em água, escorrido | atum lata conserva |
+15119 | Atum em óleo, escorrido | atum lata conserva |
+15088 | Sardinhas em óleo, escorridas | sardinha lata conserva |
+15047 | Cavala cozinhada | peixe |
+15092 | Robalo cozinhado | peixe |
+15241 | Truta cozinhada | peixe |
+15133 | Pescada cozinhada (whiting) | peixe pescada |
+15262 | Tilápia cozinhada | peixe |
+15203 | Tamboril cozinhado | peixe |
+15111 | Espadarte cozinhado | peixe |
+15271 | Camarão cozido | gambas marisco |
+15230 | Polvo cozido | marisco |
+15176 | Lulas fritas | marisco |
+15165 | Mexilhão cozido | marisco |
+
+## Fruta
+09003 | Maçã | maçãs | ^medium
+09040 | Banana | bananas | ^medium
+09252 | Pera | peras | ^medium
+09202 | Laranja | laranjas | ^fruit
+09218 | Tangerina | clementina tangerinas | ^medium
+09316 | Morangos | morango | ^medium
+09302 | Framboesas | |
+09050 | Mirtilos | |
+09132 | Uvas | uva |
+09148 | Kiwi | | ^fruit
+09266 | Ananás | abacaxi |
+09176 | Manga | | ^fruit
+09181 | Meloa | melão cantaloupe |
+09184 | Melão | |
+09326 | Melancia | |
+09236 | Pêssego | pêssegos | ^medium
+09191 | Nectarina | | ^medium
+09279 | Ameixa | ameixas | ^fruit
+09070 | Cerejas | cereja | ^cherry
+09226 | Papaia | |
+09038 | Abacate | | ^fruit
+09089 | Figos | figo | ^medium
+09286 | Romã | |
+09263 | Dióspiro | dióspiro caqui | ^fruit
+09298 | Passas de uva | |
+09087 | Tâmaras | tâmara | ^date
+09150 | Limão | | ^fruit \(2-1/8
+
+## Legumes e hortaliças
+11529 | Tomate | tomates | ^medium whole
+11252 | Alface | salada |
+11205 | Pepino | |
+11124 | Cenoura crua | cenouras | ^medium
+11125 | Cenoura cozida | cenouras |
+11282 | Cebola | | ^medium
+11215 | Alho | dente | ^clove
+11090 | Brócolos crus | |
+11091 | Brócolos cozidos | |
+11136 | Couve-flor cozida | |
+11110 | Couve cozida | repolho |
+11109 | Couve crua | repolho |
+11233 | Couve kale | couve frisada galega |
+11458 | Espinafres cozidos | |
+11457 | Espinafres crus | |
+11053 | Feijão-verde cozido | vagem |
+11333 | Pimento verde | | ^medium
+11821 | Pimento vermelho | | ^medium
+11477 | Curgete | courgette |
+11209 | Beringela | |
+11422 | Abóbora | |
+11260 | Cogumelos | |
+11081 | Beterraba cozida | |
+11246 | Alho-francês | alho porro |
+11011 | Espargos | |
+11591 | Agrião | |
+11959 | Rúcula | |
+11564 | Nabo | |
+09193 | Azeitonas pretas | azeitona |
+09195 | Azeitonas verdes | azeitona | ^olive
+
+## Frutos secos, gorduras e molhos
+12061 | Amêndoas | amêndoa | ^almond
+12155 | Nozes | noz |
+12087 | Cajus | caju |
+12120 | Avelãs | avelã | ^nut
+12151 | Pistácios | |
+16087 | Amendoins | amendoim |
+12167 | Castanhas assadas | castanha |
+12147 | Pinhões | |
+16098 | Manteiga de amendoim | amendoim |
+12006 | Sementes de chia | |
+12220 | Sementes de linhaça | |
+12036 | Sementes de girassol | |
+12014 | Sementes de abóbora | |
+12023 | Sementes de sésamo | |
+04053 | Azeite | | | L
+04506 | Óleo de girassol | óleo | | L
+04073 | Margarina | |
+04025 | Maionese | |
+11935 | Ketchup | |
+02046 | Mostarda | |
+11549 | Molho de tomate | polpa |
+16124 | Molho de soja | | | L
+
+## Doces e snacks
+19335 | Açúcar | | ^serving packet
+19296 | Mel | |
+19297 | Compota | doce marmelada geleia |
+19120 | Chocolate de leite | |
+19904 | Chocolate preto (70-85%) | chocolate negro |
+19125 | Creme de avelã e chocolate | nutella |
+19165 | Cacau em pó | |
+19095 | Gelado de baunilha | |
+28351 | Bolacha Maria | bolachas | ^cookie
+18159 | Bolachas com pepitas de chocolate | cookies | ^cookie
+18239 | Croissant | | ^croissant, medium
+18134 | Pão de ló | bolo |
+18101 | Bolo de chocolate | |
+18293 | Panquecas | panqueca |
+19094 | Pudim flan | |
+19182 | Mousse de chocolate | |
+36404 | Arroz doce | |
+19173 | Gelatina | |
+19034 | Pipocas simples | |
+19015 | Barra de cereais | |
+21224 | Pizza de queijo | piza |
+21107 | Hambúrguer no pão | fast food | ^sandwich
+21118 | Cachorro-quente | fast food | ^sandwich
+
+## Bebidas e suplementos
+09206 | Sumo de laranja natural | | | L
+09016 | Sumo de maçã | | | L
+14148 | Cola | coca-cola refrigerante | | L
+14150 | Refrigerante de laranja | sumol fanta | | L
+14209 | Café | expresso bica | | L
+14278 | Chá verde | | | L
+16120 | Bebida de soja | leite soja | | L
+14003 | Cerveja | imperial fino | | L
+14096 | Vinho tinto | | | L
+14106 | Vinho branco | | | L
+14066 | Proteína whey em pó | whey batido suplemento |

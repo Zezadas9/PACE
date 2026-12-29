@@ -14,7 +14,7 @@
  */
 
 import type {
-  DayKey, Food, Meal, MealItem, NutritionGoal, WaterEntry,
+  DayKey, Entity, Food, Meal, MealItem, NutritionGoal, WaterEntry,
 } from '../core/types';
 import { addDaysToKey, startOfWeekKey, todayKey } from '../core/utils/date';
 
@@ -51,7 +51,7 @@ export function gramsOf(item: MealItem, food: Food | undefined): number | null {
   }
 }
 
-const FIELDS: Record<Nutrient, keyof Food> = {
+const FIELDS: Record<Nutrient, keyof Omit<Food, keyof Entity>> = {
   kcal: 'kcalPer100g',
   protein: 'proteinPer100g',
   carbs: 'carbsPer100g',
@@ -134,7 +134,7 @@ export function dayTotals(meals: Meal[], foods: Food[], date: DayKey): Nutrition
 }
 
 /** True when a food carries no nutrition at all — worth flagging in a list. */
-export function hasNutrition(food: Food): boolean {
+export function hasNutrition(food: Omit<Food, keyof Entity>): boolean {
   return NUTRIENTS.some((nutrient) => food[FIELDS[nutrient]] != null);
 }
 
@@ -274,6 +274,94 @@ export function loggingConsistency(
     consistency: Math.round((daysLogged / days) * 100) / 100,
     current,
   };
+}
+
+export interface DayAverage {
+  /** Quantos dias com registo entraram na conta. */
+  days: number;
+  /** A média por dia registado. Null quando nenhum dia tem esse valor. */
+  values: Nutrition;
+  /** Dias em que faltava o valor de algum alimento: a média fica por baixo. */
+  incompleteDays: number;
+}
+
+/**
+ * A média por dia, só dos dias com registo.
+ *
+ * Um dia sem registos não é um dia sem comer, e contá-lo como zero puxava a
+ * média para um número que ninguém comeu. Hoje também fica de fora: ainda vai a
+ * meio.
+ */
+export function averageDay(
+  meals: Meal[],
+  foods: Food[],
+  days = 7,
+  today: DayKey = todayKey(),
+): DayAverage {
+  const totals: NutritionTotals[] = [];
+  for (let i = 1; i <= days; i += 1) {
+    const day = dayTotals(meals, foods, addDaysToKey(today, -i));
+    if (day.itemCount > 0) totals.push(day);
+  }
+
+  const values = {} as Nutrition;
+  for (const nutrient of NUTRIENTS) {
+    const known = totals.map((day) => day.values[nutrient]).filter((v): v is number => v != null);
+    values[nutrient] = known.length === 0
+      ? null
+      : Math.round((known.reduce((sum, v) => sum + v, 0) / known.length) * 10) / 10;
+  }
+  return {
+    days: totals.length,
+    values,
+    incompleteDays: totals.filter((day) => NUTRIENTS.some((n) => day.unknown[n] > 0)).length,
+  };
+}
+
+/* --- Metas do dia ------------------------------------------------------------------- */
+
+/** O que tem lugar no cartão do dia: os cinco nutrientes e a água. */
+export type DailyMetric = 'calories' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'water';
+
+export const DAILY_METRICS: readonly DailyMetric[] = [
+  'calories', 'protein', 'carbs', 'fat', 'fiber', 'water',
+];
+
+const isDailyMetric = (metric: NutritionGoal['metric']): metric is DailyMetric =>
+  (DAILY_METRICS as readonly string[]).includes(metric);
+
+/** A meta diária de cada coisa. Se houver duas para a mesma, vale a mais recente. */
+export function dailyTargets(goals: NutritionGoal[]): Partial<Record<DailyMetric, NutritionGoal>> {
+  const out: Partial<Record<DailyMetric, NutritionGoal>> = {};
+  for (const goal of goals) {
+    if (goal.active && goal.period === 'day' && isDailyMetric(goal.metric)) out[goal.metric] = goal;
+  }
+  return out;
+}
+
+/** O nutriente que uma meta diária mede, ou null no caso da água. */
+export function nutrientOf(metric: DailyMetric): Nutrient | null {
+  return METRIC_TO_NUTRIENT[metric] ?? null;
+}
+
+/** As calorias que os gramas de proteína, hidratos e gordura dão. */
+export function kcalFromMacros(protein: number, carbs: number, fat: number): number {
+  return Math.round(protein * 4 + carbs * 4 + fat * 9);
+}
+
+/* --- O resumo que a IA lê -------------------------------------------------------------- */
+
+/** Os totais de um dia, já feitos com as regras desta aplicação. */
+export interface DigestDay extends Nutrition {
+  date: DayKey;
+  meals: number;
+  /** Alimentos sem calorias: com um destes, o total do dia fica por baixo. */
+  unknownItems: number;
+}
+
+export interface NutritionDigest {
+  days: DigestDay[];
+  targets: Array<{ metric: string; target: number }>;
 }
 
 /** Calories per day over a window, for the chart. Null days stay null. */

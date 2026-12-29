@@ -290,6 +290,7 @@ const PATHS: Record<IconName, ReactNode> = {
 export function Icon({ name, size }: { name: IconName; size?: number }): ReactElement {
   return (
     <svg
+      className="line-icon"
       viewBox="0 0 24 24"
       width={size}
       height={size}

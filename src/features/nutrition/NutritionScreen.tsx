@@ -9,15 +9,18 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { MEAL_LABELS } from '../../core/constants';
-import { createFood, createMealPlan } from '../../core/factories';
-import type { DayKey, Food, MealPlanEntry, NutritionGoal } from '../../core/types';
+import { createMealPlan } from '../../core/factories';
+import type {
+  DayKey, Food, MealPlanEntry, NutritionGoal,
+} from '../../core/types';
 import { addDaysToKey, longDate, mediumDate, todayKey } from '../../core/utils/date';
 import { createId } from '../../core/utils/id';
 import {
-  activePlan, addWater, completePlanEntry, deleteGoal, deleteMeal, deletePlanEntry,
-  draftFromMeal, draftItems, emptyItemDraft, emptyMealDraft, nutritionDay, recentMeals,
-  saveFood, saveGoal, saveMeal, savePlan, savePlanEntry, toMealItems, undoWater,
-  type DayMeal, type MealDraft,
+  activePlan, addWater, completePlanEntry, dailyTargetValues, deleteGoal, deleteMeal,
+  deletePlanEntry, draftFromMeal, draftItems, emptyMealDraft, nutritionDay, recentMeals,
+  saveDailyTargets, saveFood, saveGoal, saveMeal, savePlan, savePlanEntry, suggestedMeal,
+  toMealItems, undoWater, usualMeals,
+  type DayMeal, type MealDraft, type MealItemDraft,
 } from '../../services/nutrition';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -29,9 +32,11 @@ import { Fab } from '../../ui/Fab';
 import { MealForm } from './MealForm';
 import { FoodForm } from './FoodForm';
 import { MealPlanForm, type PlanEntryDraft } from './MealPlanForm';
-import { NutritionGoalForm } from './NutritionGoalForm';
+import { FoodPicker, type PickerStart } from './FoodPicker';
+import { NutritionGoalForm, describeNutritionGoal } from './NutritionGoalForm';
+import { TargetsForm } from './TargetsForm';
 import {
-  GoalsSection, HistorySection, MealsSection, PlanSection, TotalsCard, WaterCard,
+  DayCard, GoalsSection, HistorySection, MealsSection, PlanSection, WaterCard,
 } from './sections';
 import { AskPace } from '../assistant/AskPace';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -44,18 +49,44 @@ const VIEW_OPTIONS = [
   { id: 'history' as const, label: 'Histórico' },
 ];
 
-type SheetState =
+/** Uma folha com alimentos dentro: uma refeição, ou uma refeição do plano. */
+type ItemsSheet =
   | { kind: 'meal'; draft: MealDraft }
-  | { kind: 'plan'; draft: PlanEntryDraft }
+  | { kind: 'plan'; draft: PlanEntryDraft };
+
+/** Escolher um alimento, por cima da refeição a que ele se vai juntar. */
+type PickerSheet = { kind: 'picker'; start: PickerStart; back: ItemsSheet };
+
+type SheetState =
+  | ItemsSheet
+  | PickerSheet
+  /** O desvio para preencher os valores de um alimento, e o caminho de volta. */
+  | { kind: 'food'; food: Food; editing?: MealItemDraft; back: ItemsSheet }
+  | { kind: 'targets' }
   | { kind: 'goal'; goal?: NutritionGoal }
-  /** The detour taken to fill in a food's nutrition; `back` returns to it. */
-  | { kind: 'food'; food: Food; back: SheetState }
   | null;
 
+function withItems(
+  sheet: ItemsSheet,
+  change: (items: MealItemDraft[]) => MealItemDraft[],
+): ItemsSheet {
+  const items = change(sheet.draft.items);
+  return sheet.kind === 'meal'
+    ? { kind: 'meal', draft: { ...sheet.draft, items } }
+    : { kind: 'plan', draft: { ...sheet.draft, items } };
+}
+
+/** O mesmo alimento na mesma unidade soma-se; não abre outra linha. */
+function addItem(items: MealItemDraft[], added: MealItemDraft): MealItemDraft[] {
+  const same = items.find((item) => item.food.id === added.food.id && item.unit === added.unit);
+  if (!same) return [...items, added];
+  return items.map((item) => (item === same
+    ? { ...item, quantity: Math.round((item.quantity + added.quantity) * 10) / 10 }
+    : item));
+}
+
 function emptyPlanDraft(): PlanEntryDraft {
-  return {
-    id: null, weekdays: [], type: 'lunch', time: null, notes: null, items: [emptyItemDraft()],
-  };
+  return { id: null, weekdays: [], type: 'lunch', time: null, notes: null, items: [] };
 }
 
 export function NutritionScreen(): ReactElement {
@@ -70,9 +101,12 @@ export function NutritionScreen(): ReactElement {
   const [view, setView] = useState<View>('diary');
   // Quem vem do botão do Hoje já disse ao que vinha: abre logo o formulário.
   const location = useLocation();
+  const newMeal = (day: DayKey): ItemsSheet => (
+    { kind: 'meal', draft: emptyMealDraft(day, suggestedMeal(repos, day)) }
+  );
   const wanted = (location.state as { registar?: boolean } | null)?.registar === true;
   const [sheet, setSheet] = useState<SheetState>(
-    () => (wanted ? { kind: 'meal', draft: emptyMealDraft(today) } : null),
+    () => (wanted ? newMeal(today) : null),
   );
   useEffect(() => {
     if (wanted) navigate('/alimentacao', { replace: true, state: null });
@@ -83,7 +117,11 @@ export function NutritionScreen(): ReactElement {
   const history = useMemo(() => recentMeals(repos), [repos, version]);
   const plan = useMemo(() => activePlan(repos), [repos, version]);
 
-  const waterGoal = model.goals.find((progress) => progress.goal.metric === 'water') ?? null;
+  const mealType = sheet?.kind === 'meal' ? sheet.draft.type : null;
+  const usual = useMemo(
+    () => (mealType ? usualMeals(repos, mealType) : []),
+    [repos, mealType, version],
+  );
 
   const planRows = useMemo(
     () => (plan?.entries ?? []).map((entry) => ({
@@ -114,21 +152,9 @@ export function NutritionScreen(): ReactElement {
     toast('Refeição marcada.');
   }, [repos, date, feedback, toast]);
 
-  /** Opens the food editor over whatever sheet is open, and remembers the way back. */
-  const editFood = useCallback((name: string) => {
-    setSheet((current) => {
-      if (!current || current.kind === 'goal' || current.kind === 'food') return current;
-      const trimmed = name.trim();
-      const existing = foods.find(
-        (food) => food.name.toLowerCase() === trimmed.toLowerCase(),
-      );
-      return {
-        kind: 'food',
-        food: existing ?? createFood({ name: trimmed }),
-        back: current,
-      };
-    });
-  }, [foods]);
+  const pick = useCallback((back: ItemsSheet, start: PickerStart = {}) => {
+    setSheet({ kind: 'picker', start, back });
+  }, []);
 
   const savePlanDraft = useCallback((draft: PlanEntryDraft) => {
     const target = plan ?? savePlan(repos, createMealPlan({ title: 'Plano' }));
@@ -174,10 +200,14 @@ export function NutritionScreen(): ReactElement {
               onToday={() => setDate(today)}
               showToday={date !== today}
             />
-            <TotalsCard totals={model.totals} />
+            <DayCard
+              totals={model.totals}
+              targets={model.targets}
+              onTargets={() => setSheet({ kind: 'targets' })}
+            />
             <WaterCard
               ml={model.waterMl}
-              goal={waterGoal}
+              goal={model.targets.water ?? null}
               onAdd={(ml) => {
                 addWater(repos, ml, date);
                 feedback.touch('light');
@@ -188,7 +218,7 @@ export function NutritionScreen(): ReactElement {
               meals={model.meals}
               onOpen={openMeal}
               onComplete={complete}
-              onAdd={() => setSheet({ kind: 'meal', draft: emptyMealDraft(date) })}
+              onAdd={() => setSheet(newMeal(date))}
             />
             <GoalsSection
               goals={model.goals}
@@ -233,7 +263,7 @@ export function NutritionScreen(): ReactElement {
           onClick={() => setSheet(
             view === 'plan'
               ? { kind: 'plan', draft: emptyPlanDraft() }
-              : { kind: 'meal', draft: emptyMealDraft(date) },
+              : newMeal(date),
           )}
         />
       ) : null}
@@ -241,9 +271,11 @@ export function NutritionScreen(): ReactElement {
       {sheet?.kind === 'meal' ? (
         <MealForm
           draft={sheet.draft}
-          foods={foods}
+          usual={usual}
           onChange={(draft) => setSheet({ kind: 'meal', draft })}
-          onEditFood={editFood}
+          onAddFood={() => pick(sheet)}
+          onScan={() => pick(sheet, { scan: true })}
+          onEditItem={(editing) => pick(sheet, { editing })}
           onClose={() => setSheet(null)}
           onSave={(draft) => {
             saveMeal(repos, draft);
@@ -268,9 +300,10 @@ export function NutritionScreen(): ReactElement {
       {sheet?.kind === 'plan' ? (
         <MealPlanForm
           draft={sheet.draft}
-          foods={foods}
           onChange={(draft) => setSheet({ kind: 'plan', draft })}
-          onEditFood={editFood}
+          onAddFood={() => pick(sheet)}
+          onScan={() => pick(sheet, { scan: true })}
+          onEditItem={(editing) => pick(sheet, { editing })}
           onClose={() => setSheet(null)}
           onSave={savePlanDraft}
           onDelete={sheet.draft.id ? () => {
@@ -287,20 +320,79 @@ export function NutritionScreen(): ReactElement {
         />
       ) : null}
 
+      {sheet?.kind === 'picker' ? (
+        <FoodPicker
+          start={sheet.start}
+          type={sheet.back.draft.type}
+          count={sheet.back.draft.items.length}
+          onAdd={(item) => {
+            // A lista fica aberta: uma refeição raramente é um alimento só.
+            setSheet({
+              kind: 'picker', start: {}, back: withItems(sheet.back, (items) => addItem(items, item)),
+            });
+            feedback.touch('light');
+            toast(`${item.food.name} na refeição.`);
+          }}
+          onReplace={(item) => setSheet(withItems(
+            sheet.back,
+            (items) => items.map((other) => (other.id === item.id ? item : other)),
+          ))}
+          onRemove={(id) => setSheet(withItems(
+            sheet.back,
+            (items) => items.filter((other) => other.id !== id),
+          ))}
+          onEditFood={(food, editing) => setSheet({
+            kind: 'food', food, editing, back: sheet.back,
+          })}
+          onClose={() => setSheet(sheet.back)}
+        />
+      ) : null}
+
       {sheet?.kind === 'food' ? (
         <FoodForm
           food={sheet.food}
-          onClose={() => setSheet(sheet.back)}
-          onSave={(food) => {
-            saveFood(repos, food);
-            setSheet(sheet.back);
+          onClose={() => setSheet({
+            kind: 'picker', start: { editing: sheet.editing }, back: sheet.back,
+          })}
+          onSave={(draft) => {
+            const food = saveFood(repos, draft);
             toast('Alimento guardado.');
+            setSheet({
+              kind: 'picker',
+              start: { food, editing: sheet.editing },
+              // O mesmo alimento noutra linha da refeição muda com ele.
+              back: withItems(sheet.back, (items) => items.map(
+                (item) => (item.food.id === food.id ? { ...item, food } : item),
+              )),
+            });
           }}
           onAskPace={(name) => {
+            const { items } = sheet.back.draft;
+            void (async () => {
+              const ok = items.length === 0 || await confirm({
+                title: 'Sair desta refeição?',
+                body: 'A pergunta abre na IA, e o que já juntaste aqui não fica guardado.',
+                confirmLabel: 'Sair',
+              });
+              if (!ok) return;
+              setSheet(null);
+              navigate(`/ia?pergunta=${encodeURIComponent(
+                `Quantas calorias e macronutrientes tem ${name || 'este alimento'}?`,
+              )}`);
+            })();
+          }}
+        />
+      ) : null}
+
+      {sheet?.kind === 'targets' ? (
+        <TargetsForm
+          values={dailyTargetValues(repos.nutritionGoals.all())}
+          onClose={() => setSheet(null)}
+          onOther={() => setSheet({ kind: 'goal' })}
+          onSave={(values) => {
+            saveDailyTargets(repos, values, describeNutritionGoal);
             setSheet(null);
-            navigate(`/ia?pergunta=${encodeURIComponent(
-              `Quantas calorias e macronutrientes tem ${name || 'este alimento'}?`,
-            )}`);
+            toast('Metas guardadas.');
           }}
         />
       ) : null}

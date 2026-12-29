@@ -22,6 +22,7 @@ import type {
   RunPlanDraft, ScheduleDraft, WorkoutDraft,
 } from '../domain/coach/types';
 import { createPlaylistFromDraft } from './music';
+import { nutritionDigest } from './nutrition';
 import { eventsFromDraft } from '../domain/timetable';
 import type { CoachAction } from '../domain/coach/types';
 import { adapt, applyAdaptation } from '../domain/coach/running';
@@ -30,7 +31,7 @@ import type { Repositories } from '../data/repositories';
 
 const EMPTY_CONTEXT_SLICES = {
   goals: [], workouts: [], exercises: [], sessions: [], activities: [],
-  habits: [], habitEntries: [], meals: [], foods: [], water: [], sleep: [],
+  habits: [], habitEntries: [], meals: [], foods: [], water: [], nutrition: null, sleep: [],
 };
 
 export function aiSettings(repos: Repositories): AiSettings {
@@ -141,6 +142,7 @@ export function buildContext(
     meals: can('nutrition') ? recent(repos.meals.all(), today, 30) : [],
     foods: can('nutrition') ? repos.foods.all() : [],
     water: can('nutrition') ? recent(repos.waterEntries.all(), today, 30) : [],
+    nutrition: can('nutrition') ? nutritionDigest(repos, today) : null,
     runPlan: can('activity') ? activePlan(repos) : null,
     sleep: can('sleep') ? recent(repos.sleepEntries.all(), today, 60) : [],
   };

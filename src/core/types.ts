@@ -463,8 +463,11 @@ export interface Food extends Entity {
    * alimento com aquele nome, e a aplicacao mostra-os sempre marcados como
    * estimativa. Um valor estimado apresentado como medido seria pior do que
    * valor nenhum — e por isso que a origem viaja com o alimento.
+   *
+   * `table` sao os alimentos comuns que vem com a aplicacao: medidos, mas de um
+   * arroz tipico e nao do pacote que se tem na mao.
    */
-  source: 'manual' | 'database' | 'barcode' | 'ai_estimate';
+  source: 'manual' | 'database' | 'barcode' | 'table' | 'ai_estimate';
 }
 
 export interface MealItem {

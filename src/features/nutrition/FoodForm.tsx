@@ -1,5 +1,5 @@
 /**
- * Os valores de um alimento, por 100 g.
+ * Os valores de um alimento, por 100 g ou por 100 ml.
  *
  * Todos os campos sao opcionais e vazio quer dizer desconhecido: a aplicacao
  * prefere um traco a um numero que ninguem escreveu, e nada aqui e posto a zero
@@ -14,8 +14,11 @@ import { useState, type ReactElement } from 'react';
 import type { Food } from '../../core/types';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
-import { Field, Input } from '../../ui/form';
-import { FoodSearch } from './FoodSearch';
+import { Field, Input, Segmented } from '../../ui/form';
+import { fold, searchTable, type FoodValues } from '../../domain/foodTable';
+import { foodFromLabel } from '../../services/nutrition';
+import { FoodGroup, FoodRow, isPerMl, per100 } from './foodRows';
+import { useFoodSearch } from './useFoodSearch';
 
 function toNumber(raw: string): number | null {
   const trimmed = raw.trim();
@@ -27,6 +30,18 @@ function toNumber(raw: string): number | null {
 function text(value: number | null): string {
   return value == null ? '' : String(value);
 }
+
+const VALUE_KEYS = [
+  'kcalPer100g', 'proteinPer100g', 'carbsPer100g', 'fatPer100g', 'fiberPer100g',
+] as const;
+
+const VALUE_FIELDS = [
+  { key: 'kcalPer100g', label: 'Energia', unit: 'kcal' },
+  { key: 'proteinPer100g', label: 'Proteína', unit: 'g' },
+  { key: 'carbsPer100g', label: 'Hidratos', unit: 'g' },
+  { key: 'fatPer100g', label: 'Gordura', unit: 'g' },
+  { key: 'fiberPer100g', label: 'Fibra', unit: 'g' },
+] as const;
 
 export function FoodForm({
   food, onSave, onClose, onAskPace,
@@ -43,19 +58,21 @@ export function FoodForm({
     setDraft((current) => ({
       ...current,
       ...changes,
-      // Um valor escrito à mão deixa de ser estimativa de ninguém.
-      source: current.source === 'ai_estimate' && 'kcalPer100g' in changes
-        ? 'manual'
-        : current.source,
+      // Um valor escrito à mão deixa de ser de um rótulo, de uma tabela ou de
+      // uma estimativa: é de quem o escreveu.
+      source: VALUE_KEYS.some((key) => key in changes) ? 'manual' : current.source,
     }));
   };
 
   const semValores = draft.kcalPer100g == null && draft.proteinPer100g == null;
+  const perMl = isPerMl(draft);
+  // Uma densidade própria (o azeite pesa 0,91 g por ml) só se mostra a quem a tem.
+  const [hasDensity] = useState(food.gramsPerMl != null && food.gramsPerMl !== 1);
 
   return (
     <Sheet
-      title={draft.name || 'Alimento'}
-      subtitle="Valores por 100 g. Deixa vazio o que não souberes."
+      title={draft.name || 'Novo alimento'}
+      subtitle="Deixa vazio o que não souberes."
       onClose={onClose}
       footer={
         <>
@@ -63,16 +80,24 @@ export function FoodForm({
           <Button
             variant="primary"
             label="Guardar"
+            disabled={draft.name.trim() === ''}
             onClick={() => onSave({ ...draft, name: draft.name.trim() })}
           />
         </>
       }
     >
       <div className="stack stack-5">
-        {draft.source === 'database' ? (
+        {draft.source === 'database' || draft.source === 'barcode' ? (
           <p className="t-sm muted-2">
             Estes valores vieram de um rótulo, através do Open Food Facts. Se o que tens
             à frente disser outra coisa, manda o rótulo.
+          </p>
+        ) : null}
+
+        {draft.source === 'table' ? (
+          <p className="t-sm muted-2">
+            Valores médios deste alimento, da tabela do USDA. Se tiveres o rótulo à mão,
+            corrige o que for diferente.
           </p>
         ) : null}
 
@@ -83,105 +108,153 @@ export function FoodForm({
           </p>
         ) : null}
 
+        <Field label="Nome" htmlFor="food-name">
+          <Input
+            id="food-name"
+            value={draft.name}
+            placeholder="Ex.: iogurte natural"
+            maxLength={80}
+            onChange={(name) => patch({ name })}
+          />
+        </Field>
+
         {semValores ? (
-          <FoodSearch
-            initialQuery={draft.name}
+          <ValueSuggestions
+            name={draft.name}
             onPick={(found) => setDraft((current) => ({
               ...current,
-              // O nome que a pessoa escreveu fica: e o nome por que ela procura
-              // este alimento na lista, e o do rotulo costuma ser mais comprido.
+              ...found,
+              // O nome que a pessoa escreveu fica: é o nome por que ela procura
+              // este alimento na lista, e o do rótulo costuma ser mais comprido.
               name: current.name.trim() || found.name,
               brand: found.brand ?? current.brand,
-              kcalPer100g: found.kcalPer100g,
-              proteinPer100g: found.proteinPer100g,
-              carbsPer100g: found.carbsPer100g,
-              fatPer100g: found.fatPer100g,
-              fiberPer100g: found.fiberPer100g,
-              barcode: found.barcode ?? current.barcode,
-              source: 'database',
+              barcode: current.barcode ?? found.barcode,
+              gramsPerUnit: current.gramsPerUnit ?? found.gramsPerUnit,
             }))}
           />
         ) : null}
 
-        {semValores && onAskPace ? (
+        <Field label="Marca" htmlFor="food-brand">
+          <Input
+            id="food-brand"
+            value={draft.brand ?? ''}
+            placeholder="Opcional"
+            maxLength={60}
+            onChange={(brand) => patch({ brand: brand.trimStart() || null })}
+          />
+        </Field>
+
+        {hasDensity ? null : (
+          <Field label="Os valores são por">
+            <Segmented
+              ariaLabel="Os valores são por"
+              value={perMl ? 'ml' : 'g'}
+              options={[{ id: 'g', label: '100 g' }, { id: 'ml', label: '100 ml' }]}
+              onChange={(per) => patch({ gramsPerMl: per === 'ml' ? 1 : null })}
+            />
+          </Field>
+        )}
+
+        <div className="grid-2">
+          {VALUE_FIELDS.map(({ key, label, unit }) => (
+            <Field key={key} label={label} htmlFor={key}>
+              <Input
+                id={key}
+                type="number" inputMode="decimal" unit={unit} min={0}
+                value={text(draft[key])}
+                onChange={(value) => patch({ [key]: toNumber(value) })}
+              />
+            </Field>
+          ))}
+          {/* Sem isto, uma quantidade em unidades não se converte em peso, e o
+              alimento conta como desconhecido em vez de ser adivinhado. */}
+          <Field label="1 unidade tem" htmlFor="food-unit">
+            <Input
+              id="food-unit"
+              type="number" inputMode="decimal" unit={perMl ? 'ml' : 'g'} min={0}
+              value={text(draft.gramsPerUnit)}
+              onChange={(value) => patch({ gramsPerUnit: toNumber(value) || null })}
+            />
+          </Field>
+          {hasDensity ? (
+            <Field label="1 ml pesa" htmlFor="food-density">
+              <Input
+                id="food-density"
+                type="number" inputMode="decimal" unit="g" min={0} step={0.01}
+                value={text(draft.gramsPerMl)}
+                onChange={(value) => patch({ gramsPerMl: toNumber(value) || null })}
+              />
+            </Field>
+          ) : null}
+        </div>
+
+        {semValores && onAskPace && draft.name.trim() !== '' ? (
           <Button
             variant="outline"
             block
+            icon="sparkle"
             label="Pedir os valores à PACE"
             onClick={() => onAskPace(draft.name.trim())}
           />
         ) : null}
 
-        <Field label="Nome">
-          <Input value={draft.name} maxLength={60} onChange={(name) => patch({ name })} />
-        </Field>
-
-        <Field label="Marca">
-          <Input
-            value={draft.brand ?? ''}
-            placeholder="Opcional"
-            maxLength={40}
-            onChange={(brand) => patch({ brand: brand.trim() || null })}
-          />
-        </Field>
-
-        <div className="grid-2">
-          <Field label="Energia">
-            <Input
-              type="number" inputMode="decimal" unit="kcal" min={0}
-              value={text(draft.kcalPer100g)}
-              onChange={(value) => patch({ kcalPer100g: toNumber(value) })}
-            />
-          </Field>
-          <Field label="Proteína">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0}
-              value={text(draft.proteinPer100g)}
-              onChange={(value) => patch({ proteinPer100g: toNumber(value) })}
-            />
-          </Field>
-          <Field label="Hidratos">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0}
-              value={text(draft.carbsPer100g)}
-              onChange={(value) => patch({ carbsPer100g: toNumber(value) })}
-            />
-          </Field>
-          <Field label="Gordura">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0}
-              value={text(draft.fatPer100g)}
-              onChange={(value) => patch({ fatPer100g: toNumber(value) })}
-            />
-          </Field>
-          <Field label="Fibra">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0}
-              value={text(draft.fiberPer100g)}
-              onChange={(value) => patch({ fiberPer100g: toNumber(value) })}
-            />
-          </Field>
-        </div>
-
-        <div className="grid-2">
-          {/* Without these two, a quantity in ml or in units cannot become
-              grams, and the item is counted as unknown rather than guessed. */}
-          <Field label="1 ml pesa" hint="Para quantidades em ml.">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0} step={0.01}
-              value={text(draft.gramsPerMl)}
-              onChange={(value) => patch({ gramsPerMl: toNumber(value) })}
-            />
-          </Field>
-          <Field label="1 unidade pesa" hint="Para unidades ou porções.">
-            <Input
-              type="number" inputMode="decimal" unit="g" min={0}
-              value={text(draft.gramsPerUnit)}
-              onChange={(value) => patch({ gramsPerUnit: toNumber(value) })}
-            />
-          </Field>
-        </div>
+        {draft.barcode ? (
+          <p className="t-sm muted-2">Código de barras: {draft.barcode}</p>
+        ) : null}
       </div>
     </Sheet>
   );
+}
+
+/** Alimentos com valores que têm este nome, para não os copiar à mão. */
+function ValueSuggestions({
+  name, onPick,
+}: {
+  name: string;
+  onPick: (food: FoodValues) => void;
+}): ReactElement | null {
+  const labels = useFoodSearch(name);
+  const term = name.trim();
+  if (term.length < 2) return null;
+
+  const table = searchTable(term, 3).map(({ food }) => food);
+  const taken = new Set(table.map((food) => fold(food.name)));
+  const found = labels.kind === 'results'
+    ? labels.foods.map((food) => foodFromLabel(food)).filter((food) => !taken.has(fold(food.name)))
+    : [];
+  const options = [...table, ...found].slice(0, 5);
+  if (options.length === 0) return null;
+
+  return (
+    <FoodGroup title="Copiar os valores de">
+      {options.map((food, index) => {
+        const { name: title, brand } = food;
+        return (
+          <FoodRow
+            key={`${title}-${brand ?? ''}-${index}`}
+            food={food}
+            sub={per100(food)}
+            onChoose={() => onPick(valuesOf(food))}
+          />
+        );
+      })}
+    </FoodGroup>
+  );
+}
+
+/** Só os valores: o `id` e as datas são do alimento que se está a preencher. */
+function valuesOf(food: FoodValues): FoodValues {
+  return {
+    name: food.name,
+    brand: food.brand,
+    kcalPer100g: food.kcalPer100g,
+    proteinPer100g: food.proteinPer100g,
+    carbsPer100g: food.carbsPer100g,
+    fatPer100g: food.fatPer100g,
+    fiberPer100g: food.fiberPer100g,
+    gramsPerMl: food.gramsPerMl,
+    gramsPerUnit: food.gramsPerUnit,
+    barcode: food.barcode,
+    source: food.source,
+  };
 }

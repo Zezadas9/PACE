@@ -16,6 +16,7 @@ import type {
   MealItem, RunPlan, SessionDifficulty, SleepEntry, UserPreferences, WaterEntry, Workout,
   WorkoutSession,
 } from '../../core/types';
+import type { NutritionDigest } from '../nutrition';
 import type { Reference } from './references';
 
 /** O retrato que o assistente pode ler. Tudo é opcional por desenho. */
@@ -42,6 +43,8 @@ export interface CoachContext {
   meals: Meal[];
   foods: Food[];
   water: WaterEntry[];
+  /** Os últimos dias de alimentação, já somados. */
+  nutrition: NutritionDigest | null;
   runPlan: RunPlan | null;
   /** As noites registadas, quando a categoria estiver autorizada. */
   sleep: SleepEntry[];

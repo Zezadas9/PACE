@@ -319,3 +319,88 @@ describe('a conta', () => {
     expect(text()).toContain('O código tem 20 letras e números');
   });
 });
+
+describe('registar uma refeição', () => {
+  const picker = 'input[aria-label="Procurar alimento"]';
+  const meals = (): { items: { quantity: number; unit: string; foodId: string }[] }[] => {
+    const raw = Object.values({ ...localStorage }).map((value) => JSON.parse(value) as unknown);
+    return raw.flatMap((entry) => (entry as { meals?: [] })?.meals ?? []);
+  };
+  const choose = async (start: string): Promise<void> => {
+    const row = [...document.querySelectorAll<HTMLElement>('.food-row-main, .sheet .row-item')]
+      .find((item) => item.textContent?.startsWith(start));
+    if (!row) throw new Error(`Não há "${start}" em: ${text().slice(-600)}`);
+    await act(async () => { row.click(); });
+    await settle(10);
+  };
+
+  it('com um alimento comum, sem rede, e com as calorias à vista', async () => {
+    await open('/alimentacao', week);
+    await tap('Registar refeição');
+    await tap('Adicionar alimento');
+    await type(picker, 'banana');
+    await choose('Banana');
+    expect(text()).toContain('105');
+    await tap('Mais');
+    await tap('Juntar');
+    await tap('Concluir');
+    expect(document.querySelector('.meal-total')?.textContent).toContain('158 kcal');
+    await tap('Guardar');
+    await settle(400);
+    expect(meals()[0]?.items[0]).toMatchObject({ quantity: 1.5, unit: 'unit' });
+    expect(text()).toContain('158 kcal');
+
+    // Da próxima vez já lá está, na mesma quantidade e a um toque.
+    await tap('Registar refeição');
+    await tap('Adicionar alimento');
+    expect(text()).toContain('1,5 unidades · 158 kcal');
+    await tap('Juntar Banana');
+    expect(text()).toContain('1 alimento na refeição');
+  });
+
+  it('com um código que não existe: cria o alimento, e depois já o encontra', async () => {
+    answers['/api/foods?barcode=96385074'] = () => new Response('{"foods":[]}');
+    await open('/alimentacao', week);
+    await tap('Registar refeição');
+    await tap('Ler código de barras');
+    await type('#barcode-number', '96385075');
+    expect((button('Procurar') as HTMLButtonElement).disabled).toBe(true);
+    await type('#barcode-number', '96385074');
+    await tap('Procurar');
+    expect(text()).toContain('Este produto não está na base de dados');
+    await tap('Criar alimento');
+    await type('#food-name', 'Bolachas da avó');
+    await type('#kcalPer100g', '450');
+    await tap('Guardar');
+    await tap('Juntar');
+
+    const before = asked.length;
+    await tap('Ler código de barras');
+    await type('#barcode-number', '96385074');
+    await tap('Procurar');
+    expect(document.querySelector('#sheet-title')?.textContent).toBe('Bolachas da avó');
+    expect(asked).toHaveLength(before);
+  });
+
+  it('sem resposta do servidor, diz que não conseguiu procurar', async () => {
+    await open('/alimentacao', week);
+    await tap('Registar refeição');
+    await tap('Ler código de barras');
+    await type('#barcode-number', '3017620422003');
+    await tap('Procurar');
+    expect(text()).toContain('Não consegui procurar');
+    expect(text()).not.toContain('não está na base de dados');
+  });
+
+  it('as metas do dia ficam no cartão, e vazias desaparecem', async () => {
+    await open('/alimentacao', week);
+    await tap('Definir metas');
+    await type('#target-calories', '2000');
+    await tap('Guardar');
+    expect(text()).toContain('Meta de 2000 kcal');
+    await tap('Metas');
+    await type('#target-calories', '');
+    await tap('Guardar');
+    expect(text()).not.toContain('Meta de 2000 kcal');
+  });
+});

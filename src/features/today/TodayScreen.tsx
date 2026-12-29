@@ -17,6 +17,7 @@ import {
   advanceHabit, isFirstRun, setHabitDone, toggleTask, todayModel, type TodayModel,
 } from '../../services/dashboard';
 import { addWater } from '../../services/nutrition';
+import { startSession } from '../../services/training';
 import { useApp, useFeedback, usePreferences, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
@@ -43,7 +44,7 @@ import { FirstRunCard } from './FirstRunCard';
 const GLASS_ML = 250;
 
 export function TodayScreen(): ReactElement {
-  const { repos } = useApp();
+  const { repos, platform } = useApp();
   const feedback = useFeedback();
   const preferences = usePreferences();
   const version = useStoreVersion();
@@ -66,6 +67,18 @@ export function TodayScreen(): ReactElement {
     const total = repos.waterEntries.where((entry) => entry.date === model.date)
       .reduce((sum, entry) => sum + entry.ml, 0);
     toast(`Mais ${GLASS_ML} ml. Hoje vais em ${format.number(total, 0)} ml.`);
+  };
+
+  /** Um treino planeado ainda não tem sessão: é este toque que a cria. */
+  const openWorkout = (view: NonNullable<TodayModel['workout']>): void => {
+    if (view.completed) { navigate('/treino'); return; }
+    if (!view.running && view.workout) {
+      // O toque que começa o treino é o que deixa a voz falar no iPhone.
+      if (repos.settings.get().feedback.voice) platform.voice.unlock();
+      startSession(repos, view.workout.id, model.date);
+      feedback.touch('medium');
+    }
+    navigate('/treino/sessao');
   };
 
   /**
@@ -126,7 +139,11 @@ export function TodayScreen(): ReactElement {
           <MissionsCard rewards={model.rewards} onOpen={openRewards} />
         </section>
         <SummaryCard model={model} />
-        <WorkoutSection model={model} onDone={(workout) => setLogging({ workout })} />
+        <WorkoutSection
+          model={model}
+          onOpen={openWorkout}
+          onDone={(workout) => setLogging({ workout })}
+        />
         <HabitsSection
           model={model}
           onTap={(habitId) => tap(() => {
@@ -366,8 +383,9 @@ function TasksSection({
  * Training on the dashboard: today's session first, then what is next, then
  * what just happened. The detail lives on the Treino tab; this is the glance.
  */
-function WorkoutSection({ model, onDone }: {
+function WorkoutSection({ model, onOpen, onDone }: {
   model: TodayModel;
+  onOpen: (workout: NonNullable<TodayModel['workout']>) => void;
   /** Dar o treino por feito sem passar pela sessão. */
   onDone: (workout: Workout) => void;
 }): ReactElement {
@@ -384,7 +402,7 @@ function WorkoutSection({ model, onDone }: {
       <div className="stack stack-3">
         {model.workout ? (
           <>
-          <Card onClick={() => navigate(model.workout!.completed ? '/treino' : '/treino/sessao')}>
+          <Card onClick={() => onOpen(model.workout!)}>
             <div className="row row-between">
               <GlyphMark
                 size={44}

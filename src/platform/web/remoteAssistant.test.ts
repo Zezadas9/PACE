@@ -18,7 +18,7 @@ function context(): CoachContext {
     preferences: createUser().preferences,
     profile: null,
     goals: [], workouts: [], exercises: [], sessions: [], activities: [],
-    habits: [], habitEntries: [], meals: [], foods: [], water: [],
+    habits: [], habitEntries: [], meals: [], foods: [], water: [], nutrition: null,
     runPlan: null, sleep: [],
   };
 }

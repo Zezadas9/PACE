@@ -33,6 +33,7 @@ import { WebVoicePort } from './web/voice';
 import { WebSharePort } from './web/share';
 import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
 import type { Platform } from './types';
+import { WebScannerPort } from './web/scanner';
 import { RemoteFoodDatabase, UnavailableFoodDatabase } from './web/foodDatabase';
 
 export async function createWebPlatform(): Promise<Platform> {
@@ -54,6 +55,7 @@ export async function createWebPlatform(): Promise<Platform> {
     account: createAccount(),
     assistant: createAssistant(),
     foodDatabase: createFoodDatabase(),
+    scanner: new WebScannerPort(),
     push: createPush(),
     licence: createLicence(),
     voice: new WebVoicePort(),

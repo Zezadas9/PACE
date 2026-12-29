@@ -1,0 +1,78 @@
+/** Como um alimento aparece numa lista: o nome, a quantidade e as calorias. */
+
+import type { ReactElement } from 'react';
+import { FOOD_UNIT_LABELS } from '../../core/constants';
+import type { Food } from '../../core/types';
+import * as format from '../../core/utils/format';
+import type { FoodValues } from '../../domain/foodTable';
+import { hasNutrition, nutritionOf } from '../../domain/nutrition';
+import type { Portion } from '../../services/nutrition';
+import { Card, IconButton } from '../../ui/primitives';
+
+/** "1 unidade", "150 g", "2 porções". */
+export function portionText({ quantity, unit }: Portion): string {
+  const amount = format.number(quantity, Number.isInteger(quantity) ? 0 : 1);
+  if (unit === 'portion') return `${amount} ${quantity === 1 ? 'porção' : 'porções'}`;
+  if (unit === 'unit') return `${amount} ${quantity === 1 ? 'unidade' : 'unidades'}`;
+  return `${amount} ${FOOD_UNIT_LABELS[unit]}`;
+}
+
+export function itemKcal(item: { food: Food } & Portion): number | null {
+  return nutritionOf(
+    { id: '', foodId: item.food.id, quantity: item.quantity, unit: item.unit },
+    item.food,
+  ).kcal;
+}
+
+/** Os valores de um rótulo de bebida são por 100 ml, e a PACE guarda-os assim. */
+export const isPerMl = (food: FoodValues): boolean => food.gramsPerMl === 1;
+
+export function per100(food: FoodValues): string {
+  if (!hasNutrition(food)) return 'Sem valores nutricionais';
+  return `${format.kcal(food.kcalPer100g)} por 100 ${isPerMl(food) ? 'ml' : 'g'}`;
+}
+
+export function FoodGroup({
+  title, note, children,
+}: {
+  title: string;
+  note?: string;
+  children: ReactElement[];
+}): ReactElement {
+  return (
+    <section className="stack stack-2" aria-label={title}>
+      <p className="t-eyebrow">{title}</p>
+      <Card variant="flush"><div className="rows">{children}</div></Card>
+      {note ? <p className="t-sm muted-2">{note}</p> : null}
+    </section>
+  );
+}
+
+export function FoodRow({
+  food, sub, onChoose, onQuickAdd,
+}: {
+  food: FoodValues;
+  sub: string;
+  onChoose: () => void;
+  onQuickAdd?: () => void;
+}): ReactElement {
+  return (
+    <div className="food-row">
+      <button type="button" className="food-row-main" onClick={onChoose}>
+        <span className="title">{food.name}</span>
+        <span className="sub">{food.brand ? `${food.brand} · ${sub}` : sub}</span>
+      </button>
+      {onQuickAdd ? (
+        <IconButton icon="plus" label={`Juntar ${food.name}`} onClick={onQuickAdd} />
+      ) : null}
+    </div>
+  );
+}
+
+export function BarcodeGlyph(): ReactElement {
+  return (
+    <svg className="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M8 9v6M11 9v6M13.5 9v6M16 9v6" />
+    </svg>
+  );
+}

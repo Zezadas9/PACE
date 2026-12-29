@@ -9,7 +9,7 @@
 
 import type { ReactElement } from 'react';
 import { MEAL_TYPE_OPTIONS } from '../../core/constants';
-import type { Food, MealType } from '../../core/types';
+import type { MealType } from '../../core/types';
 import type { MealItemDraft } from '../../services/nutrition';
 import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
@@ -28,19 +28,19 @@ export interface PlanEntryDraft {
 }
 
 export function MealPlanForm({
-  draft, foods, onChange, onSave, onDelete, onEditFood, onClose,
+  draft, onChange, onAddFood, onScan, onEditItem, onSave, onDelete, onClose,
 }: {
   draft: PlanEntryDraft;
-  foods: Food[];
   onChange: (draft: PlanEntryDraft) => void;
+  onAddFood: () => void;
+  onScan: () => void;
+  onEditItem: (item: MealItemDraft) => void;
   onSave: (draft: PlanEntryDraft) => void;
   onDelete?: () => void;
-  onEditFood: (name: string) => void;
   onClose: () => void;
 }): ReactElement {
   const patch = (changes: Partial<PlanEntryDraft>): void => onChange({ ...draft, ...changes });
-  const ready = draft.weekdays.length > 0
-    && draft.items.some((item) => item.foodName.trim().length > 0);
+  const ready = draft.weekdays.length > 0 && draft.items.length > 0;
 
   return (
     <Sheet
@@ -82,27 +82,29 @@ export function MealPlanForm({
           />
         </Field>
 
-        <Field label="Hora" hint="Opcional.">
+        <Field label="Hora" htmlFor="plan-time">
           <TimeField
+            id="plan-time"
             value={draft.time ?? ''}
-            placeholder="13:00"
+            placeholder="Opcional"
             onChange={(time) => patch({ time: time || null })}
           />
         </Field>
 
         <ItemsEditor
           items={draft.items}
-          foods={foods}
-          onChange={(items) => patch({ items })}
-          onEditFood={onEditFood}
+          onAddFood={onAddFood}
+          onScan={onScan}
+          onEditItem={onEditItem}
         />
 
-        <Field label="Notas">
+        <Field label="Notas" htmlFor="plan-notes">
           <Input
+            id="plan-notes"
             value={draft.notes ?? ''}
             placeholder="Opcional"
             maxLength={160}
-            onChange={(notes) => patch({ notes: notes.trim() || null })}
+            onChange={(notes) => patch({ notes: notes.trimStart() || null })}
           />
         </Field>
       </div>

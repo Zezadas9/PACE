@@ -3,47 +3,165 @@
  *
  * Meals, the weekly plan, water and food-related goals.
  *
- * The food catalogue is deliberately behind one function, `resolveFood`. Today
- * it finds or creates a record from a typed name; when a real food database
- * arrives it becomes a lookup with a `source` of 'database', and nothing above
- * changes. The same seam is where a barcode scan would land.
+ * Um alimento chega de quatro sítios — escrito à mão, da tabela que vem com a
+ * aplicação, de um rótulo ou de um código de barras — e entra sempre pela mesma
+ * porta, `keepFood`, que não deixa o mesmo alimento ficar guardado duas vezes.
  */
 
 import { MEAL_ORDER } from '../core/constants';
+import { createFood, createNutritionGoal } from '../core/factories';
 import { createId } from '../core/utils/id';
-import { todayKey } from '../core/utils/date';
+import { addDaysToKey, toKey, todayKey } from '../core/utils/date';
 import type {
   DayKey, Food, FoodUnit, Meal, MealItem, MealPlan, MealPlanEntry, MealType,
   NutritionGoal, WaterEntry,
 } from '../core/types';
+import { sameBarcode } from '../domain/barcode';
+import { fold, rank, type FoodValues } from '../domain/foodTable';
 import * as nutrition from '../domain/nutrition';
+import type { FoodResult } from '../platform/types';
 import type { Repositories } from '../data/repositories';
 
 /* --- Foods ---------------------------------------------------------------------- */
 
+const sameName = (a: Pick<Food, 'name' | 'brand'>, b: Pick<Food, 'name' | 'brand'>): boolean =>
+  fold(a.name) === fold(b.name) && fold(a.brand ?? '') === fold(b.brand ?? '');
+
 /**
- * Finds a food by name or creates it.
+ * Este alimento, tal como a pessoa já o tem.
  *
- * Matching case-insensitively keeps "Aveia" and "aveia" as one record, so the
- * nutrition entered once is reused rather than split across near-duplicates.
+ * O mesmo código de barras, ou o mesmo nome e marca, é o mesmo alimento: sem
+ * isto, cada procura por "arroz" deixava mais um arroz na lista. Os valores que
+ * a pessoa já tinha ficam; só se preenche o que lhe faltava.
  */
-export function resolveFood(repos: Repositories, name: string): Food {
-  const trimmed = name.trim();
-  const existing = repos.foods
-    .all()
-    .find((candidate) => candidate.name.toLowerCase() === trimmed.toLowerCase());
-  return existing ?? repos.foods.create({ name: trimmed });
+export function asKnown(repos: Repositories, food: Food): Food {
+  const known = repos.foods.byId(food.id)
+    ?? (food.barcode ? findByBarcode(repos, food.barcode) : null)
+    ?? repos.foods.all().find((candidate) => sameName(candidate, food)
+      && !(candidate.barcode && food.barcode));
+  if (!known) return food;
+
+  const barcode = known.barcode ?? food.barcode;
+  if (nutrition.hasNutrition(known) || !nutrition.hasNutrition(food)) {
+    return barcode === known.barcode ? known : { ...known, barcode };
+  }
+  return {
+    ...food,
+    id: known.id,
+    createdAt: known.createdAt,
+    name: known.name,
+    brand: known.brand ?? food.brand,
+    gramsPerUnit: known.gramsPerUnit ?? food.gramsPerUnit,
+    gramsPerMl: known.gramsPerMl ?? food.gramsPerMl,
+    barcode,
+  };
+}
+
+/** Guarda o alimento, ou devolve o que já lá estava. */
+export function keepFood(repos: Repositories, food: Food): Food {
+  const next = asKnown(repos, food);
+  const stored = repos.foods.byId(next.id);
+  if (!stored) return repos.foods.insert(next);
+  if (stored === next) return stored;
+  return repos.foods.update(next.id, next) ?? stored;
 }
 
 export function saveFood(repos: Repositories, food: Food): Food {
   return repos.foods.update(food.id, food) ?? repos.foods.insert(food);
 }
 
+export function findByBarcode(repos: Repositories, code: string): Food | null {
+  return repos.foods.all().find((food) => sameBarcode(food.barcode, code)) ?? null;
+}
+
+/** O que veio de um rótulo, na forma em que a PACE guarda alimentos. */
+export function foodFromLabel(found: FoodResult, scanned: string | null = null): Food {
+  return createFood({
+    ...found,
+    name: found.name.slice(0, 80),
+    barcode: scanned ?? found.barcode,
+    source: scanned ? 'barcode' : 'database',
+  });
+}
+
+export function foodFromTable(values: FoodValues): Food {
+  return createFood(values);
+}
+
+export interface Portion {
+  quantity: number;
+  unit: FoodUnit;
+}
+
+/** Quanto se costuma pôr deste alimento, antes de haver um hábito para copiar. */
+export function defaultPortion(food: Food): Portion {
+  if (food.gramsPerUnit != null) {
+    // Num rótulo o peso é o de uma porção; num ovo é o de um ovo.
+    const label = food.source === 'database' || food.source === 'barcode';
+    return { quantity: 1, unit: label ? 'portion' : 'unit' };
+  }
+  if (food.gramsPerMl != null) return { quantity: 250, unit: 'ml' };
+  return { quantity: 100, unit: 'g' };
+}
+
+/** Um alimento da pessoa, com a quantidade da última vez. */
+export interface KnownFood {
+  food: Food;
+  last: Portion;
+  /** Quantas vezes apareceu em refeições. */
+  uses: number;
+}
+
+/** Os alimentos já usados, os mais frequentes e recentes primeiro. */
+export function knownFoods(repos: Repositories, type?: MealType): KnownFood[] {
+  const seen = new Map<string, { last: Portion; at: string; uses: number; score: number }>();
+  const today = todayKey();
+  for (const meal of repos.meals.all()) {
+    // O que se comeu na última semana pesa mais, e o que é desta refeição também.
+    const weight = (meal.date >= addDaysToKey(today, -7) ? 2 : 1) + (meal.type === type ? 3 : 0);
+    const at = `${meal.date} ${meal.time ?? ''} ${meal.createdAt}`;
+    for (const item of meal.items) {
+      const entry = seen.get(item.foodId);
+      const last = { quantity: item.quantity, unit: item.unit };
+      if (!entry) seen.set(item.foodId, { last, at, uses: 1, score: weight });
+      else {
+        entry.uses += 1;
+        entry.score += weight;
+        if (at > entry.at) { entry.at = at; entry.last = last; }
+      }
+    }
+  }
+  return repos.foods
+    .all()
+    .map((food) => {
+      const entry = seen.get(food.id);
+      return {
+        food,
+        last: entry?.last ?? defaultPortion(food),
+        uses: entry?.uses ?? 0,
+        score: entry?.score ?? 0,
+        at: entry?.at ?? food.createdAt,
+      };
+    })
+    .sort((a, b) => b.score - a.score || b.at.localeCompare(a.at))
+    .map(({ food, last, uses }) => ({ food, last, uses }));
+}
+
+export function searchKnown(known: KnownFood[], query: string, limit = 6): KnownFood[] {
+  return rank(query, known, ({ food }) => ({ name: food.name, also: food.brand ?? '' }), limit);
+}
+
 /* --- Meals ------------------------------------------------------------------------ */
 
+/**
+ * Uma linha de uma refeição que ainda não foi guardada.
+ *
+ * Leva o alimento inteiro, e não o nome: há dois iogurtes naturais de marcas
+ * diferentes, e pelo nome os dois eram o mesmo.
+ */
 export interface MealItemDraft {
   id: string;
-  foodName: string;
+  food: Food;
   quantity: number;
   unit: FoodUnit;
 }
@@ -58,20 +176,39 @@ export interface MealDraft {
   planEntryId: string | null;
 }
 
-export function emptyItemDraft(): MealItemDraft {
-  return { id: createId(), foodName: '', quantity: 100, unit: 'g' };
+export function itemDraft(food: Food, portion: Portion = defaultPortion(food)): MealItemDraft {
+  return { id: createId(), food, ...portion };
 }
 
 export function emptyMealDraft(date: DayKey = todayKey(), type: MealType = 'snack'): MealDraft {
-  return {
-    id: null,
-    date,
-    type,
-    time: null,
-    notes: null,
-    items: [emptyItemDraft()],
-    planEntryId: null,
-  };
+  return { id: null, date, type, time: null, notes: null, items: [], planEntryId: null };
+}
+
+/** As refeições grandes, com a hora (em minutos) a que cada uma costuma acabar. */
+const MAIN_MEALS: ReadonlyArray<{ type: MealType; from: number; to: number }> = [
+  { type: 'breakfast', from: 5 * 60, to: 11 * 60 },
+  { type: 'lunch', from: 11 * 60 + 30, to: 15 * 60 + 30 },
+  { type: 'dinner', from: 18 * 60 + 30, to: 23 * 60 },
+];
+
+/**
+ * Que refeição é esta, provavelmente.
+ *
+ * Hoje vale a hora: às 13h quem regista está a almoçar, e se o almoço já lá
+ * estiver é um snack. Noutro dia vale o que falta registar.
+ */
+export function suggestedMeal(
+  repos: Repositories,
+  date: DayKey,
+  now: Date = new Date(),
+): MealType {
+  const logged = new Set(repos.meals.where((meal) => meal.date === date).map((meal) => meal.type));
+  if (date !== toKey(now)) {
+    return MAIN_MEALS.find((meal) => !logged.has(meal.type))?.type ?? 'snack';
+  }
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const main = MAIN_MEALS.find((meal) => minutes >= meal.from && minutes < meal.to);
+  return main && !logged.has(main.type) ? main.type : 'snack';
 }
 
 export function draftFromMeal(meal: Meal, foods: Food[]): MealDraft {
@@ -86,25 +223,76 @@ export function draftFromMeal(meal: Meal, foods: Food[]): MealDraft {
   };
 }
 
-/** Draft rows become real items, creating any food the catalogue lacks. */
+/** Draft rows become real items, keeping any food the catalogue lacks. */
 export function toMealItems(repos: Repositories, items: MealItemDraft[]): MealItem[] {
-  return items
-    .filter((item) => item.foodName.trim().length > 0)
-    .map((item) => ({
-      id: item.id,
-      foodId: resolveFood(repos, item.foodName).id,
-      quantity: item.quantity,
-      unit: item.unit,
-    }));
+  return items.map((item) => ({
+    id: item.id,
+    foodId: keepFood(repos, item.food).id,
+    quantity: item.quantity,
+    unit: item.unit,
+  }));
 }
 
 export function draftItems(items: MealItem[], foods: Food[]): MealItemDraft[] {
   return items.map((item) => ({
     id: item.id,
-    foodName: foods.find((food) => food.id === item.foodId)?.name ?? '',
+    food: foods.find((food) => food.id === item.foodId)
+      ?? createFood({ id: item.foodId, name: 'Alimento' }),
     quantity: item.quantity,
     unit: item.unit,
   }));
+}
+
+/** O que uma refeição ainda por guardar vai somar. */
+export function draftTotals(items: MealItemDraft[]): nutrition.NutritionTotals {
+  return nutrition.totalsOf(
+    items.map((item) => ({ ...item, foodId: item.food.id })),
+    items.map((item) => item.food),
+  );
+}
+
+/** Uma refeição que se repete, pronta a registar outra vez. */
+export interface UsualMeal {
+  key: string;
+  items: MealItemDraft[];
+  names: string[];
+  kcal: number | null;
+  times: number;
+}
+
+/**
+ * As refeições habituais deste tipo.
+ *
+ * Quase toda a gente come o mesmo pequeno-almoço, e escolher os mesmos três
+ * alimentos todas as manhãs é o que faz desistir de registar. Os alimentos dizem
+ * se é a mesma refeição; as quantidades são as da última vez.
+ */
+export function usualMeals(repos: Repositories, type: MealType, limit = 3): UsualMeal[] {
+  const foods = repos.foods.all();
+  const groups = new Map<string, { meal: Meal; times: number }>();
+  const recent = repos.meals
+    .where((meal) => meal.type === type && meal.items.length > 0
+      && meal.date >= addDaysToKey(todayKey(), -60))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+  for (const meal of recent) {
+    const key = meal.items.map((item) => item.foodId).sort().join('|');
+    const group = groups.get(key);
+    if (group) group.times += 1;
+    else groups.set(key, { meal, times: 1 });
+  }
+
+  // `sort` mantém a ordem dos empates, e a ordem de entrada é a mais recente.
+  return [...groups]
+    .sort(([, a], [, b]) => b.times - a.times)
+    .slice(0, limit)
+    .map(([key, { meal, times }]) => ({
+      key,
+      times,
+      items: draftItems(meal.items, foods).map((item) => ({ ...item, id: createId() })),
+      names: namesOf(meal.items, foods),
+      kcal: nutrition.mealTotals(meal, foods).values.kcal,
+    }));
 }
 
 export function saveMeal(repos: Repositories, draft: MealDraft): Meal {
@@ -208,6 +396,39 @@ export function deleteGoal(repos: Repositories, goalId: string): void {
   repos.nutritionGoals.remove(goalId);
 }
 
+/** As metas do dia, todas de uma vez. `null` quer dizer "sem meta". */
+export type DailyTargetValues = Record<nutrition.DailyMetric, number | null>;
+
+export function dailyTargetValues(goals: NutritionGoal[]): DailyTargetValues {
+  const targets = nutrition.dailyTargets(goals);
+  return Object.fromEntries(
+    nutrition.DAILY_METRICS.map((metric) => [metric, targets[metric]?.target ?? null]),
+  ) as DailyTargetValues;
+}
+
+export function saveDailyTargets(
+  repos: Repositories,
+  values: DailyTargetValues,
+  titleOf: (goal: NutritionGoal) => string,
+): void {
+  for (const metric of nutrition.DAILY_METRICS) {
+    const target = values[metric];
+    const mine = repos.nutritionGoals.where(
+      (goal) => goal.metric === metric && goal.period === 'day' && goal.active,
+    );
+    if (target == null) {
+      for (const goal of mine) repos.nutritionGoals.remove(goal.id);
+      continue;
+    }
+    const current = mine[mine.length - 1];
+    if (current?.target === target) continue;
+    const next = { ...(current ?? createNutritionGoal({ metric, period: 'day' })), target };
+    // Um nome escrito pela pessoa fica; o automático leva o número novo.
+    const automatic = !current || current.title === '' || current.title === titleOf(current);
+    saveGoal(repos, automatic ? { ...next, title: titleOf(next) } : next, current?.id);
+  }
+}
+
 /* --- Screen model ----------------------------------------------------------------------- */
 
 /** One row in the day: either a logged meal or a plan entry still to do. */
@@ -226,7 +447,10 @@ export interface NutritionDay {
   meals: DayMeal[];
   totals: nutrition.NutritionTotals;
   waterMl: number;
+  /** Os objetivos que não cabem no cartão do dia nem no da água. */
   goals: nutrition.NutritionProgress[];
+  targets: Partial<Record<nutrition.DailyMetric, nutrition.NutritionProgress>>;
+  average: nutrition.DayAverage;
   consistency: nutrition.LoggingStreak;
   calories: Array<{ date: DayKey; kcal: number | null }>;
   /** True when at least one logged food has no nutrition entered. */
@@ -270,18 +494,63 @@ export function nutritionDay(
   ].sort(byMealOrder);
 
   const totals = nutrition.dayTotals(allMeals, foods, date);
+  const water = repos.waterEntries.all();
+  const allGoals = repos.nutritionGoals.all();
+  const daily = nutrition.dailyTargets(allGoals);
+  const shown = new Set(Object.values(daily).map((goal) => goal.id));
 
   return {
     date,
     meals: rows,
     totals,
-    waterMl: nutrition.waterOn(repos.waterEntries.all(), date),
+    waterMl: nutrition.waterOn(water, date),
     goals: nutrition.activeGoalProgress(
-      repos.nutritionGoals.all(), allMeals, foods, repos.waterEntries.all(), date,
+      allGoals.filter((goal) => !shown.has(goal.id)), allMeals, foods, water, date,
     ),
+    targets: Object.fromEntries(Object.entries(daily).map(
+      ([metric, goal]) => [metric, nutrition.goalProgress(goal, allMeals, foods, water, date)],
+    )),
+    average: nutrition.averageDay(allMeals, foods, 7, date),
     consistency: nutrition.loggingConsistency(allMeals, 30, date),
     calories: nutrition.dailyCalories(allMeals, foods, 14, date),
     hasUnknowns: Object.values(totals.unknown).some((count) => count > 0),
+  };
+}
+
+/* --- O que a IA lê -------------------------------------------------------------------- */
+
+/**
+ * Os últimos dias já somados.
+ *
+ * As contas fazem-se aqui, com o que não se sabe contado à parte, e não no
+ * servidor nem no modelo: somar refeições é onde um modelo se engana.
+ */
+export function nutritionDigest(
+  repos: Repositories,
+  today: DayKey = todayKey(),
+  days = 7,
+): nutrition.NutritionDigest {
+  const foods = repos.foods.all();
+  const meals = repos.meals.all();
+  const out: nutrition.DigestDay[] = [];
+  for (let i = 0; i < days; i += 1) {
+    const date = addDaysToKey(today, -i);
+    const totals = nutrition.dayTotals(meals, foods, date);
+    if (totals.itemCount === 0) continue;
+    out.push({
+      date,
+      meals: meals.filter((meal) => meal.date === date).length,
+      ...totals.values,
+      unknownItems: totals.unknown.kcal,
+    });
+  }
+  const targets = nutrition.dailyTargets(repos.nutritionGoals.all());
+  return {
+    days: out,
+    targets: nutrition.DAILY_METRICS.flatMap((metric) => {
+      const goal = targets[metric];
+      return goal ? [{ metric, target: goal.target }] : [];
+    }),
   };
 }
 

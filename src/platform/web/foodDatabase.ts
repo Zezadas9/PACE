@@ -10,17 +10,39 @@
  * A aplicação continua a funcionar com o que sempre teve: escrever à mão.
  */
 
-import type { FoodDatabasePort, FoodResult } from '../types';
+import type { BarcodeLookup, FoodDatabasePort, FoodResult } from '../types';
 import { cardHeaders } from './licence';
 
 /** Mais do que o Worker espera pela base de dados, para ser ele a decidir. */
 const TIMEOUT_MS = 14_000;
 
 /** O que chega da rede é dados, não uma promessa: confirma-se a forma. */
-function isFood(value: unknown): value is FoodResult {
-  if (!value || typeof value !== 'object') return false;
-  const food = value as Partial<FoodResult>;
-  return typeof food.name === 'string' && food.name.trim().length > 0;
+function toResult(value: unknown): FoodResult | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Record<string, unknown>;
+  const text = (key: string): string | null => {
+    const found = raw[key];
+    return typeof found === 'string' && found.trim() !== '' ? found.trim() : null;
+  };
+  // Um servidor mais antigo não manda os pesos: ficam por saber, e é tudo.
+  const number = (key: string): number | null => {
+    const found = raw[key];
+    return typeof found === 'number' && Number.isFinite(found) && found >= 0 ? found : null;
+  };
+  const name = text('name');
+  if (!name) return null;
+  return {
+    barcode: text('barcode'),
+    name,
+    brand: text('brand'),
+    kcalPer100g: number('kcalPer100g'),
+    proteinPer100g: number('proteinPer100g'),
+    carbsPer100g: number('carbsPer100g'),
+    fatPer100g: number('fatPer100g'),
+    fiberPer100g: number('fiberPer100g'),
+    gramsPerUnit: number('gramsPerUnit') || null,
+    gramsPerMl: number('gramsPerMl') || null,
+  };
 }
 
 export class RemoteFoodDatabase implements FoodDatabasePort {
@@ -31,7 +53,8 @@ export class RemoteFoodDatabase implements FoodDatabasePort {
     return this.baseUrl.trim() !== '';
   }
 
-  private async ask(params: string): Promise<FoodResult[]> {
+  /** `null` quando não houve resposta, para não passar por "não existe". */
+  private async ask(params: string): Promise<FoodResult[] | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
@@ -39,28 +62,30 @@ export class RemoteFoodDatabase implements FoodDatabasePort {
         `${this.baseUrl.replace(/\/+$/, '')}/api/foods?${params}`,
         { signal: controller.signal, headers: cardHeaders() },
       );
-      if (!response.ok) return [];
+      if (!response.ok) return null;
       const payload: unknown = await response.json();
       const foods = (payload as { foods?: unknown })?.foods;
-      return Array.isArray(foods) ? foods.filter(isFood) : [];
+      if (!Array.isArray(foods)) return null;
+      return foods.map(toResult).filter((food): food is FoodResult => food != null);
     } catch {
-      // Sem rede, sem resultados. Não é um erro do programa.
-      return [];
+      return null;
     } finally {
       clearTimeout(timer);
     }
   }
 
-  async search(query: string): Promise<FoodResult[]> {
+  async search(query: string): Promise<FoodResult[] | null> {
     const term = query.trim();
     if (term.length < 2) return [];
     return this.ask(`q=${encodeURIComponent(term)}`);
   }
 
-  async byBarcode(barcode: string): Promise<FoodResult | null> {
+  async byBarcode(barcode: string): Promise<BarcodeLookup> {
     const code = barcode.replace(/[^0-9]/g, '');
-    if (code.length < 8) return null;
-    return (await this.ask(`barcode=${code}`))[0] ?? null;
+    if (code.length < 8) return { kind: 'missing' };
+    const foods = await this.ask(`barcode=${code}`);
+    if (!foods) return { kind: 'offline' };
+    return foods[0] ? { kind: 'found', food: foods[0] } : { kind: 'missing' };
   }
 }
 
@@ -70,11 +95,11 @@ export class UnavailableFoodDatabase implements FoodDatabasePort {
     return false;
   }
 
-  async search(): Promise<FoodResult[]> {
-    return [];
+  async search(): Promise<null> {
+    return null;
   }
 
-  async byBarcode(): Promise<null> {
-    return null;
+  async byBarcode(): Promise<BarcodeLookup> {
+    return { kind: 'offline' };
   }
 }

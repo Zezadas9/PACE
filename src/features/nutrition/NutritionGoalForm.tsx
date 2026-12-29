@@ -29,10 +29,11 @@ export function describeNutritionGoal(goal: NutritionGoal): string {
   return `${label}: ${goal.target}${unit ? ` ${unit}` : ''} ${when}`.replace(/\s+/g, ' ');
 }
 
-function defaultTarget(metric: NutritionGoalMetric): number {
+/** Só onde há um número óbvio. Calorias e macros ficam por escrever. */
+function defaultTarget(metric: NutritionGoalMetric): number | null {
   if (metric === 'water') return 2000;
   if (metric === 'meals') return 3;
-  return 100;
+  return null;
 }
 
 export function NutritionGoalForm({
@@ -47,6 +48,12 @@ export function NutritionGoalForm({
     () => existing ?? createNutritionGoal({ metric: 'water', target: 2000 }),
   );
 
+  // O texto do campo vive à parte: um campo que se pode limpar passa por vazio, e
+  // vazio não é 1.
+  const [target, setTarget] = useState(String(goal.target));
+  const parsed = Math.round(Number(target.replace(',', '.')));
+  const valid = target.trim() !== '' && Number.isFinite(parsed) && parsed >= 1;
+
   const patch = (changes: Partial<NutritionGoal>): void => {
     setGoal((current) => ({ ...current, ...changes }));
   };
@@ -54,7 +61,7 @@ export function NutritionGoalForm({
   return (
     <Sheet
       title={existing ? 'Editar objetivo' : 'Novo objetivo'}
-      subtitle={describeNutritionGoal(goal)}
+      subtitle={valid ? describeNutritionGoal(goal) : undefined}
       onClose={onClose}
       footer={
         <>
@@ -64,6 +71,7 @@ export function NutritionGoalForm({
           <Button
             variant="primary"
             label="Guardar"
+            disabled={!valid}
             onClick={() => onSave({
               ...goal,
               title: goal.title.trim() || describeNutritionGoal(goal),
@@ -80,11 +88,15 @@ export function NutritionGoalForm({
                 key={option.id}
                 label={option.label}
                 pressed={goal.metric === option.id}
-                onClick={() => patch({
-                  metric: option.id,
-                  target: defaultTarget(option.id),
-                  unit: option.id === 'custom' ? goal.unit : null,
-                })}
+                onClick={() => {
+                  const next = defaultTarget(option.id);
+                  setTarget(next == null ? '' : String(next));
+                  patch({
+                    metric: option.id,
+                    target: next ?? goal.target,
+                    unit: option.id === 'custom' ? goal.unit : null,
+                  });
+                }}
               />
             ))}
           </div>
@@ -113,24 +125,27 @@ export function NutritionGoalForm({
           />
         </Field>
 
-        <Field label="Meta">
+        <Field label="Meta" htmlFor="goal-target">
           <Input
+            id="goal-target"
             type="number"
             inputMode="numeric"
             unit={unitFor(goal) || undefined}
             min={1}
-            value={goal.target}
+            value={target}
             onChange={(value) => {
-              const parsed = Number(value.replace(',', '.'));
-              if (Number.isFinite(parsed)) patch({ target: Math.max(1, Math.round(parsed)) });
+              setTarget(value);
+              const next = Math.round(Number(value.replace(',', '.')));
+              if (value.trim() !== '' && Number.isFinite(next) && next >= 1) patch({ target: next });
             }}
           />
         </Field>
 
-        <Field label="Nome" hint="Deixa vazio para usar a descrição automática.">
+        <Field label="Nome" htmlFor="goal-title" hint="Deixa vazio para usar a descrição automática.">
           <Input
+            id="goal-title"
             value={goal.title}
-            placeholder={describeNutritionGoal(goal)}
+            placeholder={valid ? describeNutritionGoal(goal) : 'Opcional'}
             maxLength={60}
             onChange={(title) => patch({ title })}
           />

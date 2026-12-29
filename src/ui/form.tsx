@@ -1,6 +1,11 @@
 /** Form controls. */
 
-import type { ReactElement, ReactNode } from 'react';
+import {
+  createContext, useContext, useId, type ReactElement, type ReactNode,
+} from 'react';
+
+/** O rótulo do campo à volta, para um controlo sem nome próprio o usar. */
+export const FieldLabel = createContext<string | undefined>(undefined);
 
 export function Field({
   label, hint, error, children, htmlFor,
@@ -11,10 +16,11 @@ export function Field({
   children: ReactNode;
   htmlFor?: string;
 }): ReactElement {
+  const labelId = useId();
   return (
     <div className="field">
-      {label ? <label htmlFor={htmlFor}>{label}</label> : null}
-      {children}
+      {label ? <label id={labelId} htmlFor={htmlFor}>{label}</label> : null}
+      <FieldLabel.Provider value={label ? labelId : undefined}>{children}</FieldLabel.Provider>
       {error ? <span className="error">{error}</span> : null}
       {!error && hint ? <span className="hint">{hint}</span> : null}
     </div>
@@ -45,13 +51,16 @@ export interface InputProps {
   maxLength?: number;
   invalid?: boolean;
   autoComplete?: string;
+  /** Para um campo sem rótulo à vista: é o que o leitor de ecrã diz. */
+  ariaLabel?: string;
 }
 
 export function Input({
   id, type = 'text', value, defaultValue, onChange, onBlur, placeholder, unit,
-  inputMode, min, max, step, maxLength, invalid, autoComplete = 'off',
+  inputMode, min, max, step, maxLength, invalid, autoComplete = 'off', ariaLabel,
 }: InputProps): ReactElement {
   const controlled = value !== undefined;
+  const fieldLabel = useContext(FieldLabel);
 
   const field = (
     <input
@@ -69,6 +78,8 @@ export function Input({
       maxLength={maxLength}
       autoComplete={autoComplete}
       aria-invalid={invalid || undefined}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : fieldLabel}
       onBlur={onBlur ? (event) => onBlur(event.target.value) : undefined}
     />
   );

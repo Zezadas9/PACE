@@ -346,42 +346,81 @@ convertido na entrada. Mililitros só viram gramas se o alimento tiver densidade
 (`gramsPerMl`); unidades só se tiver peso por unidade (`gramsPerUnit`). 1 ml = 1 g
 é verdade para a água e falso para o azeite, por isso não se assume.
 
-Quando falta esse dado, o ecrã diz exatamente o que falta ("Falta o peso de 1
-unidade") e abre o alimento a um toque — que é o momento em que a pessoa sabe a
-resposta.
+Os valores guardam-se por 100 g. Num rótulo de bebida, que os dá por 100 ml,
+`gramsPerMl` fica a 1 e as contas batem certo em mililitros.
+
+### De onde vem um alimento
+
+A folha "Adicionar alimento" (`FoodPicker.tsx`) tem uma procura só, que olha para
+três sítios por esta ordem:
+
+1. **Os alimentos da pessoa** — os mais usados primeiro, com a quantidade da
+   última vez. O `+` junta-os sem mais perguntas.
+2. **Alimentos comuns** — 226 alimentos que vêm com a aplicação
+   (`src/domain/foodTableData.ts`) e funcionam sem rede. Os valores são os da
+   tabela do USDA (SR28, domínio público), medidos em laboratório. O ficheiro é
+   gerado: a lista e os nomes em português estão em `tools/foods.txt`, e
+   `python3 tools/build-foods.py <pasta do SR28>` volta a criá-lo. Nos EUA os
+   hidratos incluem a fibra; o gerador desconta-a, para ficarem como num rótulo
+   europeu.
+3. **Rótulos** — o Open Food Facts, através do Worker.
+
+`Food.source` diz sempre de onde vieram os valores (`manual`, `table`,
+`database`, `barcode`, `ai_estimate`), e corrigir um deles à mão passa-o a
+`manual`. Todos entram pela mesma porta, `keepFood()` em
+`src/services/nutrition.ts`: o mesmo código de barras, ou o mesmo nome e marca, é
+o mesmo alimento, e os valores que a pessoa já tinha nunca são trocados.
+
+Uma refeição que se repete aparece em "Costumas comer", e regista-se com um toque.
+
+### Código de barras
+
+O Safari não lê códigos de barras sozinho, por isso a leitura é feita no
+telemóvel com o ZXing em WebAssembly (`zxing-wasm`, MIT; o ZXing-C++ é Apache
+2.0). É quase 1 MB, vem do próprio site e só se descarrega quando alguém abre o
+leitor. A imagem da câmara não sai do telemóvel; o que sai é o número.
+
+- O leitor é um port (`platform.scanner`), como o GPS e a voz: uma aplicação
+  nativa troca-o sem mexer nos ecrãs.
+- Um código só conta quando duas leituras seguidas concordam e o algarismo de
+  controlo bate certo.
+- Sem câmara, há a fotografia do código e o número escrito à mão.
+- "Não existe" e "não consegui procurar" são respostas diferentes. Um produto que
+  não exista cria-se com o código já posto, e da vez seguinte é encontrado sem
+  rede.
 
 ### Diário, plano e histórico
 
 Três vistas, porque são três perguntas diferentes:
 
-- **Diário** — o dia que se está a viver: energia e os cinco nutrientes, água com
-  adição rápida e anulação, refeições registadas e as do plano ainda por marcar,
-  objetivos. A navegação de datas é ilimitada, como na agenda.
+- **Diário** — o dia que se está a viver: energia e nutrientes contra as metas,
+  água com adição rápida e anulação, refeições registadas e as do plano ainda por
+  marcar. A navegação de datas é ilimitada, como na agenda.
 - **Plano** — a semana decidida com antecedência: dia → refeição → alimentos →
   quantidades. Escolher vários dias de uma vez cria uma entrada por dia, porque
   "almoço igual de segunda a sexta" é o caso normal. Marcar como feita copia os
   itens para uma refeição real, e o plano fica intacto.
-- **Histórico** — consistência do registo (dias registados, seguidos, %),
-  energia dos últimos 14 dias e as últimas refeições. A consistência mede **o
+- **Histórico** — consistência do registo (dias registados, seguidos, %), a média
+  por dia, energia dos últimos 14 dias e as últimas refeições. A média conta só
+  dias com registo: um dia por registar não é um dia sem comer. A consistência mede **o
   hábito de registar, não a qualidade da alimentação** — a app não classifica o
   que se come.
 
 ### Objetivos
 
 Calorias, proteína, hidratos, gordura, fibra, água, número de refeições ou um
-objetivo próprio, por dia ou por semana. A app **não sugere números**: uma meta é
-uma decisão de quem a define, e nada aqui é uma recomendação médica. Num objetivo
+objetivo próprio, por dia ou por semana. As metas do dia preenchem-se todas na
+mesma folha, e um campo vazio é "sem meta". A app **não sugere números**: uma meta
+é uma decisão de quem a define, e nada aqui é uma recomendação médica. O que faz é
+a conta das calorias que os macros escritos dão. Num objetivo
 "outro", a PACE assume que não sabe medir e diz "acompanhado por ti" em vez de
 inventar progresso.
 
-### O que fica preparado (e não implementado)
+### O que a IA lê
 
-- `Food.source` já distingue `manual` · `database` · `barcode`, e há um único
-  ponto de entrada — `resolveFood()` em `src/services/nutrition.ts` — onde uma
-  base de dados de alimentos ou um leitor de códigos de barras entra sem tocar em
-  mais nada.
-- A IA nutricional **não** foi implementada nesta fase, por pedido. O domínio é
-  puro e já devolve o que uma camada dessas precisaria de ler.
+Com a categoria autorizada, o pedido leva os últimos sete dias já somados
+(`nutritionDigest()`), com o que não se sabe contado à parte. As contas fazem-se na
+aplicação, e não no modelo.
 
 ---
 
@@ -1123,7 +1162,6 @@ quando `data-native="true"`.
 
 ## O que falta (fases seguintes)
 
-- Leitura de código de barras.
 - GPS com o ecrã bloqueado e Apple Health: o iPhone só os dá a aplicações
   nativas. Até lá, o percurso diz quando lhe falta um bocado.
 - Empacotamento nativo, seguindo a secção acima.

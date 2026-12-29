@@ -44,6 +44,14 @@ button { cursor: pointer; }
 
 img, svg { display: block; max-width: 100%; }
 
+/* O traço de todos os ícones. Sem isto, um sítio que se esqueça de o definir
+   mostra o ícone cheio de preto, que no tema escuro é não o mostrar. O `:where`
+   não pesa nada: qualquer regra de um componente continua a ganhar. */
+:where(.line-icon) {
+  stroke: currentColor; fill: none;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
 a { color: inherit; text-decoration: none; }
 
 :focus { outline: none; }

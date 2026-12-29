@@ -8,33 +8,105 @@ import { MEAL_LABELS, WATER_PRESETS } from '../../core/constants';
 import type { NutritionGoal } from '../../core/types';
 import { mediumDate } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
-import type { NutritionProgress, NutritionTotals } from '../../domain/nutrition';
+import type {
+  DayAverage, Nutrient, NutritionProgress, NutritionTotals,
+} from '../../domain/nutrition';
 import type { DayMeal, NutritionDay } from '../../services/nutrition';
 import { Card, SectionHeader } from '../../ui/primitives';
-import { EmptyState, Metric, ProgressBar, Row, Rows } from '../../ui/data';
+import {
+  EmptyState, Metric, ProgressBar, Ring, Row, Rows,
+} from '../../ui/data';
 import { BarChart, type ChartPoint } from '../../ui/charts';
 import { BrandIcon } from '../../ui/BrandIcon';
-import { NutrientGrid, unknownNote } from './nutrients';
+import { NUTRIENT_LABELS, NutrientLine, unknownNote } from './nutrients';
 import { describeNutritionGoal, unitFor } from './NutritionGoalForm';
 
-export function TotalsCard({ totals }: { totals: NutritionTotals }): ReactElement {
+const MACROS: readonly Nutrient[] = ['protein', 'carbs', 'fat', 'fiber'];
+
+/**
+ * O dia num cartão: as calorias, os macros, e quanto falta para as metas.
+ *
+ * Sem metas são só números. Um dia de comida sem rótulos lê-se como
+ * desconhecido, nunca como zero calorias.
+ */
+export function DayCard({
+  totals, targets, onTargets,
+}: {
+  totals: NutritionTotals;
+  targets: NutritionDay['targets'];
+  onTargets: () => void;
+}): ReactElement {
   const kcal = totals.values.kcal;
+  const goal = targets.calories?.target ?? null;
+  const value = kcal == null ? '—' : format.number(Math.round(kcal), 0);
+  const missing = totals.unknown.kcal > 0;
+  const partial = (['kcal', ...MACROS] as const).some(
+    (nutrient) => totals.values[nutrient] != null && totals.unknown[nutrient] > 0,
+  );
+  const targetOf: Partial<Record<Nutrient, number>> = {
+    protein: targets.protein?.target,
+    carbs: targets.carbs?.target,
+    fat: targets.fat?.target,
+    fiber: targets.fiber?.target,
+  };
+  const hasTargets = Object.keys(targets).length > 0;
 
   return (
     <Card>
-      <p className="t-eyebrow">Energia de hoje</p>
-      <p className="t-display" style={{ marginTop: '0.35rem' }}>
-        {kcal == null ? '—' : format.number(Math.round(kcal), 0)}
-      </p>
-      {/* A day of unlabelled food reads as unknown, never as zero calories. */}
-      <p className="t-sm muted-2">
-        {kcal == null ? 'sem valores nutricionais' : 'kcal'}
-      </p>
-      <div style={{ marginTop: '1.25rem' }}>
-        <NutrientGrid totals={totals} />
+      <div className="row row-between">
+        <p className="t-eyebrow">Energia e nutrientes</p>
+        <button type="button" className="card-link" onClick={onTargets}>
+          {hasTargets ? 'Metas' : 'Definir metas'}
+        </button>
       </div>
+      <div className="day-energy">
+        {goal != null ? (
+          <Ring
+            progress={(kcal ?? 0) / goal}
+            size={112}
+            stroke={9}
+            label={kcal != null && missing ? `${value}*` : value}
+            sublabel="kcal"
+            ariaLabel={`${value} de ${format.number(goal, 0)} kcal`}
+          />
+        ) : null}
+        <div className="grow">
+          {goal == null ? (
+            <p className="t-display">
+              {value}{kcal != null && missing ? <i className="partial">*</i> : null}
+            </p>
+          ) : null}
+          <p className="t-sm muted">{energyNote(kcal, goal, missing)}</p>
+        </div>
+      </div>
+      <div className="nutrient-lines">
+        {MACROS.map((nutrient) => (
+          <NutrientLine
+            key={nutrient}
+            nutrient={nutrient}
+            totals={totals}
+            target={targetOf[nutrient] ?? null}
+          />
+        ))}
+      </div>
+      {partial ? (
+        /* Sem contagem de propósito: a cada nutriente pode faltar um número
+           diferente de alimentos. */
+        <p className="nutrient-note t-sm muted-2">
+          * Há alimentos sem este valor: o total real é maior.
+        </p>
+      ) : null}
     </Card>
   );
+}
+
+function energyNote(kcal: number | null, goal: number | null, missing: boolean): string {
+  if (goal == null) return kcal == null ? 'sem valores nutricionais' : 'kcal';
+  const left = Math.round(goal - (kcal ?? 0));
+  const aim = `Meta de ${format.kcal(goal)}`;
+  if (left <= 0) return left === 0 ? `${aim}, cumprida.` : `${aim}. Passaste ${format.number(-left, 0)}.`;
+  // Com alimentos por contar já se comeu mais do que isto, e falta menos.
+  return `${aim}. Faltam ${missing ? 'no máximo ' : ''}${format.number(left, 0)}.`;
 }
 
 export function WaterCard({
@@ -93,48 +165,40 @@ export function WaterCard({
   );
 }
 
+/** Os objetivos que não são metas do dia: por semana, de refeições, próprios. */
 export function GoalsSection({
   goals, onAdd, onEdit,
 }: {
   goals: NutritionProgress[];
   onAdd: () => void;
   onEdit: (goal: NutritionGoal) => void;
-}): ReactElement {
+}): ReactElement | null {
+  if (goals.length === 0) return null;
   return (
     <section>
-      <SectionHeader title="Objetivos" actionLabel="Novo" onAction={onAdd} />
-      {goals.length === 0 ? (
-        <EmptyState
-          brand="objetivos"
-          title="Sem objetivos"
-          body="Ex.: 2 000 ml de água por dia, ou 3 refeições registadas."
-          actionLabel="Criar objetivo"
-          onAction={onAdd}
-        />
-      ) : (
-        <div className="stack stack-3">
-          {goals.map((progress) => (
-            <button
-              key={progress.goal.id}
-              type="button"
-              className="goal-card"
-              data-complete={String(progress.complete)}
-              onClick={() => onEdit(progress.goal)}
-            >
-              <div className="row row-between">
-                <span className="title">
-                  {progress.goal.title || describeNutritionGoal(progress.goal)}
-                </span>
-                <span className="t-num">
-                  {progress.current == null ? '—' : `${Math.round(progress.ratio * 100)}%`}
-                </span>
-              </div>
-              <ProgressBar ratio={progress.ratio} />
-              <span className="sub t-sm muted">{goalNote(progress)}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <SectionHeader title="Outros objetivos" actionLabel="Novo" onAction={onAdd} />
+      <div className="stack stack-3">
+        {goals.map((progress) => (
+          <button
+            key={progress.goal.id}
+            type="button"
+            className="goal-card"
+            data-complete={String(progress.complete)}
+            onClick={() => onEdit(progress.goal)}
+          >
+            <div className="row row-between">
+              <span className="title">
+                {progress.goal.title || describeNutritionGoal(progress.goal)}
+              </span>
+              <span className="t-num">
+                {progress.current == null ? '—' : `${Math.round(progress.ratio * 100)}%`}
+              </span>
+            </div>
+            <ProgressBar ratio={progress.ratio} />
+            <span className="sub t-sm muted">{goalNote(progress)}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -257,6 +321,50 @@ export function PlanSection({
   );
 }
 
+/** O que se comeu em média, só nos dias em que se registou. */
+function AverageSection({
+  average, targets,
+}: {
+  average: DayAverage;
+  targets: NutritionDay['targets'];
+}): ReactElement | null {
+  if (average.days === 0) return null;
+  const goal = targets.calories?.target;
+  const days = average.days === 1 ? 'o único dia registado' : `os ${average.days} dias registados`;
+  return (
+    <section>
+      <SectionHeader title="Média por dia" />
+      <Card variant="quiet">
+        <div className="grid-2">
+          <Metric
+            label={goal == null ? 'Energia' : `Energia, meta ${format.number(goal, 0)}`}
+            value={average.values.kcal == null ? '—' : format.number(Math.round(average.values.kcal), 0)}
+            suffix="kcal"
+          />
+          {MACROS.slice(0, 3).map((nutrient) => {
+            const value = average.values[nutrient];
+            const target = targets[nutrient as 'protein' | 'carbs' | 'fat']?.target;
+            return (
+              <Metric
+                key={nutrient}
+                label={NUTRIENT_LABELS[nutrient] + (target == null ? '' : `, meta ${format.number(target, 0)}`)}
+                value={value == null ? '—' : format.number(Math.round(value), 0)}
+                suffix="g"
+              />
+            );
+          })}
+        </div>
+        <p className="t-sm muted-2" style={{ marginTop: '0.9rem' }}>
+          {`Conta ${days} nos 7 anteriores ao dia aberto.`}
+          {average.incompleteDays > 0
+            ? ` Em ${average.incompleteDays} ${average.incompleteDays === 1 ? 'faltavam' : 'deles faltavam'} valores de alguns alimentos: a média real é maior.`
+            : ''}
+        </p>
+      </Card>
+    </section>
+  );
+}
+
 export function HistorySection({
   day, recent, onOpen,
 }: {
@@ -298,6 +406,8 @@ export function HistorySection({
           </p>
         </Card>
       </section>
+
+      <AverageSection average={day.average} targets={day.targets} />
 
       <section>
         <SectionHeader title="Energia (14 dias)" />

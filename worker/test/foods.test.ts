@@ -115,3 +115,47 @@ describe('registos que se contradizem', () => {
     })).not.toBeNull();
   });
 });
+
+/** O que o rotulo diz sobre porcoes e sobre o que se bebe. */
+describe('porções e líquidos', () => {
+  const milk = {
+    code: '5601234567890',
+    product_name: 'Leite meio-gordo',
+    brands: 'Mimosa',
+    nutriments: {
+      'energy-kcal_100g': 47, proteins_100g: 3.3, carbohydrates_100g: 4.9, fat_100g: 1.6,
+    },
+  };
+
+  it('aceita o peso da porção em texto, que é como ele vem', () => {
+    const food = toFood({ ...milk, serving_quantity: '250', product_quantity_unit: 'ml' });
+    expect(food).toMatchObject({ gramsPerUnit: 250, gramsPerMl: 1 });
+    expect(foodResultSchema.safeParse(food).success).toBe(true);
+  });
+
+  it('não chama líquido ao que se pesa em gramas', () => {
+    expect(toFood({ ...milk, product_quantity_unit: 'g' })?.gramsPerMl).toBeNull();
+    expect(toFood(milk)).toMatchObject({ gramsPerUnit: null, gramsPerMl: null });
+  });
+
+  it('ignora uma porção impossível', () => {
+    expect(toFood({ ...milk, serving_quantity: '0' })?.gramsPerUnit).toBeNull();
+    expect(toFood({ ...milk, serving_quantity: '50000' })?.gramsPerUnit).toBeNull();
+    expect(toFood({ ...milk, serving_quantity: 'um copo' })?.gramsPerUnit).toBeNull();
+  });
+
+  it('num código de barras devolve o nome mesmo sem valores', () => {
+    const empty = { ...milk, nutriments: {} };
+    expect(toFood(empty)).toBeNull();
+    expect(toFood(empty, { evenWithoutValues: true })).toMatchObject({
+      name: 'Leite meio-gordo', brand: 'Mimosa', kcalPer100g: null, proteinPer100g: null,
+    });
+  });
+
+  it('num código de barras deita fora valores que se contradizem', () => {
+    const wrong = { ...milk, nutriments: { ...milk.nutriments, 'energy-kcal_100g': 900 } };
+    expect(toFood(wrong, { evenWithoutValues: true })).toMatchObject({
+      name: 'Leite meio-gordo', kcalPer100g: null, fatPer100g: null,
+    });
+  });
+});
