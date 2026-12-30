@@ -42,11 +42,15 @@ const sum = (values: number[]): number => values.reduce((total, value) => total 
 const weekday = (date: DayKey): string => WEEKDAYS[fromKey(date)?.getDay() ?? 0] ?? '';
 const minutesOf = ({ durationSec }: { durationSec: number | null }): number => Math.round((durationSec ?? 0) / 60);
 
+/** Do primeiro dia para o último: é a ordem em que se conta uma semana. */
+const inOrder = <T extends { date: DayKey }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => a.date.localeCompare(b.date));
+
 /** Um texto da pessoa numa linha só, para não se fazer passar por outra. */
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim().slice(0, 60);
 
 function training(data: WeekData, days: DayKey[], feedback: boolean): string[] {
-  const done = data.sessions.filter((session) => session.completed && days.includes(session.date));
+  const done = inOrder(data.sessions.filter((session) => session.completed && days.includes(session.date)));
   // Um plano criado depois não era para fazer naquela semana.
   const due = sum(days.map((date) => workoutsForDay(data.workouts, date)
     .filter((workout) => workout.createdAt.slice(0, 10) <= date).length));
@@ -64,7 +68,7 @@ function training(data: WeekData, days: DayKey[], feedback: boolean): string[] {
 }
 
 function activity(data: WeekData, days: DayKey[]): string[] {
-  const done = data.activities.filter((entry) => entry.endedAt !== null && days.includes(entry.date));
+  const done = inOrder(data.activities.filter((entry) => entry.endedAt !== null && days.includes(entry.date)));
   if (done.length === 0) return [];
   const km = (entry: ActivitySession): number => (entry.distanceM ?? 0) / 1000;
   return [

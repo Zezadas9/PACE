@@ -478,8 +478,9 @@ deliberadamente repetitiva, para se ver o que cada autorização abre. Uma
 categoria desligada não chega ao motor vazia por acaso: chega vazia por
 construção, e é por isso que a resposta consegue dizer honestamente que não sabe.
 
-O sono aparece na lista e fica desativado: ainda não há dados de sono na PACE, e
-prometer o contrário seria mentir com uma caixa de seleção.
+O resumo da semana segue a mesma regra: `domain/week.ts` faz as contas da semana
+que acabou só com as categorias autorizadas, e a IA recebe-as já feitas e escreve
+o texto. O que a pessoa não autorizou vai dito como tal, e não como "sem registos".
 
 ### O que faz
 
@@ -806,6 +807,17 @@ capaz e mais caro) sem tocar em código. Os modelos 5.5 e 5.6 já não servem as
 recusam a ferramenta obrigatória e o `thinking` desligado que `worker/src/anthropic.ts`
 usa, e pedem mudanças lá.
 
+`ANTHROPIC_MODEL_SIMPLE` é a IA mais simples, `claude-haiku-5-5`, que só responde na
+Max depois de gastas as perguntas do mês. Para comparar as duas com uma pergunta
+verdadeira, com a chave em `worker/.dev.vars`:
+
+```bash
+npm run worker:comparar -- prato.jpg
+npm run worker:comparar -- "Faz-me um treino de pernas de 30 minutos"
+```
+
+Mostra as duas respostas, o tempo e o custo de cada uma. Gasta a tua chave.
+
 **Chaves ligadas a uma identidade.** Se a chave da Anthropic estiver ligada à
 tua conta e não a um espaço de trabalho, a API responde `400` a dizer que falta
 o `anthropic-workspace-id`. Duas saídas: criar a chave já dentro de um workspace
@@ -881,6 +893,8 @@ outros estão em `worker/src/uso.ts`, em contadores partilhados no KV:
 | Quem | Perguntas à IA |
 | --- | --- |
 | Premium | 100 por mês, por assinatura (`PREMIUM_PER_MONTH`) |
+| Max | 150 por mês com a IA mais forte (`MAX_PER_MONTH`), e depois 30 por dia com a mais simples (`MAX_SIMPLE_PER_DAY`) |
+| Max, resumo da semana | 2 por semana (`SUMMARIES_PER_WEEK`), que não gastam perguntas |
 | Experiência | 20 ao todo, por telemóvel (`TRIAL_QUESTIONS`), e 150 por dia por rede |
 | Sem pagamentos configurados | 60 por dia por conta, ou 150 por rede sem conta |
 
@@ -916,12 +930,16 @@ e não faz uma cópia há 30 dias.
 
 ## Pagamentos e assinatura
 
-Há duas versões:
+Há três versões:
 
 - **Normal**, grátis: a PACE inteira menos a IA. Não se fecha nunca, e a conta e a
   cópia de segurança fazem parte dela.
 - **Premium**, **5,99 € por mês** com IVA incluído: a IA, que é o que custa
   dinheiro a cada utilização. São 100 perguntas por mês.
+- **Max**, **11,99 € por mês** com IVA incluído: 150 perguntas por mês com a IA mais
+  forte, depois 30 por dia com uma mais simples, e o resumo da semana. Não se chama
+  "sem limites" porque não é: uma só pessoa a perguntar sem parar custava mais do
+  que paga.
 
 Quem instala tem a premium durante uma semana, sem cartão nenhum e com 20
 perguntas. No fim fica com a normal.
@@ -957,7 +975,12 @@ assinatura de doze em doze horas, no máximo, e só quando a aplicação é aber
 Se o Stripe não responder, fica o que já se sabia: ninguém perde a premium por isso.
 
 Um telemóvel nunca tem dois pagamentos abertos, e quem já paga não consegue pagar
-outra vez.
+outra vez. Quem paga a premium e quer a Max muda a assinatura que já tem, numa página
+do Stripe que diz quanto paga nesse momento.
+
+A versão de cada um vem do **preço** que está na assinatura. Se mudares o preço da
+Max, deixa o antigo no fim da lista de `STRIPE_PRICE_ID_MAX` (o
+`worker:pagamentos-setup` faz isso): quem o paga continua com a Max.
 
 ### Noutro telemóvel
 
@@ -975,31 +998,44 @@ Nenhum código está escrito na aplicação. Quem abrir o JavaScript não encont
 nenhum:
 
 - **Descontos** criam-se no painel do Stripe e escrevem-se na página do Stripe.
-- **Código de acesso** — o que dá a premium para sempre, sem pagar — vive num secret
-  do Worker (`ACCESS_CODE`). É comparado em tempo constante, para não se poder
-  adivinhar letra a letra.
+- **Códigos de acesso** — os que dão uma versão para sempre, sem pagar — vivem em
+  secrets do Worker: `ACCESS_CODE` dá a premium e `ACCESS_CODE_MAX` dá a Max. São
+  comparados em tempo constante, para não se poderem adivinhar letra a letra.
+
+Os códigos de acesso só funcionam com os pagamentos ligados. Quem souber um usa-o:
+não os partilhes em público. Para os trocar, `npm run worker:codigo` e
+`npm run worker:codigo-max`; quem já usou o antigo fica com o que tem.
+
+**Um desconto para partilhar**, por exemplo 20%: no painel, em *Products →
+Coupons*, cria um cupão de 20% e diz quantos meses dura; depois liga *Use
+customer-facing promotion codes* e escolhe o código que as pessoas escrevem. Dá para
+limitar quantas vezes se usa e até quando. Um desconto para sempre numa conta que
+usa tudo pode custar mais do que rende.
 
 ### Configurar
 
 No painel do Stripe:
 
 1. Ativa o **Managed Payments**. O Stripe avalia o negócio antes de o aceitar.
-2. Cria o produto, com a categoria fiscal *Software as a service (SaaS) - personal
-   use* (`txcd_10103000`), e nele um preço **mensal de 5,99 €** com o imposto
-   **incluído** (*inclusive*). Sem isto, o Stripe soma o IVA por cima.
-3. Guarda as definições do **portal do cliente** e deixa lá cancelar.
+2. Cria **dois produtos**, PACE Premium e PACE Max, com a categoria fiscal *Software
+   as a service (SaaS) - personal use* (`txcd_10103000`). Em cada um, um preço
+   **mensal**, de **5,99 €** e de **11,99 €**, com o imposto **incluído**
+   (*inclusive*). Sem isto, o Stripe soma o IVA por cima.
+3. Nas definições do **portal do cliente**, deixa cancelar, e deixa mudar de plano
+   entre os dois produtos, com a diferença cobrada logo.
 4. Cria uma **chave restrita** com escrita em *Checkout Sessions* e em *Customer
    portal*, e leitura em *Subscriptions*.
 
 Depois:
 
 ```bash
-npm run worker:pagamentos-setup   # pede a chave e o preço, gera o segredo, cria o KV
+npm run worker:pagamentos-setup   # pede a chave, os códigos e os preços, e cria o KV
 npm run worker:deploy
 ```
 
-O preço que a aplicação mostra está em `src/services/subscription.ts` (`PRICE`).
-Quem cobra é o Stripe: mudar um obriga a mudar o outro.
+Os preços que a aplicação mostra estão em `src/services/subscription.ts` (`PRICE` e
+`MAX_PRICE`). Quem cobra é o Stripe: mudar um obriga a mudar o outro. Sem o preço da
+Max, a aplicação só vende a premium e não fala dela.
 
 Enquanto o preço não estiver no `wrangler.toml`, a aplicação não cobra nada a
 ninguém: o Worker responde `unmanaged` e toda a gente tem a IA. É o estado em que o

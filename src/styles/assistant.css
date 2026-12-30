@@ -427,6 +427,6 @@
 .plan-extras {
   margin: var(--s-3) 0 0;
   padding-left: 1.1rem;
-  display: grid;
-  gap: 0.4rem;
+  list-style: disc;
 }
+.plan-extras li + li { margin-top: 0.4rem; }

@@ -463,7 +463,7 @@ describe('a versão normal e a premium', () => {
     await settle(20);
     await act(async () => {
       [...document.querySelectorAll<HTMLElement>('.card')]
-        .find((card) => card.textContent?.includes('O resumo da tua semana'))!.click();
+        .find((card) => card.textContent?.includes('Resumo da semana'))!.click();
     });
     await settle(40);
     const pedidos = asked.filter(({ path }) => path === '/api/coach');
@@ -472,7 +472,7 @@ describe('a versão normal e a premium', () => {
     expect(text()).toContain('Resposta vinda do modelo.');
     expect(() => button('Resumo da minha semana')).toThrow();
     await go('/hoje');
-    expect(text()).not.toContain('O resumo da tua semana');
+    expect(text()).not.toContain('Resumo da semana');
     expect(consoleError.mock.calls).toEqual([]);
   });
 

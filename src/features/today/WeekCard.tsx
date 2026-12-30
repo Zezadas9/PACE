@@ -26,9 +26,8 @@ export function WeekCard(): ReactElement | null {
       <div className="row">
         <BrandIcon name="ia" size={40} />
         <div className="grow" style={{ marginLeft: 'var(--s-3)' }}>
-          <p className="t-eyebrow">Semana de {label}</p>
-          <p className="t-h2" style={{ marginTop: '0.2rem' }}>O resumo da tua semana</p>
-          <p className="t-sm muted">Não gasta perguntas.</p>
+          <p className="t-h2">Resumo da semana</p>
+          <p className="t-sm muted">{label}</p>
         </div>
         <span className="today-cta">Fazer</span>
       </div>
