@@ -8,12 +8,13 @@
  */
 
 import type { ReactElement } from 'react';
+import { MEAL_LABELS } from '../../core/constants';
 import type { CoachAction } from '../../domain/coach/types';
 import { groupEventItems, weeklyCount } from '../../domain/timetable';
 import { portionText } from '../nutrition/foodRows';
 
 /** "seg, qua, sex" — os dias como se leem, não como estão guardados. */
-function describeDays(weekdays: number[]): string {
+export function describeDays(weekdays: number[]): string {
   if (weekdays.length === 0) return 'sem dia marcado';
   if (weekdays.length === 7) return 'todos os dias';
   return weekdays
@@ -28,14 +29,21 @@ const WEEKDAY_NAMES = [
   'domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado',
 ];
 
+/** Quantas linhas de um plano se mostram antes de "e mais". */
+const FEW_LINES = 6;
+
 function summary(action: CoachAction): string[] {
   switch (action.kind) {
     case 'create_workout': {
       const main = action.draft.blocks.filter((block) => block.section === 'main');
       return [
-        `${action.draft.estimatedMin} minutos · ${main.length} exercícios`,
-        ...main.slice(0, 6).map((block) => `${block.exerciseName} — ${amount(block)}`),
-        main.length > 6 ? `… e mais ${main.length - 6}` : '',
+        action.draft.title,
+        [
+          action.draft.weekdays.length > 0 ? describeDays(action.draft.weekdays) : '',
+          `${action.draft.estimatedMin} minutos`, `${main.length} exercícios`,
+        ].filter(Boolean).join(' · '),
+        ...main.slice(0, FEW_LINES).map((block) => `${block.exerciseName} — ${amount(block)}`),
+        main.length > FEW_LINES ? `… e mais ${main.length - FEW_LINES}` : '',
       ].filter(Boolean);
     }
     case 'create_habits':
@@ -89,6 +97,17 @@ function summary(action: CoachAction): string[] {
         'Nada do que já tens na agenda é alterado.',
       ].filter(Boolean);
     }
+    case 'create_meal_plan': {
+      const { title, entries } = action.draft;
+      const meals = entries.reduce((sum, entry) => sum + new Set(entry.weekdays).size, 0);
+      return [
+        title,
+        `${meals} refeições por semana, que se repetem até mudares`,
+        ...entries.slice(0, FEW_LINES).map((entry) => `${MEAL_LABELS[entry.type]}, ${describeDays(entry.weekdays)} — `
+          + entry.items.map((item) => `${item.foodName} ${portionText(item)}`).join(', ')),
+        entries.length > FEW_LINES ? `… e mais ${entries.length - FEW_LINES}` : '',
+      ].filter(Boolean);
+    }
     case 'log_meal': {
       const { items } = action.draft;
       return [
@@ -114,7 +133,7 @@ function summary(action: CoachAction): string[] {
  * de bola ou uma prancha contam-se por tempo, e mostrar "4×—" a esses era
  * mostrar um traço onde havia um número.
  */
-function amount(block: { sets: number; reps: number | null; durationSec: number | null }): string {
+export function amount(block: { sets: number; reps: number | null; durationSec: number | null }): string {
   if (block.reps != null) return `${block.sets}×${block.reps}`;
   if (block.durationSec != null) {
     const minutos = Math.round(block.durationSec / 60);
@@ -124,11 +143,13 @@ function amount(block: { sets: number; reps: number | null; durationSec: number 
 }
 
 export function ActionCard({
-  action, onRun, busy,
+  action, onRun, busy, done = false,
 }: {
   action: CoachAction;
   onRun: (action: CoachAction) => void;
   busy: boolean;
+  /** Já foi guardada, e não se guarda duas vezes. */
+  done?: boolean;
 }): ReactElement {
   const lines = summary(action);
 
@@ -149,11 +170,11 @@ export function ActionCard({
       <Button
         variant="primary"
         block
-        label={action.label}
-        disabled={busy}
+        label={done ? 'Guardado' : action.label}
+        disabled={busy || done}
         onClick={() => onRun(action)}
       />
-      <p className="t-sm muted-2">Só acontece depois de confirmares.</p>
+      {done ? null : <p className="t-sm muted-2">Só acontece depois de confirmares.</p>}
     </div>
   );
 }

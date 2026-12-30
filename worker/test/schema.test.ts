@@ -182,6 +182,21 @@ describe('resposta do modelo', () => {
     expect(parsed.success).toBe(true);
   });
 
+  it('aceita um plano alimentar, com os valores de cada alimento uma vez só', () => {
+    const plano = (draft: Record<string, unknown>): boolean => turnSchema.safeParse({
+      ...turn, actions: [{ kind: 'create_meal_plan', label: 'Guardar as refeições', draft }],
+    }).success;
+    const entry = {
+      weekdays: [1, 3, 5], type: 'breakfast', time: '08:00',
+      items: [{ foodName: 'Aveia', quantity: 50, unit: 'g' }],
+    };
+    expect(plano({ title: 'Semana 1', foods: [{ name: 'Aveia', kcalPer100g: 380 }], entries: [entry] })).toBe(true);
+    expect(plano({ title: 'Semana 1', entries: [] })).toBe(false);
+    expect(plano({ title: 'Semana 1', entries: [{ ...entry, weekdays: [] }] })).toBe(false);
+    expect(plano({ title: 'Semana 1', entries: [{ ...entry, items: [] }] })).toBe(false);
+    expect(plano({ title: 'Semana 1', entries: [{ ...entry, time: '25:00' }] })).toBe(false);
+  });
+
   it('recusa uma refeição sem alimentos', () => {
     const parsed = turnSchema.safeParse({
       ...turn,

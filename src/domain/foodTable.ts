@@ -79,6 +79,17 @@ export function matchScore(query: string, name: string, also = ''): number | nul
   return missesInName * 10 + startsWell * 3 + wholeWord + inName.length / 100;
 }
 
+/**
+ * O alimento da tabela com este nome, e só com este.
+ *
+ * A procura serve quem está a escolher; aqui ninguém escolhe, e o melhor
+ * resultado para "arroz" era arroz-doce.
+ */
+export function tableFoodNamed(name: string): FoodValues | null {
+  const wanted = words(name).join(' ');
+  return TABLE_FOODS.find(({ food }) => words(food.name).join(' ') === wanted)?.food ?? null;
+}
+
 /** Os melhores resultados primeiro; em caso de empate, a ordem em que vieram. */
 export function rank<T>(
   query: string,

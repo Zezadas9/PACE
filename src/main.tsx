@@ -23,6 +23,7 @@ import './styles/hues.css';
 import './styles/player.css';
 import './styles/month.css';
 import './styles/body.css';
+import './styles/starter.css';
 import './styles/areas.css';
 
 const container = document.getElementById('root');

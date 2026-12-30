@@ -140,7 +140,7 @@ const BLOCK_KINDS = ['text', 'list', 'metrics', 'notice', 'references', 'caveat'
 /** As mesmas do servidor. Um teste do Worker le esta lista e compara-as. */
 const ACTION_KINDS = [
   'create_workout', 'create_habits', 'create_run_plan', 'apply_schedule',
-  'log_meal', 'create_foods', 'create_events', 'create_playlist', 'open',
+  'log_meal', 'create_meal_plan', 'create_foods', 'create_events', 'create_playlist', 'open',
 ];
 
 /**
@@ -174,6 +174,10 @@ function isAction(value: unknown): boolean {
   if (action.kind === 'create_playlist') {
     const tracks = (action.draft as { tracks?: unknown } | undefined)?.tracks;
     return Array.isArray(tracks) && tracks.length > 0;
+  }
+  if (action.kind === 'create_meal_plan') {
+    const entries = (action.draft as { entries?: unknown } | undefined)?.entries;
+    return Array.isArray(entries) && entries.length > 0;
   }
   if (action.kind === 'create_events') {
     const items = (action.draft as { items?: unknown } | undefined)?.items;

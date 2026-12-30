@@ -8,8 +8,10 @@ import { AssistantFailure } from '../platform/web/remoteAssistant';
 import type { AssistantPort, AssistantRequest, Platform, StoragePort } from '../platform/types';
 import {
   aiSettings, applyAction, buildContext, compactHistory, grantAll, grantedCount, history, pendingWeek,
-  proposedFood, setCategory, setEnabled, summarizeWeek,
+  proposedFood, replacedBy, setCategory, setEnabled, summarizeWeek,
 } from './coach';
+import { activePlan, previousPlan, switchPlan } from './nutrition';
+import type { CoachAction } from '../domain/coach/types';
 
 function memoryStorage(): StoragePort {
   const map = new Map<string, unknown>();
@@ -362,6 +364,61 @@ describe('registar uma refeição a partir de uma proposta', () => {
     const vazia = { ...refeicao, draft: { ...refeicao.draft, items: [] } };
     expect(applyAction(repos, vazia).ok).toBe(false);
     expect(repos.meals.all()).toHaveLength(0);
+  });
+});
+
+describe('guardar um plano alimentar proposto', () => {
+  const plano = (title: string): Extract<CoachAction, { kind: 'create_meal_plan' }> => ({
+    kind: 'create_meal_plan',
+    label: 'Guardar as refeições',
+    draft: {
+      title,
+      foods: [{
+        name: 'Sopa de legumes', brand: null, kcalPer100g: 40, proteinPer100g: 1.2, carbsPer100g: 6,
+        fatPer100g: 1.1, fiberPer100g: 1.5, gramsPerUnit: 250, gramsPerMl: null,
+      }],
+      entries: [
+        {
+          weekdays: [1, 2, 2], type: 'breakfast', time: '08:00',
+          items: [{ foodName: 'flocos de aveia', quantity: 50, unit: 'g' }],
+        },
+        { weekdays: [1], type: 'dinner', time: null, items: [{ foodName: 'Sopa de legumes', quantity: 1, unit: 'portion' }] },
+      ],
+    },
+  });
+
+  it('fica com uma refeição por dia, e cada alimento entra uma vez', () => {
+    expect(applyAction(repos, plano('Semana 1')).ok).toBe(true);
+    const entries = activePlan(repos)!.entries;
+    expect(entries.map((entry) => [entry.weekday, entry.type])).toEqual([[1, 'breakfast'], [2, 'breakfast'], [1, 'dinner']]);
+    expect(new Set(entries.map((entry) => entry.id)).size).toBe(3);
+    // O que a tabela conhece leva os valores medidos; o resto diz que é estimativa.
+    expect(repos.foods.all().map((food) => [food.name, food.source])).toEqual([
+      ['Flocos de aveia', 'table'], ['Sopa de legumes', 'ai_estimate'],
+    ]);
+  });
+
+  it('o plano que havia fica guardado, e volta-se a ele', () => {
+    expect(replacedBy(repos, plano('Semana 1'))).toBeNull();
+    applyAction(repos, plano('Semana 1'));
+    expect(replacedBy(repos, plano('Semana 2'))).toContain('fica guardado');
+    applyAction(repos, plano('Semana 2'));
+    expect(activePlan(repos)?.title).toBe('Semana 2');
+    const antes = previousPlan(repos)!;
+    expect(antes.title).toBe('Semana 1');
+    switchPlan(repos, antes.id);
+    expect(repos.mealPlans.where((plan) => plan.active).map((plan) => plan.title)).toEqual(['Semana 1']);
+  });
+
+  it('recusa um dia que não existe ou uma refeição vazia, sem escrever nada', () => {
+    const mau = plano('Semana 1');
+    mau.draft.entries[0]!.weekdays = [7];
+    expect(applyAction(repos, mau).ok).toBe(false);
+    const vazio = plano('Semana 1');
+    vazio.draft.entries[0]!.items = [];
+    expect(applyAction(repos, vazio).ok).toBe(false);
+    expect(repos.mealPlans.all()).toEqual([]);
+    expect(repos.foods.all()).toEqual([]);
   });
 });
 

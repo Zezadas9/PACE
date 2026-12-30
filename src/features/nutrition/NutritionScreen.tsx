@@ -17,9 +17,9 @@ import { addDaysToKey, longDate, mediumDate, todayKey } from '../../core/utils/d
 import { createId } from '../../core/utils/id';
 import {
   activePlan, addWater, completePlanEntry, dailyTargetValues, deleteGoal, deleteMeal,
-  deletePlanEntry, draftFromMeal, draftItems, emptyMealDraft, nutritionDay, recentMeals,
+  deletePlanEntry, draftFromMeal, draftItems, emptyMealDraft, nutritionDay, previousPlan, recentMeals,
   saveDailyTargets, saveFood, saveGoal, saveMeal, savePlan, savePlanEntry, suggestedMeal,
-  toMealItems, undoWater, usualMeals,
+  switchPlan, toMealItems, undoWater, usualMeals,
   type DayMeal, type MealDraft, type MealItemDraft,
 } from '../../services/nutrition';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
@@ -118,6 +118,7 @@ export function NutritionScreen(): ReactElement {
   const foods = useMemo(() => repos.foods.all(), [repos, version]);
   const history = useMemo(() => recentMeals(repos), [repos, version]);
   const plan = useMemo(() => activePlan(repos), [repos, version]);
+  const previous = useMemo(() => previousPlan(repos), [repos, version]);
 
   const mealType = sheet?.kind === 'meal' ? sheet.draft.type : null;
   const usual = useMemo(
@@ -239,6 +240,11 @@ export function NutritionScreen(): ReactElement {
               const entry = plan?.entries.find((candidate) => candidate.id === id);
               if (!entry) return;
               setSheet({ kind: 'plan', draft: planDraftFrom(entry, foods) });
+            }}
+            previous={previous}
+            onRestore={(old) => {
+              switchPlan(repos, old.id);
+              toast(`Voltaste a "${old.title}".`);
             }}
           />
         ) : null}

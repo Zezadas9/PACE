@@ -359,6 +359,38 @@ const mealDraft = z.object({
 });
 
 /**
+ * As refeições de uma semana, que se repete até a pessoa mudar.
+ *
+ * Uma refeição que se repete vai numa linha só, com os dias todos, e cada
+ * alimento traz os seus valores uma vez, em `foods`: escrever a aveia sete vezes
+ * demorava mais do que o resto do plano.
+ */
+const mealPlanDraft = z.object({
+  title: z.string().min(1).max(60),
+  foods: z.array(foodDraft).max(40).default([]),
+  entries: z
+    .array(
+      z.object({
+        weekdays: z.array(weekday).min(1).max(7),
+        type: z.enum(['breakfast', 'lunch', 'dinner', 'snack', 'supper', 'other']),
+        time: clock.nullable().default(null),
+        items: z
+          .array(
+            z.object({
+              foodName: z.string().min(1).max(60),
+              quantity: z.number().min(1).max(5000),
+              unit: z.enum(['g', 'ml', 'unit', 'portion']),
+            }),
+          )
+          .min(1)
+          .max(10),
+      }),
+    )
+    .min(1)
+    .max(28),
+});
+
+/**
  * Um horario escolar ou de trabalho, lido de uma fotografia ou de um ficheiro.
  *
  * Uma aula que se repete em varios dias vai numa linha so. O que nao se leu
@@ -443,6 +475,11 @@ export const actionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('log_meal'),
     label: z.string().min(1).max(MAX_LABEL),
     draft: mealDraft,
+  }),
+  z.object({
+    kind: z.literal('create_meal_plan'),
+    label: z.string().min(1).max(MAX_LABEL),
+    draft: mealPlanDraft,
   }),
   z.object({
     kind: z.literal('create_foods'),

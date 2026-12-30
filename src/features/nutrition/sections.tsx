@@ -5,7 +5,7 @@
 
 import type { ReactElement } from 'react';
 import { MEAL_LABELS, WATER_PRESETS } from '../../core/constants';
-import type { NutritionGoal } from '../../core/types';
+import type { MealPlan, NutritionGoal } from '../../core/types';
 import { mediumDate } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
 import type {
@@ -272,11 +272,14 @@ function mealTrail(meal: DayMeal): string {
 }
 
 export function PlanSection({
-  entries, onAdd, onEdit,
+  entries, previous, onAdd, onEdit, onRestore,
 }: {
   entries: Array<{ id: string; weekday: number; label: string; sub: string }>;
+  /** O plano que se usava antes deste, quando há um. */
+  previous: MealPlan | null;
   onAdd: () => void;
   onEdit: (id: string) => void;
+  onRestore: (plan: MealPlan) => void;
 }): ReactElement {
   const names = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const order = [1, 2, 3, 4, 5, 6, 0];
@@ -317,6 +320,17 @@ export function PlanSection({
             </div>
           ))
       )}
+      {previous ? (
+        <Card variant="flush">
+          <Rows>
+            <Row
+              icon="utensils" title="Voltar ao plano anterior"
+              sub={`${previous.title}, ${previous.entries.length === 1 ? '1 refeição' : `${previous.entries.length} refeições`}`}
+              chevron onClick={() => onRestore(previous)}
+            />
+          </Rows>
+        </Card>
+      ) : null}
     </section>
   );
 }

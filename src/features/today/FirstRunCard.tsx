@@ -12,12 +12,15 @@
 
 import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { STARTER_PATH } from '../../core/constants';
+import { useApp } from '../../app/providers/appContext';
 import { Card } from '../../ui/primitives';
 import { Row, Rows } from '../../ui/data';
 import { BrandIcon } from '../../ui/BrandIcon';
 
 export function FirstRunCard({ name }: { name: string | null }): ReactElement {
   const navigate = useNavigate();
+  const { platform } = useApp();
 
   return (
     <section>
@@ -38,6 +41,15 @@ export function FirstRunCard({ name }: { name: string | null }): ReactElement {
 
       <Card variant="flush" className="first-run-steps">
         <Rows>
+          {platform.assistant.isRemote() ? (
+            <Row
+              brand="ia"
+              title="Pedir a primeira semana à IA"
+              sub="Cinco perguntas, e ela propõe os treinos e as refeições."
+              chevron
+              onClick={() => navigate(STARTER_PATH)}
+            />
+          ) : null}
           <Row
             brand="agenda"
             title="Criar o primeiro hábito"

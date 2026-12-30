@@ -183,6 +183,21 @@ menu de partilha do sistema (`SharePort`), onde aparecem o Instagram e o resto.
 Não passa por servidor nenhum, e leva só o feito e os números dele: nunca o nome,
 o peso nem o percurso. Sem menu de partilha, guarda a imagem.
 
+### O teu mês
+
+No fim de cada mês, `services/month.ts` junta o que se fez numa história de poucas
+páginas (`/mes/AAAA-MM`): os treinos, os quilómetros, a melhor sequência, o dia mais
+forte. O convite aparece no Hoje do dia 1 ao 7, e os meses anteriores ficam nas
+Conquistas. Uma página sem nada para dizer não aparece. A imagem para partilhar
+segue a regra de cima, e também não leva comida nem hábitos.
+
+### A evolução do corpo
+
+`/corpo`, a partir do Perfil. Cada peso registado fica em `bodyEntries`, uma vez por
+dia, e desenha o gráfico. As **fotografias ficam só no telemóvel**: vivem à parte, em
+IndexedDB (`platform.photos`), sem a localização, e não entram na conta, na cópia de
+segurança nem no que a IA lê.
+
 ### O lembrete da sequência
 
 Um aviso por dia, à hora escolhida no perfil (20:00 por omissão), e **só se
@@ -493,6 +508,18 @@ hora ou sai.
 
 Com cada pergunta seguem as últimas mensagens da conversa, **com um resumo do que
 a IA propôs** — é o que deixa "mas só de superiores" corrigir o treino anterior.
+
+### Montar a semana
+
+`/plano-inicial` faz cinco perguntas (dias, sítio, tempo, experiência, comida), mostra
+o pedido por extenso e só então o envia. A resposta vem em propostas, até dois treinos
+e um plano alimentar (`create_meal_plan`), que se guardam juntas ou uma a uma. Quem
+ainda não tinha a IA ligada liga-a ali, sem abrir categoria nenhuma. Se a IA falhar,
+diz-se porquê e as respostas ficam para tentar outra vez.
+
+Um alimento que está na tabela da aplicação fica com os valores medidos; os outros
+ficam com os da IA, marcados como estimativa. Guardar um plano alimentar não apaga o
+que havia: volta-se a ele em Alimentação → Plano.
 
 ### Segurança
 

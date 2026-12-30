@@ -132,7 +132,7 @@ describe('os ecrãs', () => {
     ['/hoje', 'Rita'], ['/agenda', 'Agenda'], ['/treino', 'Pernas'], ['/atividade', 'Movimento'],
     ['/atividade/historico', ''], ['/atividade/preparar/run', ''], ['/atividade/plano', ''],
     ['/alimentacao', 'Alimentação'], ['/sono', 'Sono'], ['/conquistas', ''], ['/ia', 'Treinador'],
-    ['/ia/dados', ''], ['/perfil', 'Rita'], ['/corpo', 'Evolução do corpo'],
+    ['/ia/dados', ''], ['/perfil', 'Rita'], ['/corpo', 'Evolução do corpo'], ['/plano-inicial', 'Em que dias'],
     ['/assinatura', ''],
   ])('%s abre sem erros', async (path, expected) => {
     await open(path, week);
@@ -343,6 +343,111 @@ describe('os hábitos', () => {
     await tap('Criar hábito');
     expect(window.location.hash).toBe('#/agenda');
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+});
+
+describe('a primeira semana feita pela IA', () => {
+  const turn = {
+    blocks: [{ kind: 'text', text: 'Dois treinos de corpo inteiro e refeições simples.' }],
+    followUps: [],
+    actions: [
+      {
+        kind: 'create_workout', label: 'Guardar o treino A',
+        draft: {
+          title: 'Corpo inteiro A', type: 'strength', estimatedMin: 45, weekdays: [1, 4],
+          blocks: [{
+            section: 'main', exerciseName: 'Agachamento', muscleGroups: ['legs'], isBodyweight: true,
+            sets: 3, reps: 10, durationSec: null, restSec: 60, note: null,
+          }],
+        },
+      },
+      {
+        kind: 'create_meal_plan', label: 'Guardar as refeições',
+        draft: {
+          title: 'Primeira semana', foods: [],
+          entries: [{ weekdays: [0, 1, 2, 3, 4, 5, 6], type: 'breakfast', time: '08:00', items: [{ foodName: 'Flocos de aveia', quantity: 50, unit: 'g' }] }],
+        },
+      },
+    ],
+  };
+  const stored = (key: string): { title?: string }[] => Object.values({ ...localStorage })
+    .flatMap((value) => ((JSON.parse(value) as Record<string, []>)?.[key]) ?? []);
+  /** Uma linha ou opção com ícone ou subtítulo não tem só o nome no texto. */
+  const byStart = (label: string): void => {
+    const found = [...document.querySelectorAll<HTMLElement>('button')].find((item) => item.textContent?.startsWith(label));
+    if (found) found.setAttribute('aria-label', label);
+  };
+
+  it('pergunta, mostra o que vai enviar, e só guarda o que se aceita', async () => {
+    answers['/api/coach'] = () => Response.json({ turn });
+    await open('/hoje', () => {});
+    byStart('Pedir a primeira semana à IA');
+    await tap('Pedir a primeira semana à IA');
+    expect(window.location.hash).toBe('#/plano-inicial');
+    expect((button('Continuar') as HTMLButtonElement).disabled).toBe(true);
+    await tap('segunda');
+    await tap('quinta');
+    await tap('Continuar');
+    await tap('Num ginásio');
+    await tap('45 minutos');
+    byStart('Estou a começar');
+    await tap('Estou a começar');
+    await tap('Vegetariana');
+    await tap('Continuar');
+    expect(text()).toContain('Vai só isto.');
+    expect(asked.some(({ path }) => path === '/api/coach')).toBe(false);
+
+    await tap('Montar a minha semana');
+    await settle(20);
+    const { body } = asked.find(({ path }) => path === '/api/coach')!;
+    expect(body.message).toContain('- Dias para treinar: segunda e quinta');
+    expect(body.message).toContain('- Alimentação: vegetariana');
+    // Sem mais autorizações, não vai nem o nome nem o peso.
+    expect(JSON.stringify(body)).not.toMatch(/Rita|"weightKg":70/);
+
+    expect(text()).toContain('Corpo inteiro A');
+    expect(text()).toContain('confirma os ingredientes');
+    expect(stored('workouts')).toHaveLength(0);
+    await tap('Guardar só as refeições');
+    await settle(600);
+    expect(stored('mealPlans').map((plan) => plan.title)).toEqual(['Primeira semana']);
+    expect(stored('workouts')).toHaveLength(0);
+    await tap('Guardar o resto');
+    await settle(600);
+    expect(stored('workouts').map((workout) => workout.title)).toEqual(['Corpo inteiro A']);
+    expect(stored('mealPlans')).toHaveLength(1);
+    expect(window.location.hash).toBe('#/hoje');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('se a IA falhar diz porquê, guarda as respostas e deixa tentar outra vez', async () => {
+    answers['/api/coach'] = () => new Response('{"error":"not_configured"}', { status: 503 });
+    await open('/plano-inicial', () => {});
+    await tap('sábado');
+    await tap('Continuar');
+    await tap('Em casa, sem material');
+    await tap('20 minutos');
+    byStart('Treino há uns meses');
+    await tap('Treino há uns meses');
+    await tap('Continuar');
+    await tap('Montar a minha semana');
+    await settle(20);
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('O servidor da IA está com problemas');
+    expect(text()).toContain('sábado');
+    expect(stored('workouts')).toHaveLength(0);
+
+    answers['/api/coach'] = () => Response.json({ turn });
+    await tap('Tentar outra vez');
+    await settle(20);
+    expect(text()).toContain('Corpo inteiro A');
+  });
+
+  it('na normal mostra o convite, e não faz perguntas', async () => {
+    answers['/api/licenca'] = () => Response.json({ canBuy: true, state: 'free' });
+    await open('/plano-inicial', () => {});
+    await settle(20);
+    expect(button('Ver a premium')).toBeDefined();
+    expect(text()).not.toContain('Em que dias');
   });
 });
 

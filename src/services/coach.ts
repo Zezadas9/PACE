@@ -21,11 +21,12 @@ import type {
   UserPreferences,
 } from '../core/types';
 import type {
-  CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, PlaylistDraft,
+  CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
   RunPlanDraft, ScheduleDraft, WorkoutDraft,
 } from '../domain/coach/types';
 import { createPlaylistFromDraft } from './music';
-import { nutritionDigest } from './nutrition';
+import { activePlan as activeMealPlan, nutritionDigest, switchPlan } from './nutrition';
+import { tableFoodNamed } from '../domain/foodTable';
 import { eventsFromDraft } from '../domain/timetable';
 import type { CoachAction } from '../domain/coach/types';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
@@ -237,6 +238,11 @@ function describeAction(action: CoachAction): string {
     case 'create_events':
       return action.draft.items
         .map((item) => ('label' in item ? item.label : item.title)).join(', ');
+    case 'create_meal_plan':
+      return `${action.draft.title}: ${action.draft.entries
+        .map((entry) => `${entry.type} (dias ${entry.weekdays.join(',')}) ${entry.items
+          .map((item) => `${item.foodName} ${item.quantity} ${item.unit}`).join(' + ')}`)
+        .join('; ')}`;
     case 'log_meal':
       // Com as quantidades: "o arroz eram 200" muda uma e deixa as outras.
       return action.draft.items
@@ -439,6 +445,13 @@ function usable(action: CoachAction): boolean {
     case 'log_meal':
       return (action.draft?.items?.length ?? 0) > 0
         && action.draft.items.every((item) => !!item?.foodName && item.quantity > 0);
+    case 'create_meal_plan':
+      return (action.draft?.entries?.length ?? 0) > 0
+        && action.draft.entries.every((entry) => (entry?.weekdays?.length ?? 0) > 0
+          && entry.weekdays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)
+          && (entry.time == null || CLOCK.test(entry.time))
+          && (entry.items?.length ?? 0) > 0
+          && entry.items.every((item) => !!item?.foodName?.trim() && item.quantity > 0));
     case 'create_foods':
       return (action.drafts?.length ?? 0) > 0 && action.drafts.every((draft) => !!draft?.name);
     case 'open':
@@ -460,6 +473,7 @@ export function applyAction(repos: Repositories, action: CoachAction): ApplyResu
     case 'apply_schedule': return applySchedule(repos, action.draft);
     case 'move_workout': return moveWorkout(repos, action.workoutId, action.from, action.to);
     case 'log_meal': return logMeal(repos, action.draft);
+    case 'create_meal_plan': return createWeekOfMeals(repos, action.draft);
     case 'create_foods': return createFoods(repos, action.drafts);
     case 'create_events': return createEvents(repos, action.draft);
     case 'create_playlist': return createPlaylist(repos, action.draft);
@@ -576,6 +590,54 @@ function resolveFood(repos: Repositories, name: string, values: FoodDraft | null
     barcode: null,
     source: values?.kcalPer100g != null ? 'ai_estimate' : 'manual',
   }).id;
+}
+
+/**
+ * Guarda o plano alimentar e passa a usá-lo.
+ *
+ * O plano que havia fica guardado, e volta-se a ele na Alimentação. Um alimento
+ * que a pessoa ainda não tem fica com os valores da tabela, que são medidos; se
+ * a tabela não o tem, com os da IA, marcados como estimativa.
+ */
+function createWeekOfMeals(repos: Repositories, draft: MealPlanDraft): ApplyResult {
+  const values = new Map((draft.foods ?? []).map((food) => [food.name.toLowerCase(), food]));
+  const foodIdOf = (name: string): string => {
+    const estimate = values.get(name.toLowerCase()) ?? null;
+    const measured = foodNamed(repos, name) ? null : tableFoodNamed(name);
+    if (!measured) return resolveFood(repos, name, estimate);
+    return (foodNamed(repos, measured.name) ?? repos.foods.create({
+      ...measured,
+      // Quanto pesa uma unidade não está na tabela para todos, e sem isso "1 fatia" não tem calorias.
+      gramsPerUnit: measured.gramsPerUnit ?? estimate?.gramsPerUnit ?? null,
+      gramsPerMl: measured.gramsPerMl ?? estimate?.gramsPerMl ?? null,
+    })).id;
+  };
+
+  const plan = repos.mealPlans.create({
+    title: draft.title,
+    entries: draft.entries.flatMap((entry) => {
+      const items = entry.items.map((item) => ({
+        foodId: foodIdOf(item.foodName), quantity: item.quantity, unit: item.unit,
+      }));
+      return [...new Set(entry.weekdays)].map((weekday) => ({
+        id: createId(), weekday, type: entry.type, time: entry.time, notes: null,
+        items: items.map((item) => ({ ...item, id: createId() })),
+      }));
+    }),
+  });
+  switchPlan(repos, plan.id);
+  return { ok: true, message: `"${plan.title}" está na Alimentação.`, path: '/alimentacao' };
+}
+
+/** O que uma proposta deixa de lado, para se dizer antes de confirmar. */
+export function replacedBy(repos: Repositories, action: CoachAction): string | null {
+  if (action.kind === 'create_meal_plan' && (activeMealPlan(repos)?.entries.length ?? 0) > 0) {
+    return 'O plano alimentar que tens agora fica guardado, e podes voltar a ele na Alimentação.';
+  }
+  if (action.kind === 'create_run_plan' && activePlan(repos)) {
+    return 'O plano de corrida que tens agora deixa de estar ativo.';
+  }
+  return null;
 }
 
 function createFoods(repos: Repositories, drafts: FoodDraft[]): ApplyResult {

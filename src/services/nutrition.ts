@@ -335,6 +335,21 @@ export function activePlan(repos: Repositories): MealPlan | null {
   return repos.mealPlans.where((plan) => plan.active)[0] ?? null;
 }
 
+/** O plano que se usava antes deste, para se poder voltar a ele. */
+export function previousPlan(repos: Repositories): MealPlan | null {
+  return repos.mealPlans
+    .where((plan) => !plan.active && plan.entries.length > 0)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
+}
+
+/** Um plano de cada vez: os outros ficam guardados. */
+export function switchPlan(repos: Repositories, planId: string): void {
+  for (const plan of repos.mealPlans.all()) {
+    if (plan.id !== planId && plan.active) repos.mealPlans.update(plan.id, { active: false });
+  }
+  repos.mealPlans.update(planId, { active: true });
+}
+
 export function savePlan(repos: Repositories, plan: MealPlan): MealPlan {
   return repos.mealPlans.update(plan.id, plan) ?? repos.mealPlans.insert(plan);
 }

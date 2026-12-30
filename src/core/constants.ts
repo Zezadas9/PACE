@@ -303,6 +303,8 @@ export const ACTIVITY_SESSION_PATH = '/atividade/sessao';
 export const MONTH_PATH = '/mes';
 /** O peso ao longo do tempo, e as fotografias. */
 export const BODY_PATH = '/corpo';
+/** As perguntas com que a IA monta a primeira semana. */
+export const STARTER_PATH = '/plano-inicial';
 
 /* --- Agenda --------------------------------------------------------------- */
 

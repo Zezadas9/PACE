@@ -208,6 +208,19 @@ export interface MealDraft {
   }>;
 }
 
+/** As refeições de uma semana que se repete. Os valores de cada alimento vêm uma vez. */
+export interface MealPlanDraft {
+  title: string;
+  foods: FoodDraft[];
+  entries: Array<{
+    /** 0 = domingo .. 6 = sábado. */
+    weekdays: number[];
+    type: Meal['type'];
+    time: string | null;
+    items: Array<{ foodName: string; quantity: number; unit: MealItem['unit'] }>;
+  }>;
+}
+
 export type CoachAction =
   | { kind: 'create_workout'; label: string; draft: WorkoutDraft }
   | { kind: 'create_habits'; label: string; drafts: HabitDraft[] }
@@ -215,6 +228,7 @@ export type CoachAction =
   | { kind: 'apply_schedule'; label: string; draft: ScheduleDraft }
   | { kind: 'move_workout'; label: string; workoutId: string; from: number; to: number }
   | { kind: 'log_meal'; label: string; draft: MealDraft }
+  | { kind: 'create_meal_plan'; label: string; draft: MealPlanDraft }
   | { kind: 'create_foods'; label: string; drafts: FoodDraft[] }
   | { kind: 'create_events'; label: string; draft: EventsDraft }
   | { kind: 'create_playlist'; label: string; draft: PlaylistDraft }
