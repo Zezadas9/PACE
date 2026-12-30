@@ -22,7 +22,12 @@ import { overDailyLimit, sha256 } from './uso';
 
 export interface ContaEnv {
   PUSH?: KvStore;
+  /** As licenças: uma conta apagada deixa de apontar para a assinatura. */
+  LICENCAS?: KvStore;
 }
+
+/** Que assinatura paga esta conta. Vive ao pé das licenças; ver `licenca.ts`. */
+export const SUBSCRIPTION_OF = 'assinatura-da-conta:';
 
 /** O selo prova quem é. É pequeno, para se confirmar sem ler os dados todos. */
 const SEAL = 'selo:';
@@ -133,6 +138,7 @@ export async function handleConta(
     case '/api/conta/apagar': {
       await store.delete(DATA + id);
       await store.delete(SEAL + id);
+      await env.LICENCAS?.delete(SUBSCRIPTION_OF + id);
       return json({ ok: true }, 200, cors);
     }
 

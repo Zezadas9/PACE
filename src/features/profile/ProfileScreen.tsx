@@ -35,6 +35,7 @@ import { NotificationsSection } from './NotificationsSection';
 import type { Repositories } from '../../data/repositories';
 import { AskPace } from '../assistant/AskPace';
 import { AccountSection } from '../account/AccountSection';
+import { SubscriptionSection } from '../subscription/SubscriptionSection';
 import { BackupSection } from './BackupSection';
 
 function toNumber(raw: string): number | null {
@@ -73,6 +74,7 @@ export function ProfileScreen(): ReactElement {
       <FeedbackSection />
       <MusicSection />
       <AccountSection />
+      <SubscriptionSection />
       <BackupSection />
       <AskPace questions={[
         'Que objetivo faz sentido para mim?',

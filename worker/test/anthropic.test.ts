@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { buildMessages } from '../src/anthropic';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askClaude, buildMessages, DEFAULT_MODEL } from '../src/anthropic';
 import { requestSchema } from '../src/schema';
 
 const context = {
@@ -78,5 +78,34 @@ describe('a mensagem com anexos', () => {
   it('sem anexos, a mensagem e so texto', () => {
     const messages = buildMessages(request({}));
     expect(typeof messages[messages.length - 1]?.content).toBe('string');
+  });
+});
+
+describe('o pedido ao modelo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('responde sem pensar antes, e guarda as instrucoes para a pergunta seguinte', async () => {
+    const enviados: Array<Record<string, unknown>> = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => {
+      enviados.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return new Response(JSON.stringify({
+        id: 'm', type: 'message', role: 'assistant', model: DEFAULT_MODEL, stop_reason: 'tool_use',
+        content: [{
+          type: 'tool_use', id: 't', name: 'submit_coach_turn',
+          input: { blocks: [{ kind: 'text', text: 'Boa escolha.' }], actions: [], followUps: [] },
+        }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }), { headers: { 'content-type': 'application/json' } });
+    });
+
+    const result = await askClaude(request({}), 'chave', DEFAULT_MODEL);
+    expect(result).toMatchObject({ ok: true, turn: { blocks: [{ text: 'Boa escolha.' }] } });
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]).toMatchObject({
+      model: 'claude-sonnet-5',
+      thinking: { type: 'disabled' },
+      tool_choice: { type: 'tool', name: 'submit_coach_turn' },
+      system: [{ type: 'text', cache_control: { type: 'ephemeral' } }],
+    });
   });
 });

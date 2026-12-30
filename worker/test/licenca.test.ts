@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  handleCheckout, handleLicenca, handleWebhook, licenceOf, paymentsConfigured,
-  requireLicence, validSignature, TRIAL_DAYS,
+  handleCheckout, handleLicenca, handleManage, licenceOf, paymentsConfigured,
+  requireLicence, TRIAL_DAYS,
 } from '../src/licenca';
+import { handleConta, SUBSCRIPTION_OF } from '../src/conta';
+import worker from '../src/index';
+import { resetRateLimit } from '../src/http';
 import type { KvStore } from '../src/kv';
 import { readLicence } from '../src/token';
 
@@ -23,23 +26,74 @@ function memoryStore(): KvStore & { data: Map<string, string> } {
 }
 
 const DEVICE = 'aparelho-de-teste-1234';
+const OUTRO = 'outro-aparelho-de-teste';
+const CONTA = { id: 'a'.repeat(32), token: 'b'.repeat(64) };
 const SECRET = 'segredo-de-assinatura-de-teste';
 const DIA_1 = new Date('2026-09-12T10:00:00Z');
 const DIA_9 = new Date('2026-09-20T10:00:00Z');
+
+const segundos = (data: string): number => new Date(data).getTime() / 1000;
+
+/** Um Stripe a fingir, com um pagamento e uma assinatura de cada vez. */
+function fakeStripe() {
+  const pedidos: Array<{ path: string; method: string; fields: URLSearchParams; headers: Headers }> = [];
+  const self = {
+    pedidos,
+    emBaixo: false,
+    sessao: null as null | { id: string; status: string; url: string | null; subscription: unknown },
+    assinatura: null as null | Record<string, unknown>,
+    /** A pessoa escreveu o cartao e pagou. */
+    pagar(over: Record<string, unknown> = {}) {
+      self.assinatura = {
+        id: 'sub_1', customer: 'cus_1', status: 'active', cancel_at: null,
+        cancel_at_period_end: false, ended_at: null,
+        items: { data: [{ current_period_end: segundos('2026-10-12T10:00:00Z') }] }, ...over,
+      };
+      if (self.sessao) self.sessao = { ...self.sessao, status: 'complete', url: null };
+    },
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const path = url.pathname.replace('/v1', '');
+      pedidos.push({
+        path, method: init?.method ?? 'GET', fields: new URLSearchParams(String(init?.body ?? '')),
+        headers: new Headers(init?.headers),
+      });
+      if (self.emBaixo) return new Response('{}', { status: 503 });
+      const ok = (body: unknown) => new Response(JSON.stringify(body));
+      if (path === '/checkout/sessions') {
+        self.sessao = {
+          id: `cs_${pedidos.length}`, status: 'open',
+          url: `https://checkout.stripe.com/c/${pedidos.length}`, subscription: null,
+        };
+        return ok(self.sessao);
+      }
+      if (path.startsWith('/checkout/sessions/') && self.sessao) {
+        return ok({ ...self.sessao, subscription: self.sessao.status === 'complete' ? self.assinatura : null });
+      }
+      if (path === '/subscriptions/sub_1' && self.assinatura) return ok(self.assinatura);
+      if (path === '/billing_portal/sessions') return ok({ url: 'https://billing.stripe.com/p/x' });
+      return new Response('{"error":{"code":"resource_missing"}}', { status: 404 });
+    }) as typeof fetch,
+  };
+  return self;
+}
+
+let stripe: ReturnType<typeof fakeStripe>;
 
 let store: ReturnType<typeof memoryStore>;
 let env: Parameters<typeof handleLicenca>[2];
 
 beforeEach(() => {
   store = memoryStore();
+  stripe = fakeStripe();
+  resetRateLimit();
   env = {
     LICENCAS: store,
+    PUSH: memoryStore(),
     LICENCE_SECRET: SECRET,
     ACCESS_CODE: 'EXEMPLO-acesso-1',
-    LS_API_KEY: 'chave-de-api',
-    LS_STORE_ID: '42',
-    LS_VARIANT_ID: '77',
-    LS_WEBHOOK_SECRET: 'segredo-do-webhook',
+    STRIPE_SECRET_KEY: 'chave-de-teste',
+    STRIPE_PRICE_ID: 'price_1',
     APP_URL: 'https://exemplo.github.io/PACE',
   };
 });
@@ -48,15 +102,17 @@ async function call(
   path: string,
   body: unknown,
   now = DIA_1,
-  fetcher?: typeof fetch,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const request = new Request(`https://worker.example${path}`, {
     method: 'POST',
     body: JSON.stringify(body),
   });
-  const response = await handleLicenca(
-    request, new URL(request.url), env, {}, now, fetcher ?? (async () => new Response('{}')),
-  );
+  const url = new URL(request.url);
+  const response = path === '/api/pagamento/checkout'
+    ? await handleCheckout(request, url, env, {}, now, stripe.fetch)
+    : path === '/api/pagamento/gerir'
+      ? await handleManage(request, env, {}, now, stripe.fetch)
+      : await handleLicenca(request, url, env, {}, now, stripe.fetch);
   return { status: response.status, body: await response.json() as Record<string, unknown> };
 }
 
@@ -66,6 +122,12 @@ describe('sem pagamentos configurados', () => {
     expect(paymentsConfigured(env)).toBe(false);
     const { body } = await call('/api/licenca', { device: DEVICE });
     expect(body.state).toBe('unmanaged');
+  });
+
+  it('basta faltar o preco para continuar de graca', () => {
+    expect(paymentsConfigured(env)).toBe(true);
+    expect(paymentsConfigured({ ...env, STRIPE_PRICE_ID: '' })).toBe(false);
+    expect(paymentsConfigured({ ...env, STRIPE_SECRET_KEY: ' ' })).toBe(false);
   });
 
   it('e as portas do que custa dinheiro ficam abertas', async () => {
@@ -105,149 +167,195 @@ describe('a semana de experiencia', () => {
 });
 
 describe('codigo de acesso', () => {
-  it('da acesso permanente, e nao passa pelo Lemon Squeezy', async () => {
-    const fetcher = vi.fn(async () => new Response('{}'));
-    const { body } = await call(
-      '/api/licenca/codigo', { device: DEVICE, code: 'EXEMPLO-acesso-1' }, DIA_9, fetcher as unknown as typeof fetch,
-    );
+  it('da acesso permanente, e nao passa pelo Stripe', async () => {
+    const { body } = await call('/api/licenca/codigo', { device: DEVICE, code: 'EXEMPLO-acesso-1' }, DIA_9);
     expect(body.state).toBe('lifetime');
-    expect(fetcher).not.toHaveBeenCalled();
 
     // E continua a valer depois de a experiencia ter acabado.
-    const depois = await call('/api/licenca', { device: DEVICE }, DIA_9);
-    expect(depois.body.state).toBe('lifetime');
+    expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('lifetime');
+    expect(stripe.pedidos).toHaveLength(0);
   });
 
   it('um codigo errado nao passa', async () => {
     const { status } = await call('/api/licenca/codigo', { device: DEVICE, code: 'EXEMPLO-acesso-2' });
     expect(status).toBe(400);
   });
-});
 
-describe('chave de licenca', () => {
-  const resposta = (over: Record<string, unknown> = {}) => async () => new Response(JSON.stringify({
-    activated: true,
-    error: null,
-    license_key: { status: 'active' },
-    instance: { id: 'instancia-1' },
-    meta: { store_id: 42, variant_id: 77, customer_email: 'Jose@Exemplo.pt' },
-    ...over,
-  }));
-
-  it('devolve o acesso noutro telemovel', async () => {
-    const { body } = await call(
-      '/api/licenca/codigo',
-      { device: DEVICE, code: 'chave-1234', email: 'jose@exemplo.pt' },
-      DIA_9,
-      resposta() as unknown as typeof fetch,
-    );
-    expect(body.state).toBe('paid');
-    expect(JSON.parse(store.data.get(`dispositivo:${DEVICE}`) ?? '{}')).toMatchObject({
-      key: 'chave-1234', instance: 'instancia-1', status: 'active',
-    });
-  });
-
-  it('recusa uma chave de outra loja ou de outro produto', async () => {
-    const outraLoja = await call(
-      '/api/licenca/codigo',
-      { device: DEVICE, code: 'chave-1234', email: 'jose@exemplo.pt' },
-      DIA_9,
-      resposta({ meta: { store_id: 99, variant_id: 77, customer_email: 'jose@exemplo.pt' } }) as unknown as typeof fetch,
-    );
-    expect(outraLoja.status).toBe(400);
-  });
-
-  it('recusa quando o email nao e o de quem comprou', async () => {
-    const { status, body } = await call(
-      '/api/licenca/codigo',
-      { device: DEVICE, code: 'chave-1234', email: 'outra@pessoa.pt' },
-      DIA_9,
-      resposta() as unknown as typeof fetch,
-    );
-    expect(status).toBe(400);
-    expect(body.error).toBe('email_mismatch');
+  it('sem codigo configurado, nenhum serve', async () => {
+    env.ACCESS_CODE = '';
+    expect((await call('/api/licenca/codigo', { device: DEVICE, code: '' })).status).toBe(400);
   });
 });
 
-describe('checkout', () => {
-  it('leva o aparelho e o codigo de desconto, e devolve o endereco', async () => {
-    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
-      void init;
-      return new Response(JSON.stringify({
-        data: { attributes: { url: 'https://loja.lemonsqueezy.com/checkout/abc' } },
-      }));
-    });
-    const request = new Request('https://worker.example/api/pagamento/checkout', {
-      method: 'POST',
-      body: JSON.stringify({ device: DEVICE, code: 'EXEMPLO-metade' }),
-    });
-    const response = await handleCheckout(request, env, {}, fetcher as unknown as typeof fetch);
-    expect(await response.json()).toEqual({ url: 'https://loja.lemonsqueezy.com/checkout/abc' });
+describe('pagar', () => {
+  it('abre o pagamento no Stripe, que vende e trata do IVA', async () => {
+    const { body } = await call('/api/pagamento/checkout', { device: DEVICE });
+    expect(body.url).toBe('https://checkout.stripe.com/c/1');
 
-    const enviado = JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body));
-    expect(enviado.data.attributes.checkout_data).toEqual({
-      custom: { device: DEVICE },
-      discount_code: 'EXEMPLO-metade',
+    const { fields, headers } = stripe.pedidos[0]!;
+    expect(Object.fromEntries(fields)).toEqual({
+      mode: 'subscription',
+      'managed_payments[enabled]': 'true',
+      'line_items[0][price]': 'price_1',
+      'line_items[0][quantity]': '1',
+      client_reference_id: DEVICE,
+      allow_promotion_codes: 'true',
+      locale: 'pt',
+      success_url: 'https://exemplo.github.io/PACE/#/assinatura',
+      cancel_url: 'https://exemplo.github.io/PACE/#/assinatura',
     });
-    expect(enviado.data.relationships.variant.data.id).toBe('77');
-  });
-});
-
-describe('webhook', () => {
-  async function assinar(raw: string): Promise<string> {
-    const key = await crypto.subtle.importKey(
-      'raw', new TextEncoder().encode('segredo-do-webhook'),
-      { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
-    );
-    const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
-    return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-
-  const evento = (status: string, over: Record<string, unknown> = {}) => JSON.stringify({
-    meta: { event_name: 'subscription_created', custom_data: { device: DEVICE } },
-    data: { id: '9', attributes: { status, renews_at: '2026-10-12T10:00:00Z', ends_at: null, ...over } },
+    expect(headers.get('authorization')).toBe('Bearer chave-de-teste');
+    expect(headers.get('stripe-version')).toMatch(/^2026-/);
   });
 
-  it('desbloqueia o telemovel que pagou, sem ninguem escrever nada', async () => {
-    const raw = evento('active');
-    const request = new Request('https://worker.example/api/pagamento/webhook', {
-      method: 'POST', body: raw, headers: { 'x-signature': await assinar(raw) },
-    });
-    expect((await handleWebhook(request, env, {}, DIA_1)).status).toBe(200);
+  it('com a aplicacao instalada, volta a uma pagina que diz para fechar', async () => {
+    await call('/api/pagamento/checkout', { device: DEVICE, standalone: true });
+    const voltar = stripe.pedidos[0]!.fields.get('success_url') as string;
+    expect(voltar).toBe('https://worker.example/api/pagamento/pago');
 
+    const pagina = await worker.fetch(new Request(voltar), env);
+    expect(pagina.headers.get('content-type')).toContain('text/html');
+    expect(await pagina.text()).toContain('Está pago');
+  });
+
+  it('quem pagou abre logo na volta, sem escrever nada', async () => {
+    await call('/api/licenca', { device: DEVICE });
+    await call('/api/pagamento/checkout', { device: DEVICE }, DIA_9);
+    expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('blocked');
+
+    stripe.pagar();
     const { body } = await call('/api/licenca', { device: DEVICE }, DIA_9);
-    expect(body.state).toBe('paid');
-    expect(body.renewsAt).toBe('2026-10-12T10:00:00Z');
+    expect(body).toMatchObject({ state: 'paid', renewsAt: '2026-10-12T10:00:00.000Z', canManage: true });
+    expect(await readLicence(String(body.card), SECRET, DIA_9)).toMatchObject({ kind: 'paid' });
   });
 
-  it('recusa uma assinatura que nao bate certo', async () => {
-    const raw = evento('active');
-    const request = new Request('https://worker.example/api/pagamento/webhook', {
-      method: 'POST', body: raw, headers: { 'x-signature': 'a'.repeat(64) },
-    });
-    expect((await handleWebhook(request, env, {}, DIA_1)).status).toBe(401);
-    expect(await validSignature(raw, 'nao-e-hexadecimal', 'segredo-do-webhook')).toBe(false);
+  it('nunca ha dois pagamentos abertos, nem se paga duas vezes', async () => {
+    const primeiro = await call('/api/pagamento/checkout', { device: DEVICE });
+    const segundo = await call('/api/pagamento/checkout', { device: DEVICE });
+    expect(segundo.body.url).toBe(primeiro.body.url);
+
+    stripe.pagar();
+    const terceiro = await call('/api/pagamento/checkout', { device: DEVICE });
+    expect(terceiro).toMatchObject({ status: 409, body: { error: 'already_paid' } });
+    expect(stripe.pedidos.filter(({ path }) => path === '/checkout/sessions')).toHaveLength(1);
   });
 
-  it('uma subscricao que acabou volta a bloquear', async () => {
-    const raw = evento('expired');
-    const request = new Request('https://worker.example/api/pagamento/webhook', {
-      method: 'POST', body: raw, headers: { 'x-signature': await assinar(raw) },
-    });
-    await handleWebhook(request, env, {}, DIA_1);
-    const { body } = await call('/api/licenca', { device: DEVICE }, DIA_9);
-    expect(body.state).toBe('blocked');
+  it('sem saber se o anterior foi pago, nao abre outro', async () => {
+    await call('/api/pagamento/checkout', { device: DEVICE });
+    stripe.emBaixo = true;
+    expect((await call('/api/pagamento/checkout', { device: DEVICE })).status).toBe(502);
+    stripe.emBaixo = false;
+    stripe.pagar();
+    expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('paid');
+  });
+
+  it('um pagamento que expirou da lugar a outro', async () => {
+    const primeiro = await call('/api/pagamento/checkout', { device: DEVICE });
+    stripe.sessao = { ...stripe.sessao!, status: 'expired', url: null };
+    const segundo = await call('/api/pagamento/checkout', { device: DEVICE });
+    expect(segundo.status).toBe(200);
+    expect(segundo.body.url).not.toBe(primeiro.body.url);
+  });
+});
+
+describe('a assinatura ao longo do tempo', () => {
+  beforeEach(async () => {
+    await call('/api/pagamento/checkout', { device: DEVICE });
+    stripe.pagar();
+    await call('/api/licenca', { device: DEVICE });
+    stripe.pedidos.length = 0;
+  });
+  const estado = async (data: string) => (await call('/api/licenca', { device: DEVICE }, new Date(data))).body;
+
+  it('nao pergunta ao Stripe a cada abertura', async () => {
+    expect((await estado('2026-09-12T20:00:00Z')).state).toBe('paid');
+    expect(stripe.pedidos).toHaveLength(0);
+    await estado('2026-09-13T10:00:00Z');
+    expect(stripe.pedidos.map(({ path }) => path)).toEqual(['/subscriptions/sub_1']);
   });
 
   it('cancelada, vale ate ao fim do que ja foi pago', async () => {
-    const raw = evento('cancelled', { ends_at: '2026-09-25T10:00:00Z' });
-    const request = new Request('https://worker.example/api/pagamento/webhook', {
-      method: 'POST', body: raw, headers: { 'x-signature': await assinar(raw) },
-    });
-    await handleWebhook(request, env, {}, DIA_1);
+    stripe.pagar({ cancel_at_period_end: true });
+    const depois = await estado('2026-10-10T10:00:00Z');
+    expect(depois).toMatchObject({ state: 'paid', renewsAt: null, endsAt: '2026-10-12T10:00:00.000Z' });
+    // E o cartao nao dura mais do que isso, mesmo sem rede.
+    const cartao = await readLicence(String(depois.card), SECRET, DIA_1);
+    expect(cartao?.exp).toBe(segundos('2026-10-12T10:00:00Z'));
+
+    stripe.pagar({ status: 'canceled', ended_at: segundos('2026-10-12T10:00:00Z') });
+    expect((await estado('2026-10-12T10:00:01Z')).state).toBe('blocked');
+  });
+
+  it('um cartao que falhou nao tranca logo; desistir tranca', async () => {
+    stripe.pagar({ status: 'past_due' });
+    expect((await estado('2026-10-13T10:00:00Z')).state).toBe('paid');
+    stripe.pagar({ status: 'unpaid' });
+    expect((await estado('2026-10-20T10:00:00Z')).state).toBe('blocked');
+    // E pagar o que faltava volta a abrir.
+    stripe.pagar();
+    expect((await estado('2026-10-21T10:00:00Z')).state).toBe('paid');
+  });
+
+  it('com o Stripe em baixo, ninguem e trancado', async () => {
+    stripe.emBaixo = true;
+    expect((await estado('2026-10-01T10:00:00Z')).state).toBe('paid');
+  });
+
+  it('gerir leva a pagina do Stripe, e so a quem tem assinatura', async () => {
+    const { body } = await call('/api/pagamento/gerir', { device: DEVICE });
+    expect(body.url).toBe('https://billing.stripe.com/p/x');
+    expect(stripe.pedidos[0]?.fields.get('customer')).toBe('cus_1');
+    expect((await call('/api/pagamento/gerir', { device: OUTRO })).status).toBe(404);
+  });
+});
+
+describe('noutro telemovel', () => {
+  const conta = async (path: string, extra: Record<string, unknown> = {}) => {
+    const url = new URL(`https://worker.example/api/conta/${path}`);
+    const request = new Request(url, { method: 'POST', body: JSON.stringify({ ...CONTA, ...extra }) });
+    return handleConta(request, url, env, {});
+  };
+
+  beforeEach(async () => {
+    await conta('guardar', { base: null, data: 'cifrado' });
+    await call('/api/pagamento/checkout', { device: DEVICE });
+    stripe.pagar();
+  });
+
+  it('a assinatura vai com a conta', async () => {
+    await call('/api/licenca', { device: DEVICE, account: CONTA });
+    const { body } = await call('/api/licenca', { device: OUTRO, account: CONTA });
+    expect(body).toMatchObject({ state: 'paid', canManage: true });
+    // E quem ja paga nao consegue pagar outra vez no telemovel novo.
+    expect((await call('/api/pagamento/checkout', { device: OUTRO, account: CONTA })).status).toBe(409);
+  });
+
+  it('criar a conta depois de pagar tambem serve', async () => {
+    await call('/api/licenca', { device: DEVICE });
+    expect((await call('/api/licenca', { device: OUTRO, account: CONTA })).body.state).toBe('trial');
+    await call('/api/licenca', { device: DEVICE, account: CONTA });
+    expect((await call('/api/licenca', { device: OUTRO, account: CONTA })).body.state).toBe('paid');
+  });
+
+  it('com a senha errada nao leva nada', async () => {
+    await call('/api/licenca', { device: DEVICE, account: CONTA });
+    const intruso = { ...CONTA, token: 'c'.repeat(64) };
+    expect((await call('/api/licenca', { device: OUTRO, account: intruso })).body.state).toBe('trial');
+  });
+
+  it('uma assinatura que acabou nao abre outro telemovel', async () => {
+    await call('/api/licenca', { device: DEVICE, account: CONTA });
+    stripe.pagar({ status: 'canceled', ended_at: segundos('2026-09-13T10:00:00Z') });
+    await call('/api/licenca', { device: OUTRO }, DIA_1);
+    expect((await call('/api/licenca', { device: OUTRO, account: CONTA }, DIA_9)).body.state).toBe('blocked');
+  });
+
+  it('apagar a conta apaga a ligacao, e quem pagou continua a ter acesso', async () => {
+    await call('/api/licenca', { device: DEVICE, account: CONTA });
+    expect(store.data.get(SUBSCRIPTION_OF + CONTA.id)).toBe('sub_1');
+    await conta('apagar');
+    expect(store.data.has(SUBSCRIPTION_OF + CONTA.id)).toBe(false);
     expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('paid');
-    expect((await call('/api/licenca', { device: DEVICE }, new Date('2026-09-26T10:00:00Z'))).body.state)
-      .toBe('blocked');
   });
 });
 

@@ -2,8 +2,8 @@
  * PACE — a assinatura, do lado do telemóvel.
  *
  * Guarda o cartão de licença que o Worker emite, diz se a aplicação está aberta
- * ou fechada, e trata dos dois caminhos que dão acesso: pagar, ou escrever um
- * código.
+ * ou fechada, e trata dos caminhos que dão acesso: pagar, entrar na conta de
+ * quem já paga, ou escrever um código.
  *
  * Duas regras que valem a pena dizer em voz alta:
  *
@@ -17,11 +17,15 @@
 import { todayKey } from '../core/utils/date';
 import type { LicenceSettings } from '../core/types';
 import type { Repositories } from '../data/repositories';
-import type { LicenceInfo, Platform } from '../platform/types';
+import type { CheckoutResult, LicenceInfo, Platform } from '../platform/types';
 import { setCard } from '../platform/web/licence';
+import { credentialsOf } from './account';
 
 /** O que a experiência dura. O servidor conta os mesmos dias. */
 export const TRIAL_DAYS = 7;
+
+/** O que se mostra. Quem cobra é o Stripe: mudar aqui obriga a mudar lá. */
+export const PRICE = '6 € por mês';
 
 export type Access = 'open' | 'blocked' | 'unknown';
 
@@ -90,8 +94,9 @@ function remember(repos: Repositories, info: LicenceInfo): LicenceSettings {
     validUntil: info.card ? cardExpiry(info.card) : null,
     endsAt: info.endsAt ?? null,
     renewsAt: info.renewsAt ?? null,
-    portalUrl: info.portalUrl ?? null,
+    canManage: info.canManage ?? false,
     canBuy: info.canBuy ?? false,
+    ...(info.state === 'paid' || info.state === 'lifetime' ? { checkoutAt: null } : {}),
     checkedAt: new Date().toISOString(),
   }).licence;
   setCard(licence.card);
@@ -107,6 +112,12 @@ function deviceOf(repos: Repositories): string {
   return device;
 }
 
+/** Há um pagamento aberto há menos de um dia, que é o que o Stripe o deixa durar. */
+export function checkoutPending(licence: LicenceSettings, now: Date = new Date()): boolean {
+  return licence.checkoutAt !== null
+    && now.getTime() - new Date(licence.checkoutAt).getTime() < 24 * 3600 * 1000;
+}
+
 /**
  * Quando vale a pena voltar a perguntar.
  *
@@ -114,7 +125,7 @@ function deviceOf(repos: Repositories): string {
  * pedido por nada.
  */
 export function shouldSync(licence: LicenceSettings, now: Date = new Date()): boolean {
-  if (!licence.checkedAt) return true;
+  if (!licence.checkedAt || checkoutPending(licence, now)) return true;
   if (now.getTime() - new Date(licence.checkedAt).getTime() > 6 * 3600 * 1000) return true;
   // Um cartao a chegar ao fim pede confirmacao mais cedo, para ninguem ser
   // apanhado de surpresa com a aplicacao fechada.
@@ -131,7 +142,9 @@ export function shouldSync(licence: LicenceSettings, now: Date = new Date()): bo
  * que faz a aplicação continuar a abrir dentro do prazo do cartão.
  */
 export async function syncLicence(repos: Repositories, platform: Platform): Promise<LicenceSettings> {
-  const info = await platform.licence.status(deviceOf(repos)).catch(() => null);
+  const info = await credentialsOf(repos)
+    .then((account) => platform.licence.status(deviceOf(repos), account))
+    .catch(() => null);
   if (!info) {
     setCard(repos.settings.get().licence.card);
     return repos.settings.get().licence;
@@ -139,28 +152,39 @@ export async function syncLicence(repos: Repositories, platform: Platform): Prom
   return remember(repos, info);
 }
 
-/** Devolve o endereço do checkout, ou null quando não foi possível abri-lo. */
+/** Abre um pagamento. `paid` quando afinal já estava pago, e o acesso já abriu. */
 export async function startCheckout(
-  repos: Repositories,
-  platform: Platform,
-  code: string | null,
-): Promise<string | null> {
-  return platform.licence.checkout(deviceOf(repos), code?.trim() || null).catch(() => null);
+  repos: Repositories, platform: Platform,
+): Promise<CheckoutResult> {
+  const result = await credentialsOf(repos)
+    .then((account) => platform.licence.checkout(
+      deviceOf(repos), account, platform.info.isStandalone,
+    ))
+    .catch(() => 'failed' as const);
+  if (result === 'paid') await syncLicence(repos, platform);
+  if (typeof result === 'object') {
+    repos.settings.updateLicence({ checkoutAt: new Date().toISOString() });
+  }
+  return result;
 }
 
-export type RedeemOutcome = 'ok' | 'invalid' | 'email' | 'offline';
+/** O endereço onde se muda o cartão, se vêem as facturas e se cancela. */
+export async function manageUrl(repos: Repositories, platform: Platform): Promise<string | null> {
+  return platform.licence.manage(deviceOf(repos)).catch(() => null);
+}
 
-/** Um código: a chave de licença que veio no email da compra, ou um código de acesso. */
+export type RedeemOutcome = 'ok' | 'invalid' | 'offline';
+
+/** Um código de acesso, que abre a aplicação sem pagar. */
 export async function redeemCode(
   repos: Repositories,
   platform: Platform,
   code: string,
-  email: string,
 ): Promise<RedeemOutcome> {
   const result = await platform.licence
-    .redeem(deviceOf(repos), code.trim(), email.trim().toLowerCase())
+    .redeem(deviceOf(repos), code.trim())
     .catch(() => ({ ok: false, error: 'offline' } as const));
-  if (!result.ok) return result.error ?? 'invalid';
+  if (!result.ok) return result.error;
   remember(repos, result.info);
   return 'ok';
 }

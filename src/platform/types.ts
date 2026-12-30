@@ -388,30 +388,37 @@ export interface LicenceInfo {
   state: 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged';
   /** O cartao assinado. Ausente quando nao ha acesso. */
   card?: string;
-  /** Quando acaba a experiencia. */
-  endsAt?: string;
+  /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
+  endsAt?: string | null;
   renewsAt?: string | null;
-  /** Onde se gere a subscricao, no Lemon Squeezy. */
-  portalUrl?: string | null;
+  /** Se ha uma assinatura que a pessoa possa gerir. */
+  canManage?: boolean;
   /** Se a loja esta pronta a vender. */
   canBuy?: boolean;
 }
 
 export type RedeemResult =
   | { ok: true; info: LicenceInfo }
-  | { ok: false; error: 'invalid' | 'email' | 'offline' };
+  | { ok: false; error: 'invalid' | 'offline' };
+
+/** `paid`: ja esta pago, e nao se abre outro pagamento. */
+export type CheckoutResult = { url: string } | 'paid' | 'failed';
 
 /**
  * A porta da assinatura.
  *
  * Nao sabe precos nem cartoes de credito: pergunta o estado, entrega codigos e
- * pede o endereco do checkout. Quem cobra e o Lemon Squeezy, e quem decide e o
- * Worker.
+ * pede o endereco do pagamento. Quem cobra e o Stripe, e quem decide e o Worker.
+ * A conta, quando ha, vai junto: e ela que leva a assinatura para outro telemovel.
  */
 export interface LicencePort {
-  status(device: string): Promise<LicenceInfo | null>;
-  redeem(device: string, code: string, email: string): Promise<RedeemResult>;
-  checkout(device: string, code: string | null): Promise<string | null>;
+  status(device: string, account: AccountCredentials | null): Promise<LicenceInfo | null>;
+  redeem(device: string, code: string): Promise<RedeemResult>;
+  checkout(
+    device: string, account: AccountCredentials | null, standalone: boolean,
+  ): Promise<CheckoutResult>;
+  /** O endereco da pagina onde se muda o cartao ou se cancela. */
+  manage(device: string): Promise<string | null>;
 }
 
 /* --- Push ---------------------------------------------------------------- */

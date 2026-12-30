@@ -30,16 +30,17 @@ import { repairTurn } from './repair';
  *
  * Quatro mil também não chegava: um plano de corrida de dez semanas anda perto
  * disso, e um de vinte passa muito. O tecto não custa nada quando não é usado —
- * só se paga o que se escreve.
+ * só se paga o que se escreve. Passou de doze para dezasseis mil com o Sonnet 5,
+ * que conta mais tokens para o mesmo texto.
  */
-const MAX_TOKENS = 12_000;
+const MAX_TOKENS = 16_000;
 
 /** Quanto se espera pela Anthropic. Menos do que o cliente espera por nós. */
 const UPSTREAM_TIMEOUT_MS = 130_000;
 
 /** Depois disto já não se pede uma segunda vez: quem espera já esperou muito. */
 const RETRY_BEFORE_MS = 45_000;
-export const DEFAULT_MODEL = 'claude-sonnet-4-6';
+export const DEFAULT_MODEL = 'claude-sonnet-5';
 
 const TOOL_NAME = 'submit_coach_turn';
 
@@ -401,7 +402,12 @@ async function attempt(
     response = await client.messages.create({
       model,
       max_tokens: MAX_TOKENS,
-      system: SYSTEM_PROMPT,
+      // Sem isto, o Sonnet 5 pensa antes de responder: demora mais, custa mais,
+      // e tira espaço à resposta. O 4.6 já trabalhava assim, por omissão.
+      thinking: { type: 'disabled' },
+      // As instruções e a ferramenta são iguais para toda a gente. Guardadas uns
+      // minutos do lado da Anthropic, só a primeira pergunta as paga por inteiro.
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       messages: buildMessages(request),
       tools: [TOOL],
       tool_choice: { type: 'tool', name: TOOL_NAME },

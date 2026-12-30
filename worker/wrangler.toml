@@ -9,18 +9,17 @@ compatibility_flags = ["nodejs_compat"]
 # Publica: o browser recebe-a. A privada e um secret — ver tools/setup-push.mjs.
 VAPID_PUBLIC_KEY = "BBQGII6iSTLKGJr0AbIQZhCglgagEvvk5QFE7VwS8YmpY8oDdiLN1t4qTccXAfbLfhAjIy1P7yGUCD202VR9jIY"
 # O modelo e configuravel sem tocar no codigo. Ver README para as alternativas.
-ANTHROPIC_MODEL = "claude-sonnet-4-6"
+ANTHROPIC_MODEL = "claude-sonnet-5"
 # Origens autorizadas, separadas por virgula. Nunca "*" em producao.
 ALLOWED_ORIGINS = "https://zezadas9.github.io,http://localhost:5173,http://localhost:4173"
 # Quem os servicos de push (Apple, Google) contactam se algo correr mal.
 VAPID_SUBJECT = "https://zezadas9.github.io/"
-# Onde a aplicacao vive: e para aqui que o checkout volta depois de pagar.
+# Onde a aplicacao vive: e para aqui que o pagamento volta.
 APP_URL = "https://zezadas9.github.io/PACE"
-# A loja e o produto no Lemon Squeezy. Identificadores publicos, nao segredos.
-# Ficam vazios ate `npm run worker:pagamentos-setup` os preencher; enquanto
-# estiverem vazios, a aplicacao nao cobra nada a ninguem.
-LS_STORE_ID = ""
-LS_VARIANT_ID = ""
+# O preco no Stripe (price_...). E publico, nao e um segredo. Fica vazio ate
+# `npm run worker:pagamentos-setup` o preencher; enquanto estiver vazio, a
+# aplicacao nao cobra nada a ninguem.
+STRIPE_PRICE_ID = ""
 
 # A chave NAO vive aqui. Fica como secret:
 #   npx wrangler secret put ANTHROPIC_API_KEY

@@ -3,23 +3,15 @@
  *
  *   npm run worker:pagamentos-setup
  *
- * Pede o que só tu podes saber (as chaves do Lemon Squeezy), gera o que tem de
- * ser secreto, e cria o armazenamento das licenças. Os segredos vão direitos
- * para os secrets do Worker pelo stdin do wrangler — nenhum fica em ficheiro.
+ * Pede o que só tu podes saber (a chave do Stripe), gera o que tem de ser
+ * secreto, e cria o armazenamento das licenças. Os segredos vão direitos para os
+ * secrets do Worker pelo stdin do wrangler — nenhum fica em ficheiro.
  *
- * Só o que é público é escrito no wrangler.toml: o número da loja e o número do
- * produto. Enquanto esses dois estiverem vazios, a aplicação não cobra nada a
- * ninguém — é o estado em que o repositório vive.
+ * Só o que é público é escrito no wrangler.toml: o preço. Enquanto ele estiver
+ * vazio, a aplicação não cobra nada a ninguém — é o estado em que o repositório
+ * vive.
  *
- * Antes de correres isto, no painel do Lemon Squeezy:
- *   1. Cria a loja e um produto de subscrição a 5 €/mês.
- *   2. Nesse produto, liga as chaves de licença ("License keys"), com um limite
- *      de activações à tua escolha (3 chega para telemóvel, tablet e portátil).
- *   3. Cria os descontos que quiseres divulgar (por exemplo 50% durante 3 meses).
- *   4. Settings » API: cria uma chave de API.
- *   5. Settings » Webhooks: cria um webhook para
- *      https://<o-teu-worker>.workers.dev/api/pagamento/webhook
- *      com os eventos de subscription_*, e guarda o "signing secret".
+ * O que fazer antes no painel do Stripe está no README, em "Configurar".
  */
 
 import { spawnSync } from 'node:child_process';
@@ -64,10 +56,9 @@ function setVar(name, value) {
 /*
  * O que ficou por preencher.
  *
- * Uma resposta em branco salta o passo em vez de abortar tudo. O painel do
- * Lemon Squeezy nem sempre esta disponivel — tem limites de pedidos, e uma
- * loja nova demora a ficar pronta — e ficar preso num prompt por causa disso
- * era um mau desenho. Volta-se a correr, e so falta o que falta.
+ * Uma resposta em branco salta o passo em vez de abortar tudo: uma conta nova
+ * do Stripe demora a ser aprovada, e ficar preso num prompt por causa disso era
+ * um mau desenho. Volta-se a correr, e so falta o que falta.
  */
 const pendentes = [];
 
@@ -166,29 +157,25 @@ if (!capture(['secret', 'list']).includes('"LICENCE_SECRET"')) {
   console.log('Chave de assinatura das licenças: já existe.');
 }
 
-await secret('LS_API_KEY', 'A chave de API do Lemon Squeezy, em Settings » API.');
-await secret('LS_WEBHOOK_SECRET', 'O "signing secret" do webhook — inventa-o tu, entre 6 e 40 caracteres, e escreve o mesmo no painel deles.');
+await secret('STRIPE_SECRET_KEY', 'A chave do Stripe, a verdadeira: começa por rk_live_ ou sk_live_.\nA de teste (com _test_) é só para o ficheiro .dev.vars deste computador.');
 await secret('ACCESS_CODE', 'O código de acesso permanente — o que dá acesso para sempre a quem o souber.');
 
-const loja = (await rl.question(
-  'Número da loja (store id), em Settings » Stores:\n(Enter para deixar para depois)\n> ',
-)).trim();
-const produto = (await rl.question(
-  'Número do produto (variant id) da subscrição de 5 €/mês:\n(Enter para deixar para depois)\n> ',
+const preco = (await rl.question(
+  'O preço no Stripe (começa por price_):\n(Enter para deixar para depois)\n> ',
 )).trim();
 
-if (loja && produto) {
-  if (!/^[0-9]+$/.test(loja) || !/^[0-9]+$/.test(produto)) {
+if (preco) {
+  if (!/^price_[A-Za-z0-9]+$/.test(preco)) {
     console.error('');
-    console.error('A loja e o produto sao numeros, e o que escreveste nao e um.');
+    console.error('Um preço do Stripe começa por "price_", e o que escreveste não.');
+    console.error('Se copiaste o do produto (prod_…), o do preço está dentro dele.');
     console.error('Se querias correr um comando, sai primeiro com Ctrl+C.');
     process.exit(1);
   }
-  setVar('LS_STORE_ID', loja);
-  setVar('LS_VARIANT_ID', produto);
-  console.log('Loja e produto: escritos no wrangler.toml.');
+  setVar('STRIPE_PRICE_ID', preco);
+  console.log('Preço: escrito no wrangler.toml.');
 } else {
-  pendentes.push('a loja e o produto');
+  pendentes.push('o preço');
 }
 
 store();

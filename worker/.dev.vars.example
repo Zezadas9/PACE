@@ -1,5 +1,13 @@
 # Copia para .dev.vars (que esta ignorado pelo Git) para desenvolvimento local.
 # Nunca commitar valores reais.
 ANTHROPIC_API_KEY=sk-ant-COLOCA-A-TUA-CHAVE-AQUI
-ANTHROPIC_MODEL=claude-sonnet-4-6
+ANTHROPIC_MODEL=claude-sonnet-5
 ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
+
+# Para experimentar os pagamentos neste computador, sem cobrar nada a ninguem:
+# as chaves do modo de teste do Stripe. Ver "Experimentar" no README. As chaves
+# verdadeiras nunca vem para aqui.
+# STRIPE_SECRET_KEY=sk_test_COLOCA-A-TUA-CHAVE-DE-TESTE
+# STRIPE_PRICE_ID=price_COLOCA-O-PRECO-DE-TESTE
+# LICENCE_SECRET=qualquer-texto-comprido-so-para-testar
+# APP_URL=http://localhost:4173

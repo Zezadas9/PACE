@@ -62,6 +62,12 @@ interface Keys {
   key: CryptoKey;
 }
 
+/** Quem é a conta deste telemóvel, para o servidor. Null sem conta. */
+export async function credentialsOf(repos: Repositories): Promise<AccountCredentials | null> {
+  const { code } = accountOf(repos);
+  return code ? (await keysOf(code)).credentials : null;
+}
+
 const encoder = new TextEncoder();
 
 function hex(bytes: ArrayBuffer): string {

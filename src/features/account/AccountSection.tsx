@@ -61,7 +61,9 @@ export function AccountSection(): ReactElement | null {
   const remove = async (): Promise<void> => {
     const ok = await confirm({
       title: 'Apagar a conta?',
-      body: 'O que está guardado no servidor é apagado e não volta. Neste telemóvel fica tudo.',
+      body: `O que está guardado no servidor é apagado e não volta. Neste telemóvel fica tudo.${
+        repos.settings.get().licence.canManage
+          ? ' A assinatura continua: para a cancelares, vai a Assinatura.' : ''}`,
       confirmLabel: 'Apagar conta',
       danger: true,
     });

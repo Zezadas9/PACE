@@ -730,10 +730,13 @@ export interface LicenceSettings {
   state: 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged' | null;
   /** Ate quando o cartao vale, lido do proprio cartao. */
   validUntil: string | null;
-  /** Quando acaba a experiencia. */
+  /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
   endsAt: string | null;
   renewsAt: string | null;
-  portalUrl: string | null;
+  /** Se ha uma assinatura que se possa gerir. */
+  canManage: boolean;
+  /** Quando se abriu um pagamento de que ainda nao se sabe o fim. */
+  checkoutAt: string | null;
   /** Se a loja esta pronta a vender — sem isso nao se mostra o botao. */
   canBuy: boolean;
   checkedAt: string | null;

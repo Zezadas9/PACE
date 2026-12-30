@@ -1,9 +1,9 @@
 /**
  * PACE — quem pode usar a aplicação, e até quando.
  *
- * Uma semana de experiência, depois 5 € por mês. O dinheiro passa pelo Lemon
- * Squeezy, que vende em nome da loja e trata do IVA europeu e das facturas —
- * nada de números de cartão passa por aqui, nem pela aplicação.
+ * Uma semana de experiência, depois uma assinatura por mês. Quem vende é o
+ * Stripe (ver `stripe.ts`): trata do IVA e das facturas, e é na página dele que
+ * o cartão é escrito.
  *
  * O que este ficheiro faz:
  *
@@ -12,63 +12,56 @@
  *    data guardada no telemóvel muda-se num instante.
  * 2. **Emite o cartão de licença.** Um texto curto e assinado (ver `token.ts`)
  *    que a aplicação guarda e mostra de cada vez que fala com o servidor.
- * 3. **Abre o checkout** no Lemon Squeezy, com o aparelho colado ao pagamento.
- * 4. **Ouve o Lemon Squeezy.** Os webhooks dizem quando uma subscrição começa,
- *    renova, falha ou acaba.
- * 5. **Aceita códigos.** Uma chave de licença — a que o Lemon Squeezy envia por
- *    email no recibo — para recuperar o acesso noutro telemóvel; ou um código
- *    de acesso, que vive nos secrets do Worker e dá acesso permanente.
+ * 3. **Abre o pagamento** e lembra-se dele. Quando a pessoa volta, pergunta ao
+ *    Stripe em que ficou.
+ * 4. **Pergunta pela assinatura** de vez em quando, para saber se foi renovada
+ *    ou cancelada.
+ * 5. **Liga-a à conta PACE**, para ir com a pessoa para outro telemóvel.
  *
- * Nenhum código de desconto esta escrito nesta aplicacao. Os de desconto vivem
- * no painel do Lemon Squeezy e sao enviados tal e qual para la; o de acesso
- * vive num secret do Worker. Quem abrir o JavaScript da aplicacao nao encontra
- * nenhum deles.
+ * Não há webhooks, de propósito. Só interessa saber se alguém pagou quando esse
+ * alguém abre a aplicação, e nessa altura pergunta-se. Um aviso que se perdesse
+ * deixava trancado quem pagou, e era mais um segredo para configurar.
  */
 
+import { checkAccount, readCredentials, SUBSCRIPTION_OF } from './conta';
 import { fail, json } from './http';
 import { readJson, writeJson, type KvStore } from './kv';
+import { Stripe, type Subscription } from './stripe';
 import { expiryFor, readLicence, sameSecret, signLicence, type Licence } from './token';
 
 export interface LicencaEnv {
   LICENCAS?: KvStore;
+  /** Onde vivem as contas: serve para confirmar de quem é a assinatura. */
+  PUSH?: KvStore;
   /** Assina os cartões de licença. Um secret; sem ele não há pagamentos. */
   LICENCE_SECRET?: string;
   /** Dá acesso permanente a quem o souber. Um secret, nunca no bundle. */
   ACCESS_CODE?: string;
-  LS_API_KEY?: string;
-  LS_STORE_ID?: string;
-  LS_VARIANT_ID?: string;
-  LS_WEBHOOK_SECRET?: string;
-  /** Para onde o checkout volta depois de pagar. */
+  STRIPE_SECRET_KEY?: string;
+  /** O preço que se cobra (`price_…`). É público. */
+  STRIPE_PRICE_ID?: string;
+  /** Para onde o pagamento volta. */
   APP_URL?: string;
 }
 
 /** A semana de experiência, contada no servidor. */
 export const TRIAL_DAYS = 7;
 
-/** De quanto em quanto tempo se volta a perguntar ao Lemon Squeezy por uma chave. */
+/** De quanto em quanto tempo se volta a perguntar por uma assinatura. */
 const RECHECK_HOURS = 12;
 
 const MAX_BODY = 8192;
-const API = 'https://api.lemonsqueezy.com/v1';
 
 const deviceShape = /^[A-Za-z0-9_-]{16,64}$/;
 
-interface DeviceRecord {
+interface DeviceRecord extends Partial<Subscription> {
   /** Data (UTC) em que a experiência começou neste aparelho. */
   trialStart: string;
   /** Acesso permanente, dado por um código de acesso. */
   lifetime?: boolean;
-  /** O que o Lemon Squeezy disse da subscrição, pelos webhooks. */
-  status?: string;
-  renewsAt?: string | null;
-  endsAt?: string | null;
-  subscription?: string;
-  /** Onde o Lemon Squeezy deixa gerir esta subscrição. */
-  portal?: string | null;
-  /** A chave de licença usada para recuperar o acesso, e a instância dela. */
-  key?: string;
-  instance?: string;
+  /** Um pagamento que se abriu e ainda não se sabe em que ficou. */
+  checkout?: string;
+  /** Quando se perguntou pela assinatura a última vez. */
   checkedAt?: string;
 }
 
@@ -76,16 +69,18 @@ interface DeviceRecord {
 export type LicenceState = 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged';
 
 const day = (now: Date): string => now.toISOString().slice(0, 10);
+const time = (value: string | null | undefined): number => (value ? new Date(value).getTime() : 0);
 
 /**
- * Estados do Lemon Squeezy que dão acesso.
+ * Estados do Stripe que dão acesso.
  *
- * `cancelled` também dá: quem cancela fica com o que pagou até ao fim do
- * período, e é o `endsAt` que fecha a porta. `past_due` também, porque um
- * pagamento que falhou pode ser um cartão que expirou — tirar o acesso no
- * mesmo dia seria castigar um esquecimento.
+ * `past_due` também, porque um pagamento que falhou pode ser um cartão que
+ * expirou: tirar o acesso no mesmo dia seria castigar um esquecimento. O Stripe
+ * volta a tentar uns dias, e é ele que desiste.
  */
-const OPEN_STATUS = ['on_trial', 'active', 'past_due', 'cancelled'];
+const OPEN_STATUS = ['trialing', 'active', 'past_due'];
+/** Daqui já não se volta: não vale a pena continuar a perguntar. */
+const FINAL_STATUS = ['canceled', 'incomplete_expired'];
 
 /**
  * So se cobra quando ha mesmo onde pagar.
@@ -94,34 +89,36 @@ const OPEN_STATUS = ['on_trial', 'active', 'past_due', 'cancelled'];
  * exigencia, ter a chave de assinatura e o armazenamento bastava para a
  * contagem comecar — e, sete dias depois, a aplicacao fechava-se a pessoas que
  * nao tinham como pagar, porque a loja ainda nao existia. Enquanto faltar uma
- * destas cinco coisas, a aplicacao e de graca para toda a gente.
+ * destas quatro coisas, a aplicacao e de graca para toda a gente.
  */
 export function paymentsConfigured(env: LicencaEnv): boolean {
   return Boolean(
     env.LICENCAS
     && env.LICENCE_SECRET?.trim()
-    && env.LS_API_KEY?.trim()
-    && env.LS_STORE_ID?.trim()
-    && env.LS_VARIANT_ID?.trim(),
+    && env.STRIPE_SECRET_KEY?.trim()
+    && env.STRIPE_PRICE_ID?.trim(),
   );
 }
+
+const stripeOf = (env: LicencaEnv, fetcher: typeof fetch): Stripe =>
+  new Stripe(env.STRIPE_SECRET_KEY?.trim() ?? '', fetcher);
 
 /* --- O cartão -------------------------------------------------------------------- */
 
 interface Card {
   state: LicenceState;
   card?: string;
-  /** Quando acaba a experiência, para o ecrã poder contar os dias. */
-  endsAt?: string;
+  /** Quando acaba: a experiência, ou uma assinatura cancelada. */
+  endsAt?: string | null;
   renewsAt?: string | null;
-  portalUrl?: string | null;
+  /** Se há uma assinatura que a pessoa possa gerir. */
+  canManage?: boolean;
 }
 
+/** Quem cancela fica com o que pagou até ao fim: é o `endsAt` que fecha a porta. */
 function subscriptionOpen(record: DeviceRecord, now: Date): boolean {
-  if (!record.status || !OPEN_STATUS.includes(record.status)) return false;
-  if (record.status !== 'cancelled') return true;
-  // Cancelada: vale até ao fim do período já pago.
-  return Boolean(record.endsAt && new Date(record.endsAt).getTime() > now.getTime());
+  if (!record.subscription || !OPEN_STATUS.includes(record.status ?? '')) return false;
+  return !record.endsAt || time(record.endsAt) > now.getTime();
 }
 
 async function issue(
@@ -129,128 +126,153 @@ async function issue(
   kind: Licence['kind'],
   env: LicencaEnv,
   now: Date,
-  renews?: string | null,
-  expires?: number,
+  /** Nenhum cartão dura mais do que o direito que o deu. */
+  until: string | null = null,
+  renews: string | null = null,
 ): Promise<string> {
-  return signLicence(
-    { device, kind, exp: expires ?? expiryFor(kind, now), renews: renews ?? null },
-    env.LICENCE_SECRET as string,
-  );
+  const longest = expiryFor(kind, now);
+  const exp = until ? Math.min(longest, Math.floor(time(until) / 1000)) : longest;
+  return signLicence({ device, kind, exp, renews }, env.LICENCE_SECRET as string);
 }
 
 /**
  * O cartão que este aparelho merece agora.
  *
- * Por ordem: acesso permanente, subscrição a pagar, chave de licença, e por
- * fim a experiência. O primeiro que der acesso ganha.
+ * Por ordem: acesso permanente, assinatura, e por fim a experiência.
  */
-async function cardFor(
-  device: string,
-  record: DeviceRecord,
-  env: LicencaEnv,
-  now: Date,
-  fetcher: typeof fetch,
-): Promise<{ card: Card; record: DeviceRecord }> {
-  if (record.lifetime) {
-    return { card: { state: 'lifetime', card: await issue(device, 'lifetime', env, now) }, record };
-  }
+async function cardFor(device: string, record: DeviceRecord, env: LicencaEnv, now: Date): Promise<Card> {
+  if (record.lifetime) return { state: 'lifetime', card: await issue(device, 'lifetime', env, now) };
 
   if (subscriptionOpen(record, now)) {
+    const { endsAt = null, renewsAt = null } = record;
     return {
-      card: {
-        state: 'paid',
-        card: await issue(device, 'paid', env, now, record.renewsAt ?? null),
-        renewsAt: record.renewsAt ?? null,
-        portalUrl: record.portal ?? null,
-      },
-      record,
+      state: 'paid',
+      card: await issue(device, 'paid', env, now, endsAt, renewsAt),
+      endsAt,
+      renewsAt,
+      canManage: true,
     };
   }
 
-  let updated = record;
-  if (record.key) {
-    updated = await refreshKey(record, now, fetcher);
-    if (updated.status && ['active', 'inactive'].includes(updated.status)) {
-      return {
-        card: { state: 'paid', card: await issue(device, 'paid', env, now), renewsAt: null },
-        record: updated,
-      };
-    }
-  }
-
-  const trialEnd = new Date(`${updated.trialStart}T00:00:00.000Z`);
+  const trialEnd = new Date(`${record.trialStart}T00:00:00.000Z`);
   trialEnd.setUTCDate(trialEnd.getUTCDate() + TRIAL_DAYS);
-  if (trialEnd.getTime() > now.getTime()) {
-    return {
-      card: {
-        state: 'trial',
-        card: await issue(device, 'trial', env, now, null, Math.floor(trialEnd.getTime() / 1000)),
-        endsAt: trialEnd.toISOString(),
-      },
-      record: updated,
-    };
-  }
-
-  return { card: { state: 'blocked', endsAt: trialEnd.toISOString() }, record: updated };
+  const endsAt = trialEnd.toISOString();
+  return trialEnd.getTime() > now.getTime()
+    ? { state: 'trial', card: await issue(device, 'trial', env, now, endsAt), endsAt }
+    : { state: 'blocked', endsAt };
 }
 
-/** Volta a perguntar ao Lemon Squeezy pelo estado de uma chave, sem exagerar. */
-async function refreshKey(
-  record: DeviceRecord,
-  now: Date,
-  fetcher: typeof fetch,
-): Promise<DeviceRecord> {
-  const checked = record.checkedAt ? new Date(record.checkedAt).getTime() : 0;
-  if (now.getTime() - checked < RECHECK_HOURS * 3600 * 1000) return record;
+/* --- Pôr em dia com o Stripe ------------------------------------------------------ */
 
-  const result = await licenseCall('validate', { license_key: record.key ?? '' }, fetcher);
-  if (!result) return record;
+/** Em que ficou o pagamento que se abriu. O endereço vem quando ainda está aberto. */
+async function settleCheckout(
+  record: DeviceRecord, stripe: Stripe, now: Date,
+): Promise<{ record: DeviceRecord; url: string | null }> {
+  if (!record.checkout) return { record, url: null };
+  const session = await stripe.session(record.checkout);
+  if (session === 'failed') return { record, url: null };
+  if (session !== 'missing' && session.status === 'open') return { record, url: session.url };
 
-  return {
-    ...record,
-    status: typeof result.license_key?.status === 'string' ? result.license_key.status : record.status,
-    checkedAt: now.toISOString(),
-  };
+  const { checkout: _done, ...rest } = record;
+  const bought = session !== 'missing' && session.status === 'complete' ? session.subscription : null;
+  return { record: bought ? { ...rest, ...bought, checkedAt: now.toISOString() } : rest, url: null };
 }
 
-/* --- Lemon Squeezy --------------------------------------------------------------- */
+function stale(record: DeviceRecord, now: Date): boolean {
+  if (!record.subscription || FINAL_STATUS.includes(record.status ?? '')) return false;
+  const checked = time(record.checkedAt);
+  if (now.getTime() - checked > RECHECK_HOURS * 3600 * 1000) return true;
+  // Passou o dia de cobrar ou de acabar desde a última vez.
+  const turn = time(record.renewsAt ?? record.endsAt);
+  return turn > checked && turn <= now.getTime();
+}
 
-interface LicenseResult {
-  activated?: boolean;
-  valid?: boolean;
-  error?: string | null;
-  license_key?: { status?: string; activation_limit?: number; activation_usage?: number };
-  instance?: { id?: string } | null;
-  meta?: { store_id?: number; variant_id?: number; customer_email?: string };
+/** Sem resposta do Stripe fica o que já se sabia: ninguém é trancado por isso. */
+async function refresh(record: DeviceRecord, stripe: Stripe, now: Date): Promise<DeviceRecord> {
+  if (!record.subscription || !stale(record, now)) return record;
+  const found = await stripe.subscription(record.subscription);
+  if (found === 'failed') return record;
+  if (found === 'missing') return { trialStart: record.trialStart, checkout: record.checkout };
+  return { ...record, ...found, checkedAt: now.toISOString() };
 }
 
 /**
- * A API das licenças não leva chave de API: a própria chave de licença é a
- * credencial. E é `x-www-form-urlencoded`, não JSON — é a única parte da API
- * do Lemon Squeezy que é assim.
+ * A assinatura e a conta, uma para a outra.
+ *
+ * Quem paga num telemóvel com conta deixa lá escrito qual é a assinatura. Quem
+ * entra nessa conta noutro telemóvel encontra-a.
  */
-async function licenseCall(
-  path: 'activate' | 'validate' | 'deactivate',
-  fields: Record<string, string>,
-  fetcher: typeof fetch,
-): Promise<LicenseResult | null> {
-  try {
-    const response = await fetcher(`${API}/licenses/${path}`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams(fields).toString(),
-    });
-    if (!response.ok && response.status >= 500) return null;
-    return await response.json() as LicenseResult;
-  } catch {
-    return null;
+async function shareWithAccount(
+  record: DeviceRecord, account: string, stripe: Stripe, store: KvStore, now: Date,
+): Promise<DeviceRecord> {
+  const key = SUBSCRIPTION_OF + account;
+  const known = await store.get(key);
+  if (subscriptionOpen(record, now)) {
+    if (known !== record.subscription) await store.put(key, record.subscription as string);
+    return record;
   }
+  if (!known || known === record.subscription) return record;
+  const found = await stripe.subscription(known);
+  if (typeof found === 'string') return record;
+  const joined = { ...record, ...found, checkedAt: now.toISOString() };
+  return subscriptionOpen(joined, now) ? joined : record;
+}
+
+async function verifiedAccount(value: unknown, env: LicencaEnv): Promise<string | null> {
+  const credentials = readCredentials(value);
+  if (!credentials || !env.PUSH) return null;
+  return await checkAccount(env.PUSH, credentials) === 'ok' ? credentials.id : null;
 }
 
 /* --- Os pedidos ------------------------------------------------------------------ */
+
+interface Visit {
+  body: Record<string, unknown>;
+  device: string;
+  record: DeviceRecord;
+  save(next: DeviceRecord): Promise<void>;
+}
+
+/** O que todos os pedidos têm em comum: um aparelho, e o que se sabe dele. */
+async function open(
+  request: Request, env: LicencaEnv, cors: Record<string, string>, now: Date,
+): Promise<Visit | Response> {
+  if (request.method !== 'POST') return fail('method_not_allowed', 405, cors);
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) return fail('payload_too_large', 413, cors);
+  let body: Record<string, unknown> | null;
+  try {
+    body = JSON.parse(raw) as Record<string, unknown> | null;
+  } catch {
+    return fail('invalid_json', 400, cors);
+  }
+
+  const device = typeof body?.device === 'string' ? body.device : '';
+  if (!body || !deviceShape.test(device)) return fail('invalid_request', 400, cors);
+
+  const store = env.LICENCAS as KvStore;
+  const key = `dispositivo:${device}`;
+  const save = (next: DeviceRecord): Promise<void> => writeJson(store, key, next);
+  let record = await readJson<DeviceRecord>(store, key);
+  if (!record) {
+    record = { trialStart: day(now) };
+    await save(record);
+  }
+  return { body, device, record, save };
+}
+
+/** Põe o aparelho em dia: o pagamento aberto, a assinatura, e a conta. */
+async function settle(
+  { body, record, save }: Visit, env: LicencaEnv, now: Date, stripe: Stripe,
+): Promise<{ record: DeviceRecord; url: string | null }> {
+  if (record.lifetime) return { record, url: null };
+  const checkout = await settleCheckout(record, stripe, now);
+  let next = await refresh(checkout.record, stripe, now);
+  const account = await verifiedAccount(body.account, env);
+  if (account) next = await shareWithAccount(next, account, stripe, env.LICENCAS as KvStore, now);
+  if (next !== record) await save(next);
+  return { record: next, url: checkout.url };
+}
 
 export async function handleLicenca(
   request: Request,
@@ -263,228 +285,126 @@ export async function handleLicenca(
   // Sem pagamentos configurados a aplicação não é cobrada a ninguém. É o que
   // mantém a aplicação a funcionar enquanto a loja não existir.
   if (!paymentsConfigured(env)) return json({ state: 'unmanaged' satisfies LicenceState }, 200, cors);
-  if (request.method !== 'POST') return fail('method_not_allowed', 405, cors);
-
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return fail('payload_too_large', 413, cors);
-  let body: { device?: unknown; code?: unknown; email?: unknown };
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return fail('invalid_json', 400, cors);
-  }
-
-  const device = typeof body.device === 'string' ? body.device : '';
-  if (!deviceShape.test(device)) return fail('invalid_request', 400, cors);
-
-  const store = env.LICENCAS as KvStore;
-  const key = `dispositivo:${device}`;
-  let record = await readJson<DeviceRecord>(store, key);
-  if (!record) {
-    record = { trialStart: day(now) };
-    await writeJson(store, key, record);
-  }
+  const visit = await open(request, env, cors, now);
+  if (visit instanceof Response) return visit;
+  const { body, device } = visit;
 
   if (url.pathname === '/api/licenca/codigo') {
     const code = typeof body.code === 'string' ? body.code.trim() : '';
-    if (!code) return fail('invalid_request', 400, cors);
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-
-    // O código de acesso primeiro: é o único que não passa pelo Lemon Squeezy.
-    if (env.ACCESS_CODE?.trim() && sameSecret(code, env.ACCESS_CODE.trim())) {
-      record = { ...record, lifetime: true };
-      await writeJson(store, key, record);
-      return json({ state: 'lifetime', card: await issue(device, 'lifetime', env, now) }, 200, cors);
-    }
-
-    const result = await licenseCall('activate', {
-      license_key: code,
-      instance_name: `PACE ${device.slice(0, 8)}`,
-    }, fetcher);
-
-    if (!result || result.activated !== true) return fail('invalid_code', 400, cors);
-
-    /*
-     * A chave tem de ser desta loja e deste produto.
-     *
-     * Sem esta verificacao, uma chave comprada noutra loja do Lemon Squeezy
-     * — qualquer uma — abria a PACE. E a propria documentacao deles que avisa.
-     */
-    const sameStore = String(result.meta?.store_id ?? '') === String(env.LS_STORE_ID ?? '');
-    const sameVariant = String(result.meta?.variant_id ?? '') === String(env.LS_VARIANT_ID ?? '');
-    if (!sameStore || !sameVariant) return fail('invalid_code', 400, cors);
-
-    // E o email tem de ser o de quem comprou: a chave sozinha podia andar a
-    // passar de mao em mao.
-    const buyer = (result.meta?.customer_email ?? '').toLowerCase();
-    if (!email || email !== buyer) return fail('email_mismatch', 400, cors);
-
-    record = {
-      ...record,
-      key: code,
-      instance: result.instance?.id,
-      status: result.license_key?.status ?? 'active',
-      checkedAt: now.toISOString(),
-    };
-    await writeJson(store, key, record);
-    return json({ state: 'paid', card: await issue(device, 'paid', env, now) }, 200, cors);
+    const access = env.ACCESS_CODE?.trim();
+    if (!code || !access || !sameSecret(code, access)) return fail('invalid_code', 400, cors);
+    const record = { ...visit.record, lifetime: true };
+    await visit.save(record);
+    return json(await cardFor(device, record, env, now), 200, cors);
   }
 
   if (url.pathname === '/api/licenca') {
-    const { card, record: updated } = await cardFor(device, record, env, now, fetcher);
-    if (updated !== record) await writeJson(store, key, updated);
-    return json({ ...card, canBuy: true }, 200, cors);
+    const { record } = await settle(visit, env, now, stripeOf(env, fetcher));
+    return json({ ...await cardFor(device, record, env, now), canBuy: true }, 200, cors);
   }
 
   return fail('not_found', 404, cors);
 }
 
-/* --- Checkout -------------------------------------------------------------------- */
+/* --- Pagar e gerir --------------------------------------------------------------- */
 
+const appUrl = (env: LicencaEnv): string =>
+  `${(env.APP_URL ?? '').trim().replace(/\/+$/, '')}/#/assinatura`;
+
+/**
+ * Abre o pagamento, ou devolve o que já estava aberto.
+ *
+ * Nunca há dois pagamentos por acabar no mesmo telemóvel, e quem já paga não
+ * consegue pagar outra vez.
+ */
 export async function handleCheckout(
   request: Request,
+  url: URL,
   env: LicencaEnv,
   cors: Record<string, string>,
+  now: Date = new Date(),
   fetcher: typeof fetch = fetch,
 ): Promise<Response> {
   if (!paymentsConfigured(env)) return fail('not_configured', 503, cors);
-  if (request.method !== 'POST') return fail('method_not_allowed', 405, cors);
+  const visit = await open(request, env, cors, now);
+  if (visit instanceof Response) return visit;
 
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return fail('payload_too_large', 413, cors);
-  let body: { device?: unknown; code?: unknown };
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    return fail('invalid_json', 400, cors);
-  }
+  const stripe = stripeOf(env, fetcher);
+  const { record, url: pending } = await settle(visit, env, now, stripe);
+  if (record.lifetime || subscriptionOpen(record, now)) return fail('already_paid', 409, cors);
+  if (pending) return json({ url: pending }, 200, cors);
+  // Há um pagamento por esclarecer e o Stripe não respondeu: pode já estar pago.
+  if (record.checkout) return fail('upstream_error', 502, cors);
 
-  const device = typeof body.device === 'string' ? body.device : '';
-  if (!deviceShape.test(device)) return fail('invalid_request', 400, cors);
-  const code = typeof body.code === 'string' ? body.code.trim().slice(0, 64) : '';
+  /*
+   * No ecrã principal do iPhone, o Stripe abre por cima da aplicação e não
+   * partilha nada com ela: voltar para a PACE ali dentro mostrava uma aplicação
+   * vazia a quem acabou de pagar. Aí volta-se a uma página daqui, que diz para
+   * fechar. No browser volta-se à aplicação, que está no mesmo sítio.
+   */
+  const installed = visit.body.standalone === true;
+  const session = await stripe.startCheckout({
+    price: env.STRIPE_PRICE_ID?.trim() ?? '',
+    device: visit.device,
+    successUrl: installed ? `${url.origin}/api/pagamento/pago` : appUrl(env),
+    cancelUrl: installed ? `${url.origin}/api/pagamento/cancelado` : appUrl(env),
+  });
+  if (typeof session === 'string' || !session.url) return fail('upstream_error', 502, cors);
 
-  const attributes: Record<string, unknown> = {
-    checkout_data: {
-      // O aparelho viaja com o pagamento e volta no webhook: e assim que o
-      // telemovel que pagou fica desbloqueado sem ninguem escrever nada.
-      custom: { device },
-      ...(code ? { discount_code: code } : {}),
-    },
-    product_options: {
-      enabled_variants: [Number(env.LS_VARIANT_ID)],
-      redirect_url: `${(env.APP_URL ?? '').replace(/\/+$/, '')}/#/assinatura`,
-    },
-    checkout_options: { embed: false },
-  };
-
-  let response: Response;
-  try {
-    response = await fetcher(`${API}/checkouts`, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/vnd.api+json',
-        'Content-Type': 'application/vnd.api+json',
-        Authorization: `Bearer ${env.LS_API_KEY?.trim()}`,
-      },
-      body: JSON.stringify({
-        data: {
-          type: 'checkouts',
-          attributes,
-          relationships: {
-            store: { data: { type: 'stores', id: String(env.LS_STORE_ID) } },
-            variant: { data: { type: 'variants', id: String(env.LS_VARIANT_ID) } },
-          },
-        },
-      }),
-    });
-  } catch {
-    return fail('upstream_error', 502, cors);
-  }
-
-  if (!response.ok) {
-    // Um codigo de desconto que nao existe e o caso comum: vale a pena
-    // distingui-lo, para o ecra poder dizer "esse codigo nao serve".
-    console.warn('checkout', response.status);
-    return fail(code ? 'checkout_refused' : 'upstream_error', 502, cors);
-  }
-
-  const payload = await response.json() as { data?: { attributes?: { url?: string } } };
-  const checkoutUrl = payload.data?.attributes?.url;
-  if (!checkoutUrl) return fail('upstream_error', 502, cors);
-  return json({ url: checkoutUrl }, 200, cors);
+  await visit.save({ ...record, checkout: session.id });
+  return json({ url: session.url }, 200, cors);
 }
 
-/* --- Webhook --------------------------------------------------------------------- */
-
-/** A assinatura do Lemon Squeezy: HMAC-SHA256 do corpo em bruto, em hexadecimal. */
-export async function validSignature(raw: string, signature: string, secret: string): Promise<boolean> {
-  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const digest = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
-  let hex = '';
-  for (const byte of digest) hex += byte.toString(16).padStart(2, '0');
-  return sameSecret(hex, signature.toLowerCase());
-}
-
-export async function handleWebhook(
+export async function handleManage(
   request: Request,
   env: LicencaEnv,
   cors: Record<string, string>,
   now: Date = new Date(),
+  fetcher: typeof fetch = fetch,
 ): Promise<Response> {
-  const secret = env.LS_WEBHOOK_SECRET?.trim();
-  if (!secret || !env.LICENCAS) return fail('not_configured', 503, cors);
-  if (request.method !== 'POST') return fail('method_not_allowed', 405, cors);
+  if (!paymentsConfigured(env)) return fail('not_configured', 503, cors);
+  const visit = await open(request, env, cors, now);
+  if (visit instanceof Response) return visit;
+  if (!visit.record.customer) return fail('no_subscription', 404, cors);
 
-  const raw = await request.text();
-  if (raw.length > 64 * 1024) return fail('payload_too_large', 413, cors);
-  if (!(await validSignature(raw, request.headers.get('x-signature') ?? '', secret))) {
-    return fail('bad_signature', 401, cors);
-  }
+  const portal = await stripeOf(env, fetcher).portal(visit.record.customer, appUrl(env));
+  return portal ? json({ url: portal }, 200, cors) : fail('upstream_error', 502, cors);
+}
 
-  let payload: {
-    meta?: { event_name?: string; custom_data?: { device?: string } };
-    data?: { id?: string; attributes?: Record<string, unknown> };
-  };
-  try {
-    payload = JSON.parse(raw);
-  } catch {
-    return fail('invalid_json', 400, cors);
-  }
-
-  const event = payload.meta?.event_name ?? '';
-  if (!event.startsWith('subscription')) return json({ ok: true }, 200, cors);
-
-  const device = payload.meta?.custom_data?.device;
-  if (!device || !deviceShape.test(device)) {
-    // Sem aparelho nao ha a quem dar acesso. Nao e um erro do Lemon Squeezy —
-    // pode ser uma compra feita fora da aplicacao — e a chave de licenca, que
-    // vai no recibo, continua a servir para recuperar o acesso.
-    return json({ ok: true }, 200, cors);
-  }
-
-  const store = env.LICENCAS as KvStore;
-  const key = `dispositivo:${device}`;
-  const record = await readJson<DeviceRecord>(store, key) ?? { trialStart: day(now) };
-  const attributes = payload.data?.attributes ?? {};
-  const urls = attributes.urls as { customer_portal?: string } | undefined;
-
-  await writeJson(store, key, {
-    ...record,
-    subscription: payload.data?.id,
-    portal: typeof urls?.customer_portal === 'string' ? urls.customer_portal : record.portal ?? null,
-    status: typeof attributes.status === 'string' ? attributes.status : record.status,
-    renewsAt: typeof attributes.renews_at === 'string' ? attributes.renews_at : null,
-    endsAt: typeof attributes.ends_at === 'string' ? attributes.ends_at : null,
+/** A página a que se volta depois de pagar com a aplicação instalada. */
+export function returnPage(paid: boolean, env: LicencaEnv): Response {
+  const title = paid ? 'Está pago. Obrigado!' : 'Não foi cobrado nada';
+  const body = paid
+    ? 'Fecha esta página e volta à PACE. O acesso abre sozinho em poucos segundos.'
+    : 'Fecha esta página e volta à PACE. Podes assinar quando quiseres.';
+  const link = appUrl(env).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  return new Response(`<!doctype html>
+<html lang="pt">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACE</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #F7F6F3; --texto: #15161A; --leve: #5B5D66 }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #0D0E11; --texto: #F4F3F0; --leve: #A3A5AE } }
+  body { margin: 0; min-height: 100svh; display: grid; place-content: center; padding: 2rem;
+    background: var(--fundo); color: var(--texto); font: 1.0625rem/1.5 system-ui, sans-serif }
+  main { max-width: 24rem }
+  h1 { margin: 0 0 .75rem; font-size: 1.75rem; line-height: 1.2; text-wrap: balance }
+  p { margin: 0 0 1.5rem; color: var(--leve) }
+  a { color: inherit; padding: .75rem 0; display: inline-block }
+</style>
+<main>
+  <h1>${title}</h1>
+  <p>${body}</p>
+  <a href="${link}">Abrir a PACE no browser</a>
+</main>
+</html>`, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+    },
   });
-
-  return json({ ok: true }, 200, cors);
 }
 
 /* --- A porta dos outros endpoints ------------------------------------------------ */

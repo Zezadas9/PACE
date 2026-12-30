@@ -1,28 +1,30 @@
 /**
  * PACE — a assinatura.
  *
- * Uma semana a experimentar, e depois 5 € por mês. Este ecrã é o único sítio
- * onde se fala de dinheiro, e tem três trabalhos: dizer em que pé está a
- * assinatura, levar ao pagamento, e aceitar um código de quem já pagou.
+ * Uma semana a experimentar, e depois um preço por mês. Este ecrã é o único
+ * sítio onde se fala de dinheiro, e tem três trabalhos: dizer em que pé está a
+ * assinatura, levar ao pagamento, e deixar entrar quem já paga noutro telemóvel.
  *
  * Duas coisas que este ecrã não faz: não pressiona, e não prende. Não há
  * contagens decrescentes ao segundo nem "última oportunidade"; e a cópia de
  * segurança pode ser exportada mesmo com a aplicação bloqueada — os dados são
  * de quem os escreveu, pague ou não pague.
  *
- * O que é código de desconto e o que é chave de compra não se mistura: o
- * desconto vai com o pagamento, a chave repõe um acesso que já existe. Nenhum
- * código está escrito aqui — quem abrir o JavaScript da aplicação não encontra
- * nenhum.
+ * Os códigos de desconto escrevem-se na página do Stripe. O que se escreve aqui
+ * é um código de acesso, que só o servidor conhece: quem abrir o JavaScript da
+ * aplicação não encontra nenhum.
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH } from '../../core/constants';
+import type { LicenceSettings } from '../../core/types';
 import { longDate } from '../../core/utils/date';
 import { exportBackup } from '../../services/backup';
+import { accountOf } from '../../services/account';
 import {
-  accessOf, accountStart, redeemCode, startCheckout, syncLicence, trialDaysLeft,
+  accessOf, accountStart, checkoutPending, manageUrl, PRICE, redeemCode, startCheckout,
+  syncLicence, trialDaysLeft,
 } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -31,8 +33,8 @@ import { PageHeader } from '../../ui/page';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
 import { BrandIcon } from '../../ui/BrandIcon';
-
-const PRICE = '5 € por mês';
+import { CreateAccountSheet } from '../account/CreateAccountSheet';
+import { JoinAccountSheet } from '../account/JoinAccountSheet';
 
 /** O título e a frase de cada estado. Uma frase, a mais útil que há para dizer. */
 function headline(state: string | null, days: number | null): { title: string; body: string } {
@@ -57,6 +59,27 @@ function headline(state: string | null, days: number | null): { title: string; b
   };
 }
 
+/** O que vem depois: quando se paga, ou até quando dura o que já se pagou. */
+function terms(licence: LicenceSettings): string {
+  const date = (value: string): string => longDate(value.slice(0, 10));
+  if (licence.state !== 'paid') {
+    return 'IVA incluído. Cancelas quando quiseres, e ficas com o que já pagaste até ao fim do mês.';
+  }
+  if (licence.endsAt) return `Cancelada. Podes usar até ${date(licence.endsAt)}.`;
+  return licence.renewsAt ? `Renova a ${date(licence.renewsAt)}.` : 'A assinatura está em dia.';
+}
+
+function elsewhere(paid: boolean, hasAccount: boolean): string {
+  if (paid) {
+    return hasAccount
+      ? 'A assinatura está na tua conta PACE. Entra com o teu código noutro telemóvel, e ela vai contigo.'
+      : 'A assinatura está só neste telemóvel. Cria uma conta para não a perderes se mudares de telemóvel.';
+  }
+  return hasAccount
+    ? 'Já assinaste noutro telemóvel com esta conta? A assinatura também serve aqui.'
+    : 'Já assinaste noutro telemóvel? Entra na tua conta e a assinatura vem com ela.';
+}
+
 export function SubscriptionScreen(): ReactElement {
   const { repos, platform, store } = useApp();
   const version = useStoreVersion();
@@ -66,7 +89,10 @@ export function SubscriptionScreen(): ReactElement {
   const licence = useMemo(() => repos.settings.get().licence, [repos, version]);
   const days = trialDaysLeft(licence);
   const open = accessOf(licence, accountStart(repos)) === 'open';
-  const paid = licence.state === 'paid' || licence.state === 'lifetime';
+  const paid = licence.state === 'paid';
+  const lifetime = licence.state === 'lifetime';
+  const waiting = !paid && !lifetime && checkoutPending(licence);
+  const hasAccount = accountOf(repos).code !== null;
 
   // Quem veio parar aqui por falta de acesso volta sozinho assim que o ha: uma
   // conta antiga a abrir pela primeira vez sem ter falado com o servidor ficava
@@ -77,8 +103,8 @@ export function SubscriptionScreen(): ReactElement {
   }, [sentHere, open, navigate]);
 
   const [code, setCode] = useState('');
-  const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState<'create' | 'join' | null>(null);
 
   // Uma ida ao servidor sempre que este ecrã abre: é aqui que um pagamento
   // acabado de fazer deixa de ser uma promessa e passa a ser acesso.
@@ -86,40 +112,43 @@ export function SubscriptionScreen(): ReactElement {
     void syncLicence(repos, platform).catch(() => {});
   }, [repos, platform]);
 
-  const buy = useCallback(() => {
-    void (async () => {
-      setBusy(true);
-      const url = await startCheckout(repos, platform, code);
-      setBusy(false);
-      if (!url) {
-        toast(code
-          ? 'Não consegui abrir o pagamento. O código pode não existir.'
-          : 'Não consegui abrir o pagamento. Tenta daqui a pouco.', 4000);
-        return;
-      }
-      // Noutro separador: a aplicação fica onde está, e quando voltar já sabe
-      // que está paga — o Lemon Squeezy avisa o servidor entretanto.
-      if (!window.open(url, '_blank', 'noopener')) window.location.href = url;
-    })();
-  }, [repos, platform, code, toast]);
+  /** Uma coisa de cada vez, para um toque a mais não abrir dois pagamentos. */
+  const run = useCallback((work: () => Promise<void>) => {
+    setBusy(true);
+    void work().finally(() => setBusy(false));
+  }, []);
 
-  const redeem = useCallback(() => {
-    void (async () => {
-      setBusy(true);
-      const outcome = await redeemCode(repos, platform, code, email);
-      setBusy(false);
-      if (outcome === 'ok') {
-        toast('Acesso reposto.');
-        navigate(DEFAULT_PATH);
-        return;
-      }
-      toast({
-        invalid: 'Esse código não serve. Confirma se está tal e qual como no email.',
-        email: 'Esse email não é o da compra. Usa o que usaste a pagar.',
-        offline: 'Sem ligação à internet. Tenta outra vez daqui a pouco.',
-      }[outcome], 4000);
-    })();
-  }, [repos, platform, code, email, navigate, toast]);
+  // No mesmo separador, e não noutro: o pagamento volta para aqui, e um
+  // separador aberto depois de esperar pelo servidor é bloqueado pelo iPhone.
+  const buy = (): void => run(async () => {
+    const result = await startCheckout(repos, platform);
+    if (typeof result === 'object') window.location.assign(result.url);
+    else if (result === 'paid') toast('Já tens a assinatura ativa.');
+    else toast('Não consegui abrir o pagamento. Tenta daqui a pouco.', 4000);
+  });
+
+  const manage = (): void => run(async () => {
+    const url = await manageUrl(repos, platform);
+    if (url) window.location.assign(url);
+    else toast('Não consegui abrir a página do Stripe. Tenta daqui a pouco.', 4000);
+  });
+
+  const check = (missing: string): void => run(async () => {
+    const { state } = await syncLicence(repos, platform);
+    toast(state === 'paid' ? 'Assinatura ativa. Obrigado!' : missing, 4000);
+  });
+
+  const redeem = (): void => run(async () => {
+    const outcome = await redeemCode(repos, platform, code);
+    if (outcome === 'ok') {
+      toast('Acesso aberto.');
+      navigate(DEFAULT_PATH);
+      return;
+    }
+    toast(outcome === 'invalid'
+      ? 'Esse código não serve. Confirma se está bem escrito.'
+      : 'Não cheguei ao servidor. Tenta outra vez daqui a pouco.', 4000);
+  });
 
   const backup = useCallback(() => {
     const result = exportBackup(store, repos);
@@ -133,8 +162,9 @@ export function SubscriptionScreen(): ReactElement {
 
   const { title, body } = headline(licence.state, days);
   // Sem loja configurada nao ha preco a anunciar nem codigo que sirva: mostrar
-  // "5 EUR por mes" a quem nao pode pagar e prometer uma porta que nao existe.
-  const selling = licence.state !== 'unmanaged';
+  // um preco a quem nao pode pagar e prometer uma porta que nao existe. Quem tem
+  // acesso permanente tambem nao tem nada a pagar.
+  const selling = licence.state !== 'unmanaged' && !lifetime;
 
   return (
     <Screen>
@@ -146,66 +176,86 @@ export function SubscriptionScreen(): ReactElement {
           <BrandIcon name={paid ? 'cadeado' : 'planos'} size={44} float={!paid} />
           <div className="grow">
             <p className="t-h1">{PRICE}</p>
-            <p className="t-sm muted">
-              {paid
-                ? licence.renewsAt
-                  ? `Renova a ${longDate(licence.renewsAt.slice(0, 10))}.`
-                  : 'Sem data de renovação à vista.'
-                : 'Cancelas quando quiseres, e ficas com o que já pagaste até ao fim do mês.'}
-            </p>
+            <p className="t-sm muted">{terms(licence)}</p>
           </div>
         </div>
 
         {!paid && licence.canBuy ? (
-          <div style={{ marginTop: 'var(--s-4)' }}>
+          <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
             <Button
               variant="primary"
               block
               disabled={busy}
-              label={days != null ? 'Assinar agora' : 'Assinar e voltar ao que era'}
+              label={waiting ? 'Continuar o pagamento' : days != null ? 'Assinar agora' : 'Assinar e voltar ao que era'}
               onClick={buy}
             />
+            {waiting ? (
+              <Button
+                variant="outline"
+                block
+                disabled={busy}
+                label="Já paguei"
+                onClick={() => check('Ainda não vejo o pagamento. Espera um minuto e tenta outra vez.')}
+              />
+            ) : null}
+            <p className="t-sm muted-2">
+              Pagas na página do Stripe, e a PACE nunca vê o teu cartão. Se tiveres um código
+              de desconto, é lá que o escreves.
+            </p>
           </div>
         ) : null}
 
-        {!paid && !licence.canBuy && licence.state !== 'unmanaged' ? (
+        {!paid && !licence.canBuy ? (
           <p className="t-sm muted-2" style={{ marginTop: 'var(--s-4)' }}>
             A loja ainda não está aberta. Assim que estiver, o botão aparece aqui.
           </p>
         ) : null}
 
-        {paid && licence.portalUrl ? (
-          <div style={{ marginTop: 'var(--s-4)' }}>
-            <Button
-              variant="outline"
-              block
-              label="Gerir a assinatura"
-              onClick={() => window.open(licence.portalUrl as string, '_blank', 'noopener')}
-            />
+        {paid && licence.canManage ? (
+          <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
+            <Button variant="outline" block disabled={busy} label="Gerir ou cancelar" onClick={manage} />
+            <p className="t-sm muted-2">Abre a página do Stripe: cartão, faturas e cancelamento.</p>
           </div>
         ) : null}
       </Card>
       ) : null}
 
-      {!paid && selling ? (
+      {selling && platform.account.available() ? (
         <section>
-          <SectionHeader title="Tens um código?" />
+          <SectionHeader title="Noutro telemóvel" />
           <Card>
             <div className="stack stack-4">
-              <Field
-                label="Código"
-                hint="O código de desconto entra no pagamento. A chave que recebeste por email repõe o acesso."
-              >
+              <p className="t-sm muted">{elsewhere(paid, hasAccount)}</p>
+              {paid && !hasAccount ? (
+                <Button variant="outline" block label="Criar conta" onClick={() => setSheet('create')} />
+              ) : null}
+              {!paid && !hasAccount ? (
+                <Button variant="outline" block label="Entrar na minha conta" onClick={() => setSheet('join')} />
+              ) : null}
+              {!paid && hasAccount ? (
+                <Button
+                  variant="outline" block disabled={busy} label="Procurar a assinatura"
+                  onClick={() => check('Esta conta ainda não tem uma assinatura.')}
+                />
+              ) : null}
+            </div>
+          </Card>
+        </section>
+      ) : null}
+
+      {!paid && selling ? (
+        <section>
+          <SectionHeader title="Tens um código de acesso?" />
+          <Card>
+            <div className="stack stack-4">
+              <Field label="Código" hint="Só para quem recebeu um da PACE.">
                 <Input value={code} placeholder="Escreve aqui" maxLength={64} onChange={setCode} />
-              </Field>
-              <Field label="Email da compra" hint="Só é preciso para repor o acesso com a chave.">
-                <Input value={email} placeholder="o-teu@email.pt" maxLength={120} onChange={setEmail} />
               </Field>
               <Button
                 variant="outline"
                 block
                 disabled={busy || code.trim() === ''}
-                label="Repor o meu acesso"
+                label="Usar o código"
                 onClick={redeem}
               />
             </div>
@@ -228,6 +278,18 @@ export function SubscriptionScreen(): ReactElement {
 
       {open ? (
         <Button variant="ghost" block label="Voltar" onClick={() => navigate(DEFAULT_PATH)} />
+      ) : null}
+
+      {sheet === 'create' ? <CreateAccountSheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'join' ? (
+        <JoinAccountSheet
+          hasData
+          onClose={() => setSheet(null)}
+          onDone={() => {
+            setSheet(null);
+            check('Entraste na conta, mas ela ainda não tem uma assinatura.');
+          }}
+        />
       ) : null}
     </Screen>
   );

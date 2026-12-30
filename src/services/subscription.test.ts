@@ -5,7 +5,8 @@ import { createUser } from '../core/factories';
 import type { LicenceSettings } from '../core/types';
 import type { LicenceInfo, LicencePort, Platform, StoragePort } from '../platform/types';
 import {
-  accessOf, cardExpiry, redeemCode, syncLicence, trialDaysLeft,
+  accessOf, cardExpiry, checkoutPending, redeemCode, shouldSync, startCheckout, syncLicence,
+  trialDaysLeft,
 } from './subscription';
 
 function memoryStorage(): StoragePort {
@@ -29,7 +30,7 @@ function card(expires: Date): string {
 
 const settings = (over: Partial<LicenceSettings> = {}): LicenceSettings => ({
   device: 'aparelho', card: null, state: null, validUntil: null, endsAt: null,
-  renewsAt: null, portalUrl: null, canBuy: false, checkedAt: null, ...over,
+  renewsAt: null, canManage: false, checkoutAt: null, canBuy: false, checkedAt: null, ...over,
 });
 
 const AGORA = new Date('2026-09-12T10:00:00Z');
@@ -92,7 +93,16 @@ describe('o cartao', () => {
 
 describe('falar com o servidor', () => {
   function platformWith(port: Partial<LicencePort>): Platform {
-    return { licence: { status: async () => null, redeem: async () => ({ ok: false, error: 'invalid' }), checkout: async () => null, ...port } } as unknown as Platform;
+    return {
+      info: { isStandalone: true },
+      licence: {
+        status: async () => null,
+        redeem: async () => ({ ok: false, error: 'invalid' }),
+        checkout: async () => 'failed',
+        manage: async () => null,
+        ...port,
+      },
+    } as unknown as Platform;
   }
 
   it('guarda o que o servidor disser, e cria o aparelho a primeira vez', async () => {
@@ -109,7 +119,7 @@ describe('falar com o servidor', () => {
     expect(licence.state).toBe('trial');
     expect(licence.validUntil).toBe('2026-09-19T00:00:00.000Z');
     expect(licence.device).toMatch(/^[A-Za-z0-9_-]{24}$/);
-    expect(status).toHaveBeenCalledWith(licence.device);
+    expect(status).toHaveBeenCalledWith(licence.device, null);
   });
 
   it('sem rede, fica o que ja estava — a aplicacao nao se fecha por isso', async () => {
@@ -121,12 +131,47 @@ describe('falar com o servidor', () => {
 
   it('um codigo aceite abre a porta; um recusado diz porque', async () => {
     const info: LicenceInfo = { state: 'lifetime', card: card(new Date('2026-12-12T00:00:00Z')) };
-    expect(await redeemCode(repos, platformWith({ redeem: async () => ({ ok: true, info }) }), 'x', '')).toBe('ok');
+    expect(await redeemCode(repos, platformWith({ redeem: async () => ({ ok: true, info }) }), 'x')).toBe('ok');
     expect(repos.settings.get().licence.state).toBe('lifetime');
 
     expect(await redeemCode(
-      repos, platformWith({ redeem: async () => ({ ok: false, error: 'email' }) }), 'x', 'a@b.pt',
-    )).toBe('email');
+      repos, platformWith({ redeem: async () => ({ ok: false, error: 'invalid' }) }), 'x',
+    )).toBe('invalid');
+  });
+
+  it('leva a conta, e nunca o codigo dela', async () => {
+    repos.settings.updateAccount({ code: 'PACE-00000-00000-00000-00000', version: 'v1' });
+    const status = vi.fn(async (_device: string, _account: unknown) => ({ state: 'trial' }) as LicenceInfo);
+    await syncLicence(repos, platformWith({ status }));
+    expect(status.mock.calls[0]?.[1]).toEqual({
+      id: expect.stringMatching(/^[0-9a-f]{32}$/), token: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    expect(JSON.stringify(status.mock.calls)).not.toContain('PACE-');
+  });
+
+  it('com um pagamento aberto, pergunta sempre que a pessoa volta', async () => {
+    const checkout = vi.fn(async () => ({ url: 'https://checkout.stripe.com/x' }));
+    expect(await startCheckout(repos, platformWith({ checkout }))).toEqual({
+      url: 'https://checkout.stripe.com/x',
+    });
+    expect(checkout).toHaveBeenCalledWith(expect.any(String), null, true);
+
+    repos.settings.updateLicence({ checkedAt: new Date().toISOString() });
+    expect(shouldSync(repos.settings.get().licence)).toBe(true);
+    const amanha = new Date(Date.now() + 25 * 3600 * 1000);
+    expect(checkoutPending(repos.settings.get().licence, amanha)).toBe(false);
+
+    const info: LicenceInfo = { state: 'paid', card: card(new Date(Date.now() + 7 * 864e5)), canManage: true };
+    await syncLicence(repos, platformWith({ status: async () => info }));
+    expect(repos.settings.get().licence).toMatchObject({ state: 'paid', canManage: true, checkoutAt: null });
+    expect(shouldSync(repos.settings.get().licence)).toBe(false);
+  });
+
+  it('quem afinal ja pagou nao vai pagar outra vez', async () => {
+    const info: LicenceInfo = { state: 'paid', card: card(new Date(Date.now() + 7 * 864e5)) };
+    const platform = platformWith({ checkout: async () => 'paid', status: async () => info });
+    expect(await startCheckout(repos, platform)).toBe('paid');
+    expect(repos.settings.get().licence).toMatchObject({ state: 'paid', checkoutAt: null });
   });
 
   it('o aparelho e o mesmo entre chamadas', async () => {

@@ -10,7 +10,9 @@
  * a ninguém — é o estado em que o repositório vive antes de a loja existir.
  */
 
-import type { LicenceInfo, LicencePort, RedeemResult } from '../types';
+import type {
+  AccountCredentials, CheckoutResult, LicenceInfo, LicencePort, RedeemResult,
+} from '../types';
 
 /** O cartão que acompanha os pedidos pagos. Vive aqui para todos o alcançarem. */
 let card: string | null = null;
@@ -48,41 +50,42 @@ export class RemoteLicencePort implements LicencePort {
     return `${this.baseUrl.replace(/\/+$/, '')}${path}`;
   }
 
-  async status(device: string): Promise<LicenceInfo | null> {
-    const response = await post(this.url('/api/licenca'), { device });
+  async status(device: string, account: AccountCredentials | null): Promise<LicenceInfo | null> {
+    const response = await post(this.url('/api/licenca'), { device, account });
     if (!response?.ok) return null;
     return await response.json() as LicenceInfo;
   }
 
-  async redeem(device: string, code: string, email: string): Promise<RedeemResult> {
-    const response = await post(this.url('/api/licenca/codigo'), { device, code, email });
-    if (!response) return { ok: false, error: 'offline' };
-    if (response.ok) return { ok: true, info: await response.json() as LicenceInfo };
-    const body = await response.json().catch(() => ({})) as { error?: string };
-    // `email_mismatch` merece frase própria: o código está certo e o email não,
-    // e dizer "código inválido" mandava a pessoa procurar no sítio errado.
-    return { ok: false, error: body.error === 'email_mismatch' ? 'email' : 'invalid' };
+  async redeem(device: string, code: string): Promise<RedeemResult> {
+    const response = await post(this.url('/api/licenca/codigo'), { device, code });
+    if (response?.ok) return { ok: true, info: await response.json() as LicenceInfo };
+    return { ok: false, error: response?.status === 400 ? 'invalid' : 'offline' };
   }
 
-  async checkout(device: string, code: string | null): Promise<string | null> {
-    const response = await post(this.url('/api/pagamento/checkout'), { device, code });
-    if (!response?.ok) return null;
-    const body = await response.json() as { url?: string };
-    return body.url ?? null;
+  async checkout(
+    device: string, account: AccountCredentials | null, standalone: boolean,
+  ): Promise<CheckoutResult> {
+    const response = await post(this.url('/api/pagamento/checkout'), { device, account, standalone });
+    if (response?.status === 409) return 'paid';
+    const url = await address(response);
+    return url ? { url } : 'failed';
   }
+
+  async manage(device: string): Promise<string | null> {
+    return address(await post(this.url('/api/pagamento/gerir'), { device }));
+  }
+}
+
+async function address(response: Response | null): Promise<string | null> {
+  if (!response?.ok) return null;
+  const { url } = await response.json() as { url?: unknown };
+  return typeof url === 'string' ? url : null;
 }
 
 /** Sem backend não há nada a cobrar, e a aplicação abre para toda a gente. */
 export class UnmanagedLicencePort implements LicencePort {
-  async status(): Promise<LicenceInfo> {
-    return { state: 'unmanaged' };
-  }
-
-  async redeem(): Promise<RedeemResult> {
-    return { ok: false, error: 'invalid' };
-  }
-
-  async checkout(): Promise<string | null> {
-    return null;
-  }
+  async status(): Promise<LicenceInfo> { return { state: 'unmanaged' }; }
+  async redeem(): Promise<RedeemResult> { return { ok: false, error: 'invalid' }; }
+  async checkout(): Promise<CheckoutResult> { return 'failed'; }
+  async manage(): Promise<string | null> { return null; }
 }

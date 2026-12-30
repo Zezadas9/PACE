@@ -12,7 +12,7 @@
 import { useMemo, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SUBSCRIPTION_PATH } from '../../core/constants';
-import { trialDaysLeft } from '../../services/subscription';
+import { PRICE, trialDaysLeft } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card } from '../../ui/primitives';
 
@@ -37,7 +37,7 @@ export function TrialNotice(): ReactElement | null {
             {days === 0 ? 'Acaba hoje' : days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`}
           </p>
           <p className="t-sm muted">
-            Depois são 5 € por mês. O que escreveste fica, assines ou não.
+            Depois são {PRICE}. O que escreveste fica, assines ou não.
           </p>
         </div>
         <span className="today-cta">Ver</span>

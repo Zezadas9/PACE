@@ -28,7 +28,7 @@ import { checkAccount, handleConta, readCredentials } from './conta';
 import { respondWhenReady } from './slow';
 import { AI_PER_ACCOUNT, AI_PER_NETWORK, overDailyLimit } from './uso';
 import {
-  handleCheckout, handleLicenca, handleWebhook, paymentsConfigured, requireLicence,
+  handleCheckout, handleLicenca, handleManage, paymentsConfigured, requireLicence, returnPage,
 } from './licenca';
 
 export default {
@@ -82,20 +82,17 @@ export default {
       return json({ foods: result.foods }, 200, { ...cors, 'cache-control': 'public, max-age=3600' });
     }
 
-    /*
-     * Pagamentos e licencas. Ver src/licenca.ts.
-     *
-     * O webhook nao leva licenca nem origem permitida: quem o chama e o Lemon
-     * Squeezy, de servidor para servidor, e o que o autentica e a assinatura.
-     */
-    if (url.pathname === '/api/pagamento/webhook') return handleWebhook(request, env, cors);
+    // Pagamentos e licencas. Ver src/licenca.ts. As duas paginas sao para onde o
+    // Stripe devolve quem pagou com a aplicacao instalada: nao dizem nada de ninguem.
+    if (url.pathname === '/api/pagamento/pago') return returnPage(true, env);
+    if (url.pathname === '/api/pagamento/cancelado') return returnPage(false, env);
 
-    if (url.pathname.startsWith('/api/licenca') || url.pathname === '/api/pagamento/checkout') {
+    if (url.pathname.startsWith('/api/licenca') || url.pathname.startsWith('/api/pagamento/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
-      return url.pathname === '/api/pagamento/checkout'
-        ? handleCheckout(request, env, cors)
-        : handleLicenca(request, url, env, cors);
+      if (url.pathname === '/api/pagamento/checkout') return handleCheckout(request, url, env, cors);
+      if (url.pathname === '/api/pagamento/gerir') return handleManage(request, env, cors);
+      return handleLicenca(request, url, env, cors);
     }
 
     /*

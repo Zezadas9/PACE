@@ -794,8 +794,10 @@ subscrições. Sem este passo o resto do Worker funciona na mesma; o lembrete
 diz, no perfil, que o servidor ainda não está configurado.
 
 **Modelo.** `ANTHROPIC_MODEL` está em `worker/wrangler.toml` e arranca em
-`claude-sonnet-4-6`. Podes trocá-lo por outro (por exemplo `claude-opus-5`, mais
-capaz e mais caro) sem tocar em código.
+`claude-sonnet-5`. Podes trocá-lo por outro (por exemplo `claude-opus-5`, mais
+capaz e mais caro) sem tocar em código. Os modelos 5.5 e 5.6 já não servem assim:
+recusam a ferramenta obrigatória e o `thinking` desligado que `worker/src/anthropic.ts`
+usa, e pedem mudanças lá.
 
 **Chaves ligadas a uma identidade.** Se a chave da Anthropic estiver ligada à
 tua conta e não a um espaço de trabalho, a API responde `400` a dizer que falta
@@ -900,11 +902,12 @@ e não faz uma cópia há 30 dias.
 
 ## Pagamentos e assinatura
 
-Uma semana a experimentar, sem cartão nenhum, e depois **5 € por mês**.
+Uma semana a experimentar, sem cartão nenhum, e depois **6 € por mês**, com IVA
+incluído.
 
-O dinheiro passa pelo **Lemon Squeezy**, que vende em nome da loja: é ele que
-trata do IVA europeu e das facturas, e é na página dele que o cartão é escrito.
-Nem a aplicação nem o Worker vêem um número de cartão.
+Quem vende é o **Stripe**, no modo *Managed Payments*: trata do IVA de cada país
+e das facturas, e é na página dele que o cartão é escrito. Nem a aplicação nem o
+Worker vêem um número de cartão.
 
 ### Como o acesso é decidido
 
@@ -924,45 +927,80 @@ A semana de experiência é contada **no servidor**, por aparelho, e não no
 telemóvel — uma data guardada no telemóvel muda-se num instante.
 
 O cartão vale alguns dias de cada vez. Enquanto valer, a aplicação funciona sem
-rede, como funciona em tudo o resto; uma subscrição cancelada perde o acesso
-quando o cartão que está no telemóvel expirar, e não no instante do
-cancelamento. É o preço de funcionar offline, e é um preço de dias.
+rede, como funciona em tudo o resto. Uma assinatura cancelada vale até ao fim do
+que já foi pago, e nenhum cartão dura mais do que isso.
 
-### Recuperar o acesso noutro telemóvel
+### Saber quem pagou
 
-Cada compra gera uma **chave de licença**, que o Lemon Squeezy envia por email no
-recibo. No ecrã da assinatura, essa chave mais o email da compra repõem o acesso
-— as duas coisas, porque uma chave sozinha podia andar de mão em mão. O Worker
-confirma com o Lemon Squeezy que a chave é desta loja e deste produto, como a
-documentação deles avisa que é preciso fazer.
+Não há webhooks. O Worker lembra-se do pagamento que abriu, e quando a pessoa
+volta à aplicação pergunta ao Stripe em que ficou. Depois pergunta pela
+assinatura de doze em doze horas, no máximo, e só quando a aplicação é aberta.
+Se o Stripe não responder, fica o que já se sabia: ninguém é trancado por isso.
+
+Um telemóvel nunca tem dois pagamentos abertos, e quem já paga não consegue pagar
+outra vez.
+
+### Noutro telemóvel
+
+A assinatura fica ligada à **conta PACE**. Quem entra com o código da conta noutro
+telemóvel leva-a consigo. O servidor passa a saber que conta tem que assinatura,
+e nada mais: os dados continuam cifrados.
+
+Quem assinar sem conta tem a assinatura só naquele telemóvel, e o ecrã diz isso e
+oferece criar uma. Apagar a conta não cancela a assinatura; isso faz-se em
+Perfil » Assinatura.
 
 ### Códigos
 
 Nenhum código está escrito na aplicação. Quem abrir o JavaScript não encontra
 nenhum:
 
-- **Descontos** (por exemplo 50% durante três meses) vivem no painel do Lemon
-  Squeezy. A aplicação envia para lá o que a pessoa escrever, e é o Lemon
-  Squeezy que decide se vale.
+- **Descontos** criam-se no painel do Stripe e escrevem-se na página do Stripe.
 - **Código de acesso** — o que dá acesso permanente, sem pagar — vive num secret
   do Worker (`ACCESS_CODE`). É comparado em tempo constante, para não se poder
   adivinhar letra a letra.
 
 ### Configurar
 
-No painel do Lemon Squeezy: cria a loja, um produto de subscrição a 5 €/mês com
-**license keys** ligadas, os descontos que quiseres divulgar, uma chave de API,
-e um webhook para `https://<o-teu-worker>.workers.dev/api/pagamento/webhook` com
-os eventos `subscription_*`. Depois:
+No painel do Stripe:
+
+1. Ativa o **Managed Payments**. O Stripe avalia o negócio antes de o aceitar.
+2. Cria o produto, com a categoria fiscal *Software as a service (SaaS) - personal
+   use* (`txcd_10103000`), e nele um preço **mensal de 6 €** com o imposto
+   **incluído** (*inclusive*). Sem isto, o Stripe soma o IVA por cima.
+3. Guarda as definições do **portal do cliente** e deixa lá cancelar.
+4. Cria uma **chave restrita** com escrita em *Checkout Sessions* e em *Customer
+   portal*, e leitura em *Subscriptions*.
+
+Depois:
 
 ```bash
-npm run worker:pagamentos-setup   # pede as chaves, gera o segredo, cria o KV
+npm run worker:pagamentos-setup   # pede a chave e o preço, gera o segredo, cria o KV
 npm run worker:deploy
 ```
 
-Enquanto a loja e o produto não estiverem preenchidos no `wrangler.toml`, a
-aplicação não cobra nada a ninguém: o Worker responde `unmanaged` e toda a gente
-entra. É o estado em que o repositório vive.
+O preço que a aplicação mostra está em `src/services/subscription.ts` (`PRICE`).
+Quem cobra é o Stripe: mudar um obriga a mudar o outro.
+
+Enquanto o preço não estiver no `wrangler.toml`, a aplicação não cobra nada a
+ninguém: o Worker responde `unmanaged` e toda a gente entra. É o estado em que o
+repositório vive.
+
+### Experimentar
+
+Com o modo de teste do Stripe, e só neste computador. Corre primeiro o
+`worker:pagamentos-setup` e carrega em Enter no que pedir: cria o armazenamento e
+não liga nada. Depois acrescenta a `worker/.dev.vars` as linhas do Stripe que estão
+no `.dev.vars.example`, com a chave e o preço **de teste**, e, com o `.env.local`
+de *Correr localmente*, corre em dois terminais:
+
+```bash
+npm run worker:dev
+npm run build && npm run preview
+```
+
+Em `http://localhost:4173`, paga com o cartão `4242 4242 4242 4242`, uma data
+futura e três números quaisquer.
 
 ---
 
