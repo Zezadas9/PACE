@@ -902,7 +902,7 @@ e não faz uma cópia há 30 dias.
 
 ## Pagamentos e assinatura
 
-Uma semana a experimentar, sem cartão nenhum, e depois **6 € por mês**, com IVA
+Uma semana a experimentar, sem cartão nenhum, e depois **5,99 € por mês**, com IVA
 incluído.
 
 Quem vende é o **Stripe**, no modo *Managed Payments*: trata do IVA de cada país
@@ -966,7 +966,7 @@ No painel do Stripe:
 
 1. Ativa o **Managed Payments**. O Stripe avalia o negócio antes de o aceitar.
 2. Cria o produto, com a categoria fiscal *Software as a service (SaaS) - personal
-   use* (`txcd_10103000`), e nele um preço **mensal de 6 €** com o imposto
+   use* (`txcd_10103000`), e nele um preço **mensal de 5,99 €** com o imposto
    **incluído** (*inclusive*). Sem isto, o Stripe soma o IVA por cima.
 3. Guarda as definições do **portal do cliente** e deixa lá cancelar.
 4. Cria uma **chave restrita** com escrita em *Checkout Sessions* e em *Customer

@@ -25,7 +25,7 @@ import { credentialsOf } from './account';
 export const TRIAL_DAYS = 7;
 
 /** O que se mostra. Quem cobra é o Stripe: mudar aqui obriga a mudar lá. */
-export const PRICE = '6 € por mês';
+export const PRICE = '5,99 € por mês';
 
 export type Access = 'open' | 'blocked' | 'unknown';
 
