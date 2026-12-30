@@ -335,6 +335,7 @@ export function createSettings(partial: Partial<AppSettings> = {}): AppSettings 
       canManage: false,
       checkoutAt: null,
       canBuy: false,
+      questions: null,
       checkedAt: null,
     },
     celebration: { perfectDay: null, streak: 0, goalsComplete: 0, level: null, badges: [] },

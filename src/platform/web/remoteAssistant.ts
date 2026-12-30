@@ -20,7 +20,7 @@ import { accountCredentials } from './account';
 import { cardHeaders } from './licence';
 import type { CoachBlock, CoachTurn } from '../../domain/coach/types';
 import type {
-  AssistantAttachment, AssistantPort, AssistantReply, AssistantRequest,
+  AssistantAttachment, AssistantPort, AssistantReply, AssistantRequest, Questions,
 } from '../types';
 
 /**
@@ -105,10 +105,21 @@ export type FailureReason =
   | 'sem-rede'
   | 'demorou'
   | 'recusado'
-  /** O limite diário por pessoa. Ver worker/src/uso.ts. */
+  /** O limite diário por rede ou por conta. Ver worker/src/uso.ts. */
   | 'limite'
+  /** O servidor não viu a premium neste telemóvel. */
+  | 'premium'
+  /** As perguntas da premium, ou da experiência, acabaram. */
+  | 'sem-perguntas'
   | 'formato'
   | 'desconhecido';
+
+/** Os erros do servidor que o ecrã distingue pelo nome. */
+const REFUSALS: Record<string, FailureReason> = {
+  daily_limit: 'limite',
+  licence_required: 'premium',
+  question_limit: 'sem-perguntas',
+};
 
 /** O erro traz o motivo colado, para o ecrã poder dizer o que fazer. */
 export class AssistantFailure extends Error {
@@ -236,8 +247,8 @@ export class RemoteAssistantPort implements AssistantPort {
     try {
       const response = await fetch(`${this.baseUrl.replace(/\/+$/, '')}/api/coach`, {
         method: 'POST',
-        // O cartao de licenca vai em todos os pedidos que custam dinheiro: e
-        // ele que o Worker verifica antes de chamar o modelo.
+        // O cartao prova que ha premium: e ele que o Worker verifica antes de
+        // chamar o modelo.
         headers: { 'content-type': 'application/json', ...cardHeaders() },
         signal: controller.signal,
         body: fit({
@@ -252,14 +263,14 @@ export class RemoteAssistantPort implements AssistantPort {
 
       if (!response.ok) {
         const { error } = await response.json().catch(() => ({})) as { error?: unknown };
-        throw new AssistantFailure(error === 'daily_limit' ? 'limite' : 'recusado', response.status);
+        throw new AssistantFailure(REFUSALS[String(error)] ?? 'recusado', response.status);
       }
 
       const payload = await response.json().catch(() => {
         // Cortada a meio pelo relógio ou pela rede não é um formato errado.
         if (controller.signal.aborted) throw new AssistantFailure('demorou');
         throw new AssistantFailure('formato');
-      }) as { turn?: unknown; error?: unknown } | null;
+      }) as { turn?: unknown; error?: unknown; questions?: Questions } | null;
       // Uma resposta demorada começa a chegar antes de se saber como acaba, e
       // por isso um erro pode vir com o código 200. Ver worker/src/slow.ts.
       if (payload?.error) throw new AssistantFailure('recusado', 200);
@@ -271,6 +282,7 @@ export class RemoteAssistantPort implements AssistantPort {
         elapsedMs: Date.now() - started,
         engine: this.engine,
         remote: true,
+        questions: payload?.questions ?? undefined,
       };
     } catch (error) {
       if (error instanceof AssistantFailure) throw error;

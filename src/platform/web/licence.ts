@@ -14,7 +14,7 @@ import type {
   AccountCredentials, CheckoutResult, LicenceInfo, LicencePort, RedeemResult,
 } from '../types';
 
-/** O cartão que acompanha os pedidos pagos. Vive aqui para todos o alcançarem. */
+/** O cartão que acompanha as perguntas à IA. */
 let card: string | null = null;
 
 export function setCard(value: string | null): void {
@@ -22,7 +22,7 @@ export function setCard(value: string | null): void {
 }
 
 /**
- * O cabeçalho que prova o direito de usar o que custa dinheiro.
+ * O cabeçalho que prova que há premium.
  *
  * Vazio quando não há cartão — e aí o Worker responde 402, que é exactamente o
  * que deve acontecer.

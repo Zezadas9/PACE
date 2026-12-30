@@ -11,9 +11,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type {
   CoachAction, CoachTurn, EventsDraft, ScheduleDraft,
 } from '../../domain/coach/types';
+import { SUBSCRIPTION_PATH } from '../../core/constants';
+import type { LicenceSettings } from '../../core/types';
 import {
   aiSettings, applyAction, ask, clearHistory, history, runPlanView,
 } from '../../services/coach';
+import { PREMIUM_QUESTIONS, questionsText } from '../../services/subscription';
 import {
   useApp, useFeedback, usePreferences, useStoreVersion,
 } from '../../app/providers/appContext';
@@ -23,6 +26,7 @@ import { BrandIcon } from '../../ui/BrandIcon';
 import { SchedulePlanSheet } from './SchedulePlanSheet';
 import { EventsPlanSheet } from './EventsPlanSheet';
 import { PlaylistSheet } from '../music/PlaylistSheet';
+import { PremiumCard, usePremium } from '../subscription/PremiumInvite';
 import { Button, Card } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
 import {
@@ -42,7 +46,7 @@ import { ActionCard } from './ActionCard';
  * A exceção é uma pergunta com sinais de urgência: aí o 112 não pode esperar
  * que haja rede.
  */
-function failureText(error: unknown, question: string): string {
+function failureText(error: unknown, question: string, licence: LicenceSettings): string {
   const safety = screen(question);
   if (safety.level === 'emergency') return safety.message;
 
@@ -57,6 +61,12 @@ function failureText(error: unknown, question: string): string {
         : 'O servidor da IA está com problemas. Não é do teu telemóvel.';
     case 'limite':
       return 'Chegaste ao limite de perguntas de hoje. Amanhã há mais.';
+    case 'premium':
+      return 'Esta pergunta não seguiu, porque já não tens a premium.';
+    case 'sem-perguntas':
+      return licence.state === 'trial'
+        ? `Já usaste as perguntas da experiência. Com a premium tens ${PREMIUM_QUESTIONS} por mês.`
+        : 'Já usaste as perguntas deste mês. No dia 1 há mais.';
     case 'formato':
       return 'A resposta da IA chegou estragada.';
     case 'sem-configuracao':
@@ -65,6 +75,9 @@ function failureText(error: unknown, question: string): string {
       return 'Não consegui falar com a IA.';
   }
 }
+
+/** Quando vale a pena dizer quantas perguntas restam. */
+const FEW_QUESTIONS = 10;
 
 const STARTERS = [
   'O que faço hoje?',
@@ -126,7 +139,7 @@ export function AssistantScreen(): ReactElement {
    * "Tentar outra vez" não obrigar ninguém a escrever nem a fotografar de novo.
    */
   const [failure, setFailure] = useState<{
-    text: string; question: string; attachments: PendingAttachment[];
+    text: string; question: string; attachments: PendingAttachment[]; retry: boolean;
   } | null>(null);
   /** A proposta de semana aberta para rever — aceitar, editar ou rejeitar. */
   const [schedule, setSchedule] = useState<ScheduleDraft | null>(null);
@@ -149,6 +162,8 @@ export function AssistantScreen(): ReactElement {
   const endRef = useRef<HTMLDivElement>(null);
 
   const settings = useMemo(() => aiSettings(repos), [repos, version]);
+  const { licence } = repos.settings.get();
+  const premium = usePremium();
   const messages = useMemo(() => history(repos), [repos, version]);
   const plan = useMemo(() => runPlanView(repos), [repos, version]);
 
@@ -189,7 +204,14 @@ export function AssistantScreen(): ReactElement {
       );
       feedback.touch();
     } catch (error) {
-      setFailure({ text: failureText(error, message), question: message, attachments });
+      const reason = error instanceof AssistantFailure ? error.reason : null;
+      setFailure({
+        text: failureText(error, message, repos.settings.get().licence),
+        question: message,
+        attachments,
+        // Sem perguntas ou sem premium, tentar outra vez dá o mesmo.
+        retry: reason !== 'premium' && reason !== 'sem-perguntas',
+      });
     } finally {
       setBusy(false);
     }
@@ -273,7 +295,7 @@ export function AssistantScreen(): ReactElement {
         </button>
       </header>
 
-      {!settings.enabled ? (
+      {premium && !settings.enabled ? (
         <Card>
           <p className="t-h2">Está desligado</p>
           <p className="t-sm muted" style={{ margin: '0.4rem 0 1rem' }}>
@@ -302,7 +324,7 @@ export function AssistantScreen(): ReactElement {
       ) : null}
 
       <div className="coach-thread">
-        {messages.length === 0 ? (
+        {premium && messages.length === 0 ? (
           <div className="coach-empty">
             <p className="t-h2">Pergunta-me qualquer coisa.</p>
             <p className="t-sm muted">
@@ -332,19 +354,29 @@ export function AssistantScreen(): ReactElement {
             {failure.question ? <div className="coach-bubble">{failure.question}</div> : null}
             <div className="coach-notice-line" role="alert">
               <span>{failure.text}</span>
-              <button
-                type="button"
-                className="link"
-                onClick={() => void send(failure.question, failure.attachments)}
-              >
-                Tentar outra vez
-              </button>
+              {failure.retry ? (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => void send(failure.question, failure.attachments)}
+                >
+                  Tentar outra vez
+                </button>
+              ) : null}
+              {!failure.retry && premium && licence.state === 'trial' ? (
+                <button type="button" className="link" onClick={() => navigate(SUBSCRIPTION_PATH)}>
+                  Ver a premium
+                </button>
+              ) : null}
             </div>
           </>
         ) : null}
 
+        {/* As conversas antigas ficam à vista, e as propostas delas ainda se aplicam. */}
+        {!premium ? <PremiumCard /> : null}
       </div>
 
+      {premium ? (
       <div className="coach-suggestions">
         {(lastTurn?.followUps?.length ? lastTurn.followUps : STARTERS).map((suggestion) => (
           <button
@@ -358,6 +390,11 @@ export function AssistantScreen(): ReactElement {
           </button>
         ))}
       </div>
+      ) : null}
+
+      {premium && licence.questions && licence.questions.left <= FEW_QUESTIONS ? (
+        <p className="coach-left t-sm muted-2">{questionsText(licence)}</p>
+      ) : null}
 
       {messages.length > 0 ? (
         <button
@@ -375,6 +412,7 @@ export function AssistantScreen(): ReactElement {
       ) : null}
       <div ref={endRef} className="coach-end" />
 
+      {premium ? (
       <div className="coach-dock">
         {pending.length > 0 || preparing ? (
           <div className="coach-attachments" role="list" aria-label="Anexos">
@@ -445,6 +483,7 @@ export function AssistantScreen(): ReactElement {
           </button>
         </form>
       </div>
+      ) : null}
 
       {openPlaylist ? (
         <PlaylistSheet playlistId={openPlaylist} onClose={() => setOpenPlaylist(null)} />

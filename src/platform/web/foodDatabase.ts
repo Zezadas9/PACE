@@ -11,7 +11,6 @@
  */
 
 import type { BarcodeLookup, FoodDatabasePort, FoodResult } from '../types';
-import { cardHeaders } from './licence';
 
 /** Mais do que o Worker espera pela base de dados, para ser ele a decidir. */
 const TIMEOUT_MS = 14_000;
@@ -60,7 +59,7 @@ export class RemoteFoodDatabase implements FoodDatabasePort {
     try {
       const response = await fetch(
         `${this.baseUrl.replace(/\/+$/, '')}/api/foods?${params}`,
-        { signal: controller.signal, headers: cardHeaders() },
+        { signal: controller.signal },
       );
       if (!response.ok) return null;
       const payload: unknown = await response.json();

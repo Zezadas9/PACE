@@ -719,15 +719,15 @@ export interface AccountSettings {
  * A assinatura, tal como este telemovel a conhece.
  *
  * Nada aqui e de confianca por si so: o cartao e assinado pelo servidor, e e o
- * servidor que o verifica quando a aplicacao lhe pede seja o que for. O que
- * esta guardado aqui serve para a aplicacao saber o que mostrar, e para
- * continuar a abrir sem rede ate o cartao expirar.
+ * servidor que o verifica a cada pergunta a IA. O que esta guardado aqui serve
+ * para a aplicacao saber o que mostrar.
  */
 export interface LicenceSettings {
   /** Identificador opaco deste aparelho. */
   device: string | null;
   card: string | null;
-  state: 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged' | null;
+  /** `free` e a versao normal. As outras tem a premium. */
+  state: 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged' | null;
   /** Ate quando o cartao vale, lido do proprio cartao. */
   validUntil: string | null;
   /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
@@ -739,6 +739,8 @@ export interface LicenceSettings {
   checkoutAt: string | null;
   /** Se a loja esta pronta a vender — sem isso nao se mostra o botao. */
   canBuy: boolean;
+  /** As perguntas a IA que restam, na ultima vez que o servidor as contou. */
+  questions: { left: number; limit: number } | null;
   checkedAt: string | null;
 }
 

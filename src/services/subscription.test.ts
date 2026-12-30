@@ -5,8 +5,8 @@ import { createUser } from '../core/factories';
 import type { LicenceSettings } from '../core/types';
 import type { LicenceInfo, LicencePort, Platform, StoragePort } from '../platform/types';
 import {
-  accessOf, cardExpiry, checkoutPending, redeemCode, shouldSync, startCheckout, syncLicence,
-  trialDaysLeft,
+  cardExpiry, checkoutPending, hasPremium, questionsText, redeemCode, shouldSync, startCheckout,
+  syncLicence, trialDaysLeft,
 } from './subscription';
 
 function memoryStorage(): StoragePort {
@@ -30,7 +30,8 @@ function card(expires: Date): string {
 
 const settings = (over: Partial<LicenceSettings> = {}): LicenceSettings => ({
   device: 'aparelho', card: null, state: null, validUntil: null, endsAt: null,
-  renewsAt: null, canManage: false, checkoutAt: null, canBuy: false, checkedAt: null, ...over,
+  renewsAt: null, canManage: false, checkoutAt: null, canBuy: false, questions: null,
+  checkedAt: null, ...over,
 });
 
 const AGORA = new Date('2026-09-12T10:00:00Z');
@@ -43,36 +44,45 @@ beforeEach(async () => {
   repos = createRepositories(store);
 });
 
-describe('a porta da aplicacao', () => {
-  it('abre enquanto o cartao valer, com ou sem rede', () => {
-    const licence = settings({
-      state: 'trial',
-      validUntil: '2026-09-19T00:00:00.000Z',
-      checkedAt: '2026-09-12T09:00:00.000Z',
-    });
-    expect(accessOf(licence, '2026-09-12', AGORA)).toBe('open');
+describe('quem tem a premium', () => {
+  const premium = (over: Partial<LicenceSettings>): boolean => hasPremium(settings(over), AGORA);
+
+  it('a experiencia, quem paga e quem tem um codigo', () => {
+    expect(premium({ state: 'trial', endsAt: '2026-09-19T00:00:00.000Z' })).toBe(true);
+    expect(premium({ state: 'paid' })).toBe(true);
+    expect(premium({ state: 'lifetime' })).toBe(true);
   });
 
-  it('fecha quando o cartao expira e o servidor ja tinha falado', () => {
-    const licence = settings({
-      state: 'trial',
-      validUntil: '2026-09-11T00:00:00.000Z',
-      checkedAt: '2026-09-11T09:00:00.000Z',
-    });
-    expect(accessOf(licence, '2026-09-01', AGORA)).toBe('blocked');
+  it('a versao normal nao, nem uma experiencia que acabou sem rede', () => {
+    expect(premium({ state: 'free' })).toBe(false);
+    expect(premium({ state: 'trial', endsAt: '2026-09-11T00:00:00.000Z' })).toBe(false);
   });
 
-  it('nao fecha a porta a quem instalou agora e ainda nao chegou ao servidor', () => {
-    expect(accessOf(settings(), '2026-09-12', AGORA)).toBe('unknown');
+  it('cancelada, vale ate ao fim do que se pagou', () => {
+    expect(premium({ state: 'paid', endsAt: '2026-09-30T00:00:00.000Z' })).toBe(true);
+    expect(premium({ state: 'paid', endsAt: '2026-09-10T00:00:00.000Z' })).toBe(false);
   });
 
-  it('mas nao deixa ficar assim para sempre', () => {
-    // Instalou ha duas semanas e nunca confirmou nada: fica fechada.
-    expect(accessOf(settings(), '2026-08-29', AGORA)).toBe('blocked');
+  it('sem pagamentos, ou antes de saber, nao se anuncia nada', () => {
+    expect(premium({ state: 'unmanaged' })).toBe(true);
+    expect(premium({ state: null })).toBe(true);
+  });
+});
+
+describe('as perguntas que restam', () => {
+  it('dizem-se por extenso', () => {
+    const text = (state: LicenceSettings['state'], left: number) =>
+      questionsText(settings({ state, questions: { left, limit: 100 } }));
+    expect(text('paid', 8)).toBe('Restam 8 perguntas à IA este mês.');
+    expect(text('trial', 1)).toBe('Resta 1 pergunta à IA na experiência.');
+    expect(text('paid', 0)).toBe('Já não tens perguntas à IA este mês.');
+    expect(questionsText(settings({ state: 'free' }))).toBeNull();
   });
 
-  it('sem pagamentos configurados, abre sempre', () => {
-    expect(accessOf(settings({ state: 'unmanaged' }), '2020-01-01', AGORA)).toBe('open');
+  it('um mes novo faz perguntar outra vez', () => {
+    const licence = settings({ state: 'paid', checkedAt: '2026-09-30T23:00:00.000Z' });
+    expect(shouldSync(licence, new Date('2026-09-30T23:30:00Z'))).toBe(false);
+    expect(shouldSync(licence, new Date('2026-10-01T00:30:00Z'))).toBe(true);
   });
 });
 
@@ -122,11 +132,10 @@ describe('falar com o servidor', () => {
     expect(status).toHaveBeenCalledWith(licence.device, null);
   });
 
-  it('sem rede, fica o que ja estava — a aplicacao nao se fecha por isso', async () => {
+  it('sem rede, fica o que ja estava', async () => {
     repos.settings.updateLicence({ state: 'paid', validUntil: '2026-09-30T00:00:00.000Z', checkedAt: 'antes' });
     await syncLicence(repos, platformWith({ status: async () => null }));
     expect(repos.settings.get().licence.state).toBe('paid');
-    expect(accessOf(repos.settings.get().licence, '2026-09-01', AGORA)).toBe('open');
   });
 
   it('um codigo aceite abre a porta; um recusado diz porque', async () => {

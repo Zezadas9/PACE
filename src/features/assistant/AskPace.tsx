@@ -15,6 +15,7 @@ import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { aiSettings } from '../../services/coach';
 import { Card } from '../../ui/primitives';
 import { BrandIcon } from '../../ui/BrandIcon';
+import { PremiumRow, usePremium } from '../subscription/PremiumInvite';
 import { Icon } from '../../ui/Icon';
 
 export function AskPace({
@@ -35,9 +36,11 @@ export function AskPace({
   const navigate = useNavigate();
   const version = useStoreVersion();
   const settings = aiSettings(repos);
+  const premium = usePremium();
   void version;
 
   if (questions.length === 0) return null;
+  if (!premium) return <PremiumRow title={title} />;
 
   // Com o assistente desligado isto seria um botão que leva a uma parede.
   // Leva-o antes ao sítio onde se liga, e diz porquê.

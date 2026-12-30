@@ -25,6 +25,8 @@ import { createPlaylistFromDraft } from './music';
 import { nutritionDigest } from './nutrition';
 import { eventsFromDraft } from '../domain/timetable';
 import type { CoachAction } from '../domain/coach/types';
+import { AssistantFailure } from '../platform/web/remoteAssistant';
+import { hasPremium, rememberQuestions, syncLicence } from './subscription';
 import { adapt, applyAdaptation } from '../domain/coach/running';
 import type { AssistantAttachment, Platform } from '../platform/types';
 import type { Repositories } from '../data/repositories';
@@ -294,15 +296,27 @@ export async function ask(
   });
 
   try {
-    const reply = await platform.assistant.respond({
+    const request = {
       message,
       context: buildContext(repos, preferences),
       history: compactHistory(previousMessages),
       attachments,
+    };
+    const reply = await platform.assistant.respond(request).catch(async (error: unknown) => {
+      if (!(error instanceof AssistantFailure) || error.reason !== 'premium') throw error;
+      // O cartão pode ter chegado ao fim, ou ainda não ter chegado nenhum. Pede-se
+      // outro, e só quem não tem mesmo a premium é que fica sem resposta.
+      if (!hasPremium(await syncLicence(repos, platform))) throw error;
+      return platform.assistant.respond(request);
     });
+    if (reply.questions) rememberQuestions(repos, reply.questions);
     repos.coachMessages.create({ role: 'coach', text: '', turn: reply.turn });
     return reply.turn;
   } catch (error) {
+    if (error instanceof AssistantFailure && error.reason === 'sem-perguntas') {
+      const { questions } = repos.settings.get().licence;
+      if (questions) rememberQuestions(repos, { ...questions, left: 0 });
+    }
     repos.coachMessages.remove(question.id);
     throw error;
   }

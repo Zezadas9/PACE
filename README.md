@@ -868,11 +868,18 @@ npm run worker:typecheck && npm run worker:test  # Worker
 
 ### Limites de uso
 
-Há dois. Por minuto, 20 pedidos por IP, na memória de cada isolate: trava um
-script. E **por dia** (`worker/src/uso.ts`), num contador partilhado no KV: 60
-perguntas por conta, ou 150 por rede para quem não tem conta. O KV não soma de
-forma atómica, portanto é um teto aproximado, e não uma fatura. O IP nunca é
-guardado, só um resumo dele com a data.
+Por minuto, 20 pedidos por IP, na memória de cada isolate: trava um script. Os
+outros estão em `worker/src/uso.ts`, em contadores partilhados no KV:
+
+| Quem | Perguntas à IA |
+| --- | --- |
+| Premium | 100 por mês, por assinatura (`PREMIUM_PER_MONTH`) |
+| Experiência | 20 ao todo, por telemóvel (`TRIAL_QUESTIONS`), e 150 por dia por rede |
+| Sem pagamentos configurados | 60 por dia por conta, ou 150 por rede sem conta |
+
+Uma pergunta que a IA não chegou a responder não se gasta. O KV não soma de forma
+atómica, portanto são tetos aproximados, e não uma fatura. O IP nunca é guardado,
+só um resumo dele com a data.
 
 ---
 
@@ -902,40 +909,45 @@ e não faz uma cópia há 30 dias.
 
 ## Pagamentos e assinatura
 
-Uma semana a experimentar, sem cartão nenhum, e depois **5,99 € por mês**, com IVA
-incluído.
+Há duas versões:
+
+- **Normal**, grátis: a PACE inteira menos a IA. Não se fecha nunca, e a conta e a
+  cópia de segurança fazem parte dela.
+- **Premium**, **5,99 € por mês** com IVA incluído: a IA, que é o que custa
+  dinheiro a cada utilização. São 100 perguntas por mês.
+
+Quem instala tem a premium durante uma semana, sem cartão nenhum e com 20
+perguntas. No fim fica com a normal.
 
 Quem vende é o **Stripe**, no modo *Managed Payments*: trata do IVA de cada país
 e das facturas, e é na página dele que o cartão é escrito. Nem a aplicação nem o
 Worker vêem um número de cartão.
 
-### Como o acesso é decidido
+### Quem tem a premium
 
 O Worker emite um **cartão de licença** — um JWT curto, assinado com um segredo
-que só ele conhece (`worker/src/token.ts`). A aplicação guarda-o e mostra-o em
-todos os pedidos que custam dinheiro.
+que só ele conhece (`worker/src/token.ts`). A aplicação guarda-o e mostra-o a cada
+pergunta à IA.
 
-O bloqueio tem duas metades, e a segunda é a que conta:
-
-- **Na aplicação.** Sem acesso, só o ecrã da assinatura. É uma cortesia, e quem
-  perceber do assunto contorna-a mexendo no que está guardado no telemóvel.
-- **No Worker.** A IA, a procura de alimentos e os avisos da sequência exigem um
-  cartão válido, e um cartão não se fabrica sem o segredo. É aqui que o acesso
-  se decide, porque é isto que custa dinheiro a sério.
+- **Na aplicação** (`hasPremium`) decide-se só o que se mostra: a conversa, ou um
+  convite no lugar dela. Quem perceber do assunto contorna isto mexendo no que está
+  guardado no telemóvel.
+- **No Worker** decide-se a sério. A IA exige um cartão válido, e um cartão não se
+  fabrica sem o segredo. A procura de alimentos, os avisos e a conta não pedem
+  cartão nenhum.
 
 A semana de experiência é contada **no servidor**, por aparelho, e não no
 telemóvel — uma data guardada no telemóvel muda-se num instante.
 
-O cartão vale alguns dias de cada vez. Enquanto valer, a aplicação funciona sem
-rede, como funciona em tudo o resto. Uma assinatura cancelada vale até ao fim do
-que já foi pago, e nenhum cartão dura mais do que isso.
+O cartão vale alguns dias de cada vez, e renova-se sozinho. Uma assinatura
+cancelada vale até ao fim do que já foi pago, e nenhum cartão dura mais do que isso.
 
 ### Saber quem pagou
 
 Não há webhooks. O Worker lembra-se do pagamento que abriu, e quando a pessoa
 volta à aplicação pergunta ao Stripe em que ficou. Depois pergunta pela
 assinatura de doze em doze horas, no máximo, e só quando a aplicação é aberta.
-Se o Stripe não responder, fica o que já se sabia: ninguém é trancado por isso.
+Se o Stripe não responder, fica o que já se sabia: ninguém perde a premium por isso.
 
 Um telemóvel nunca tem dois pagamentos abertos, e quem já paga não consegue pagar
 outra vez.
@@ -956,7 +968,7 @@ Nenhum código está escrito na aplicação. Quem abrir o JavaScript não encont
 nenhum:
 
 - **Descontos** criam-se no painel do Stripe e escrevem-se na página do Stripe.
-- **Código de acesso** — o que dá acesso permanente, sem pagar — vive num secret
+- **Código de acesso** — o que dá a premium para sempre, sem pagar — vive num secret
   do Worker (`ACCESS_CODE`). É comparado em tempo constante, para não se poder
   adivinhar letra a letra.
 
@@ -983,7 +995,7 @@ O preço que a aplicação mostra está em `src/services/subscription.ts` (`PRIC
 Quem cobra é o Stripe: mudar um obriga a mudar o outro.
 
 Enquanto o preço não estiver no `wrangler.toml`, a aplicação não cobra nada a
-ninguém: o Worker responde `unmanaged` e toda a gente entra. É o estado em que o
+ninguém: o Worker responde `unmanaged` e toda a gente tem a IA. É o estado em que o
 repositório vive.
 
 ### Experimentar

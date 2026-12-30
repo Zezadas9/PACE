@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  handleCheckout, handleLicenca, handleManage, licenceOf, paymentsConfigured,
-  requireLicence, TRIAL_DAYS,
+  handleCheckout, handleLicenca, handleManage, paymentsConfigured, TRIAL_DAYS,
 } from '../src/licenca';
 import { handleConta, SUBSCRIPTION_OF } from '../src/conta';
 import worker from '../src/index';
 import { resetRateLimit } from '../src/http';
 import type { KvStore } from '../src/kv';
 import { readLicence } from '../src/token';
+import { AI_PER_NETWORK, PREMIUM_PER_MONTH, TRIAL_QUESTIONS } from '../src/uso';
 
 function memoryStore(): KvStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -129,11 +130,6 @@ describe('sem pagamentos configurados', () => {
     expect(paymentsConfigured({ ...env, STRIPE_PRICE_ID: '' })).toBe(false);
     expect(paymentsConfigured({ ...env, STRIPE_SECRET_KEY: ' ' })).toBe(false);
   });
-
-  it('e as portas do que custa dinheiro ficam abertas', async () => {
-    const request = new Request('https://worker.example/api/coach', { method: 'POST' });
-    expect(await requireLicence(request, {}, {})).toBeNull();
-  });
 });
 
 describe('a semana de experiencia', () => {
@@ -153,10 +149,10 @@ describe('a semana de experiencia', () => {
     expect(TRIAL_DAYS).toBe(7);
   });
 
-  it('acabada a semana, fica bloqueado e sem cartao', async () => {
+  it('acabada a semana, passa a versao normal e fica sem cartao', async () => {
     await call('/api/licenca', { device: DEVICE });
     const { body } = await call('/api/licenca', { device: DEVICE }, DIA_9);
-    expect(body.state).toBe('blocked');
+    expect(body.state).toBe('free');
     expect(body.card).toBeUndefined();
   });
 
@@ -221,7 +217,7 @@ describe('pagar', () => {
   it('quem pagou abre logo na volta, sem escrever nada', async () => {
     await call('/api/licenca', { device: DEVICE });
     await call('/api/pagamento/checkout', { device: DEVICE }, DIA_9);
-    expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('blocked');
+    expect((await call('/api/licenca', { device: DEVICE }, DIA_9)).body.state).toBe('free');
 
     stripe.pagar();
     const { body } = await call('/api/licenca', { device: DEVICE }, DIA_9);
@@ -283,14 +279,14 @@ describe('a assinatura ao longo do tempo', () => {
     expect(cartao?.exp).toBe(segundos('2026-10-12T10:00:00Z'));
 
     stripe.pagar({ status: 'canceled', ended_at: segundos('2026-10-12T10:00:00Z') });
-    expect((await estado('2026-10-12T10:00:01Z')).state).toBe('blocked');
+    expect((await estado('2026-10-12T10:00:01Z')).state).toBe('free');
   });
 
   it('um cartao que falhou nao tranca logo; desistir tranca', async () => {
     stripe.pagar({ status: 'past_due' });
     expect((await estado('2026-10-13T10:00:00Z')).state).toBe('paid');
     stripe.pagar({ status: 'unpaid' });
-    expect((await estado('2026-10-20T10:00:00Z')).state).toBe('blocked');
+    expect((await estado('2026-10-20T10:00:00Z')).state).toBe('free');
     // E pagar o que faltava volta a abrir.
     stripe.pagar();
     expect((await estado('2026-10-21T10:00:00Z')).state).toBe('paid');
@@ -347,7 +343,7 @@ describe('noutro telemovel', () => {
     await call('/api/licenca', { device: DEVICE, account: CONTA });
     stripe.pagar({ status: 'canceled', ended_at: segundos('2026-09-13T10:00:00Z') });
     await call('/api/licenca', { device: OUTRO }, DIA_1);
-    expect((await call('/api/licenca', { device: OUTRO, account: CONTA }, DIA_9)).body.state).toBe('blocked');
+    expect((await call('/api/licenca', { device: OUTRO, account: CONTA }, DIA_9)).body.state).toBe('free');
   });
 
   it('apagar a conta apaga a ligacao, e quem pagou continua a ter acesso', async () => {
@@ -359,21 +355,133 @@ describe('noutro telemovel', () => {
   });
 });
 
-describe('a porta dos endpoints pagos', () => {
-  it('sem cartao, 402', async () => {
-    const request = new Request('https://worker.example/api/coach', { method: 'POST' });
-    const response = await requireLicence(request, env, {});
-    expect(response?.status).toBe(402);
+describe('a IA e a premium', () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  let modelo: { pedidos: number; emBaixo: boolean };
+
+  beforeEach(() => {
+    // So a data: o cartao le o relogio a serio, e o resto do tempo tem de andar.
+    vi.useFakeTimers({ now: DIA_1, toFake: ['Date'] });
+    modelo = { pedidos: 0, emBaixo: false };
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes('stripe.com')) return stripe.fetch(input, init);
+      modelo.pedidos += 1;
+      if (modelo.emBaixo) {
+        return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 });
+      }
+      return Response.json({
+        id: 'msg_1', type: 'message', role: 'assistant', model: 'm', stop_reason: 'tool_use',
+        content: [{
+          type: 'tool_use', id: 'toolu_1', name: 'submit_coach_turn',
+          input: { blocks: [{ kind: 'text', text: 'Boa escolha.' }], actions: [], followUps: [] },
+        }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    });
   });
 
-  it('com cartao, passa', async () => {
-    // Emitido agora: `requireLicence` le o relogio a serio, e um cartao com a
-    // data fixa dos outros testes ja expirou ha meses.
-    const { body } = await call('/api/licenca', { device: DEVICE }, new Date());
-    const request = new Request('https://worker.example/api/coach', {
-      method: 'POST', headers: { authorization: `Bearer ${body.card}` },
-    });
-    expect(await requireLicence(request, env, {})).toBeNull();
-    expect(await licenceOf(request, env)).toMatchObject({ device: DEVICE, kind: 'trial' });
+  async function pedir(path: string, body: unknown, card?: unknown) {
+    resetRateLimit();
+    const response = await worker.fetch(new Request(`https://worker.example${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(card ? { authorization: `Bearer ${card}` } : {}) },
+      body: JSON.stringify(body),
+    }), { ...env, ANTHROPIC_API_KEY: 'chave-de-teste' });
+    return { status: response.status, body: await response.json() as Record<string, unknown> };
+  }
+  const perguntar = (card?: unknown) => pedir('/api/coach', {
+    message: 'olá', context: { today: '2026-09-12', settings: { enabled: true, categories: {} }, profile: null },
+  }, card);
+  const estado = async (device = DEVICE) => (await pedir('/api/licenca', { device })).body;
+  /** Poe o contador quase no fim, sem fazer cem perguntas. */
+  const gastar = (parte: string, quantas: number): void => {
+    for (const key of store.data.keys()) {
+      if (key.startsWith('perguntas:') && key.includes(parte)) store.data.set(key, String(quantas));
+    }
+  };
+
+  it('sem cartao nao se pergunta, e o modelo nem chega a ser chamado', async () => {
+    expect(await perguntar()).toEqual({ status: 402, body: { error: 'licence_required' } });
+    expect((await perguntar('inventado')).status).toBe(402);
+    expect(modelo.pedidos).toBe(0);
+  });
+
+  it('sem pagamentos configurados, a IA e de toda a gente', async () => {
+    env.STRIPE_PRICE_ID = '';
+    expect((await perguntar()).status).toBe(200);
+  });
+
+  it('a aplicacao anuncia o mesmo numero que o servidor conta', () => {
+    const app = readFileSync(new URL('../../src/services/subscription.ts', import.meta.url), 'utf8');
+    expect(app).toContain(`export const PREMIUM_QUESTIONS = ${PREMIUM_PER_MONTH};`);
+  });
+
+  it('os alimentos e os avisos sao da versao normal', async () => {
+    const alimentos = await worker.fetch(new Request('https://worker.example/api/foods'), env);
+    expect(alimentos.status).toBe(400);
+    const avisos = await worker.fetch(new Request('https://worker.example/api/push/key'), env);
+    expect(avisos.status).not.toBe(402);
+  });
+
+  it('a experiencia tem as suas perguntas, contadas ao todo', async () => {
+    const { card, questions } = await estado();
+    expect(questions).toEqual({ left: TRIAL_QUESTIONS, limit: TRIAL_QUESTIONS });
+
+    expect((await perguntar(card)).body.questions).toEqual({ left: TRIAL_QUESTIONS - 1, limit: TRIAL_QUESTIONS });
+    gastar(DEVICE, TRIAL_QUESTIONS);
+    expect(await perguntar(card)).toEqual({ status: 429, body: { error: 'question_limit' } });
+    expect(modelo.pedidos).toBe(1);
+    expect((await estado()).questions).toMatchObject({ left: 0 });
+  });
+
+  it('uma pergunta sem resposta nao se gasta', async () => {
+    const { card } = await estado();
+    modelo.emBaixo = true;
+    expect((await perguntar(card)).status).toBe(502);
+    expect((await estado()).questions).toMatchObject({ left: TRIAL_QUESTIONS });
+  });
+
+  it('muitas experiencias na mesma rede tem um teto', async () => {
+    const { card } = await estado();
+    await perguntar(card);
+    const uso = env.PUSH as ReturnType<typeof memoryStore>;
+    for (const key of uso.data.keys()) if (key.startsWith('uso:')) uso.data.set(key, String(AI_PER_NETWORK));
+    expect((await perguntar(card)).body).toEqual({ error: 'daily_limit' });
+  });
+
+  it('a premium conta por mes, e dois telemoveis gastam do mesmo saco', async () => {
+    await pedir('/api/pagamento/checkout', { device: DEVICE, account: CONTA });
+    await handleConta(new Request('https://worker.example/api/conta/guardar', {
+      method: 'POST', body: JSON.stringify({ ...CONTA, data: 'AAAA', base: null }),
+    }), new URL('https://worker.example/api/conta/guardar'), env as never, {});
+    stripe.pagar();
+    const um = (await pedir('/api/licenca', { device: DEVICE, account: CONTA })).body;
+    const dois = (await pedir('/api/licenca', { device: OUTRO, account: CONTA })).body;
+    expect([um.state, dois.state]).toEqual(['paid', 'paid']);
+
+    await perguntar(um.card);
+    expect((await perguntar(dois.card)).body.questions)
+      .toEqual({ left: PREMIUM_PER_MONTH - 2, limit: PREMIUM_PER_MONTH });
+    gastar('sub_1', PREMIUM_PER_MONTH);
+    expect((await perguntar(um.card)).body).toEqual({ error: 'question_limit' });
+
+    vi.setSystemTime(new Date('2026-10-01T00:00:01Z'));
+    expect((await estado()).questions).toEqual({ left: PREMIUM_PER_MONTH, limit: PREMIUM_PER_MONTH });
+  });
+
+  it('a experiencia nao gasta as perguntas da premium', async () => {
+    const { card } = await estado();
+    await perguntar(card);
+    await pedir('/api/pagamento/checkout', { device: DEVICE });
+    stripe.pagar();
+    expect((await estado()).questions).toMatchObject({ left: PREMIUM_PER_MONTH });
+  });
+
+  it('um armazenamento em baixo nao deixa sem resposta quem tem a premium', async () => {
+    const { card } = await estado();
+    env.LICENCAS = { ...store, get: async () => null, put: async () => { throw new Error('kv'); } };
+    expect((await perguntar(card)).status).toBe(200);
   });
 });

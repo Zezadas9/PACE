@@ -39,6 +39,7 @@ import {
   DayCard, GoalsSection, HistorySection, MealsSection, PlanSection, WaterCard,
 } from './sections';
 import { AskPace } from '../assistant/AskPace';
+import { usePremium } from '../subscription/PremiumInvite';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 type View = 'diary' | 'plan' | 'history';
@@ -95,6 +96,7 @@ export function NutritionScreen(): ReactElement {
   const { confirm, toast } = useUi();
   const navigate = useNavigate();
   const version = useStoreVersion();
+  const premium = usePremium();
 
   const today = todayKey();
   const [date, setDate] = useState<DayKey>(today);
@@ -366,7 +368,8 @@ export function NutritionScreen(): ReactElement {
               )),
             });
           }}
-          onAskPace={(name) => {
+          // Na versão normal não há atalho: levava a um convite, e perdia-se a refeição.
+          onAskPace={!premium ? undefined : (name) => {
             const { items } = sheet.back.draft;
             void (async () => {
               const ok = items.length === 0 || await confirm({

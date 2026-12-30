@@ -30,9 +30,8 @@ export function AppFrame(): ReactElement {
   /*
    * Onboarding and a running session both own the whole screen.
    *
-   * A assinatura tambem: com a aplicacao bloqueada, os separadores so
-   * ressaltavam de volta para aqui — uma barra que so serve para nao funcionar.
-   * Quem chega por escolha sai pelo botao "Voltar".
+   * A assinatura tambem: um pagamento nao se perde por um toque a mais nos
+   * separadores. Sai-se pelo botao "Voltar".
    */
   const bare = location.pathname === ONBOARDING_PATH
     || location.pathname === SESSION_PATH

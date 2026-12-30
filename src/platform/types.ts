@@ -290,6 +290,8 @@ export interface AssistantReply {
   engine?: string;
   /** Verdadeiro quando a resposta veio do backend. */
   remote?: boolean;
+  /** As que restam depois desta. Ausente quando não se contam. */
+  questions?: Questions;
 }
 
 /* --- Base de dados de alimentos ------------------------------------------- */
@@ -383,10 +385,16 @@ export interface VoicePort {
 
 /* --- Licenca ------------------------------------------------------------- */
 
-/** O que o servidor diz sobre o direito de usar a aplicacao. */
+/** As perguntas a IA que restam, contadas pelo servidor. */
+export interface Questions {
+  left: number;
+  limit: number;
+}
+
+/** O que o servidor diz sobre a versao de cada um. `free` e a normal. */
 export interface LicenceInfo {
-  state: 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged';
-  /** O cartao assinado. Ausente quando nao ha acesso. */
+  state: 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged';
+  /** O cartao assinado. Ausente na versao normal. */
   card?: string;
   /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
   endsAt?: string | null;
@@ -395,6 +403,7 @@ export interface LicenceInfo {
   canManage?: boolean;
   /** Se a loja esta pronta a vender. */
   canBuy?: boolean;
+  questions?: Questions;
 }
 
 export type RedeemResult =

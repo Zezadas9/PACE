@@ -1,9 +1,10 @@
 /**
- * PACE — quem pode usar a aplicação, e até quando.
+ * PACE — quem tem a premium, e até quando.
  *
- * Uma semana de experiência, depois uma assinatura por mês. Quem vende é o
- * Stripe (ver `stripe.ts`): trata do IVA e das facturas, e é na página dele que
- * o cartão é escrito.
+ * A versão normal é grátis e não passa por aqui. A premium é a IA, que custa
+ * dinheiro a cada pergunta: uma semana de experiência, depois uma assinatura
+ * por mês. Quem vende é o Stripe (ver `stripe.ts`): trata do IVA e das
+ * facturas, e é na página dele que o cartão é escrito.
  *
  * O que este ficheiro faz:
  *
@@ -17,10 +18,11 @@
  * 4. **Pergunta pela assinatura** de vez em quando, para saber se foi renovada
  *    ou cancelada.
  * 5. **Liga-a à conta PACE**, para ir com a pessoa para outro telemóvel.
+ * 6. **Diz quantas perguntas** cada um tem. Quem as conta é o `uso.ts`.
  *
  * Não há webhooks, de propósito. Só interessa saber se alguém pagou quando esse
  * alguém abre a aplicação, e nessa altura pergunta-se. Um aviso que se perdesse
- * deixava trancado quem pagou, e era mais um segredo para configurar.
+ * deixava sem a premium quem pagou, e era mais um segredo para configurar.
  */
 
 import { checkAccount, readCredentials, SUBSCRIPTION_OF } from './conta';
@@ -28,6 +30,9 @@ import { fail, json } from './http';
 import { readJson, writeJson, type KvStore } from './kv';
 import { Stripe, type Subscription } from './stripe';
 import { expiryFor, readLicence, sameSecret, signLicence, type Licence } from './token';
+import {
+  PREMIUM_PER_MONTH, questionsLeft, TRIAL_QUESTIONS, type Questions, type Quota,
+} from './uso';
 
 export interface LicencaEnv {
   LICENCAS?: KvStore;
@@ -66,7 +71,7 @@ interface DeviceRecord extends Partial<Subscription> {
 }
 
 /** O estado que a aplicação recebe, e que decide o que ela mostra. */
-export type LicenceState = 'trial' | 'paid' | 'lifetime' | 'blocked' | 'unmanaged';
+export type LicenceState = 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged';
 
 const day = (now: Date): string => now.toISOString().slice(0, 10);
 const time = (value: string | null | undefined): number => (value ? new Date(value).getTime() : 0);
@@ -87,9 +92,9 @@ const FINAL_STATUS = ['canceled', 'incomplete_expired'];
  *
  * Isto exige a loja inteira, e nao so a maquinaria das licencas. Sem esta
  * exigencia, ter a chave de assinatura e o armazenamento bastava para a
- * contagem comecar — e, sete dias depois, a aplicacao fechava-se a pessoas que
- * nao tinham como pagar, porque a loja ainda nao existia. Enquanto faltar uma
- * destas quatro coisas, a aplicacao e de graca para toda a gente.
+ * contagem comecar — e, sete dias depois, a IA fechava-se a pessoas que nao
+ * tinham como pagar, porque a loja ainda nao existia. Enquanto faltar uma
+ * destas quatro coisas, toda a gente tem tudo.
  */
 export function paymentsConfigured(env: LicencaEnv): boolean {
   return Boolean(
@@ -113,6 +118,8 @@ interface Card {
   renewsAt?: string | null;
   /** Se há uma assinatura que a pessoa possa gerir. */
   canManage?: boolean;
+  /** As perguntas à IA que ainda tem. */
+  questions?: Questions;
 }
 
 /** Quem cancela fica com o que pagou até ao fim: é o `endsAt` que fecha a porta. */
@@ -138,7 +145,8 @@ async function issue(
 /**
  * O cartão que este aparelho merece agora.
  *
- * Por ordem: acesso permanente, assinatura, e por fim a experiência.
+ * Por ordem: acesso permanente, assinatura, experiência, e por fim a normal, que
+ * não precisa de cartão nenhum.
  */
 async function cardFor(device: string, record: DeviceRecord, env: LicencaEnv, now: Date): Promise<Card> {
   if (record.lifetime) return { state: 'lifetime', card: await issue(device, 'lifetime', env, now) };
@@ -159,7 +167,31 @@ async function cardFor(device: string, record: DeviceRecord, env: LicencaEnv, no
   const endsAt = trialEnd.toISOString();
   return trialEnd.getTime() > now.getTime()
     ? { state: 'trial', card: await issue(device, 'trial', env, now, endsAt), endsAt }
-    : { state: 'blocked', endsAt };
+    : { state: 'free', endsAt };
+}
+
+/**
+ * De que saco saem as perguntas.
+ *
+ * As da premium contam por assinatura, e não por telemóvel: dois telemóveis com
+ * a mesma conta gastam do mesmo saco.
+ */
+function quotaOf(device: string, kind: Licence['kind'], record: DeviceRecord | null, now: Date): Quota {
+  return kind === 'trial'
+    ? { key: `perguntas:experiencia:${device}`, limit: TRIAL_QUESTIONS }
+    : {
+      key: `perguntas:${day(now).slice(0, 7)}:${record?.subscription ?? device}`,
+      limit: PREMIUM_PER_MONTH,
+    };
+}
+
+async function withQuestions(
+  device: string, record: DeviceRecord, env: LicencaEnv, now: Date,
+): Promise<Card> {
+  const card = await cardFor(device, record, env, now);
+  if (card.state !== 'trial' && card.state !== 'paid' && card.state !== 'lifetime') return card;
+  const quota = quotaOf(device, card.state, record, now);
+  return { ...card, questions: await questionsLeft(env.LICENCAS as KvStore, quota) };
 }
 
 /* --- Pôr em dia com o Stripe ------------------------------------------------------ */
@@ -187,7 +219,7 @@ function stale(record: DeviceRecord, now: Date): boolean {
   return turn > checked && turn <= now.getTime();
 }
 
-/** Sem resposta do Stripe fica o que já se sabia: ninguém é trancado por isso. */
+/** Sem resposta do Stripe fica o que já se sabia: ninguém perde a premium por isso. */
 async function refresh(record: DeviceRecord, stripe: Stripe, now: Date): Promise<DeviceRecord> {
   if (!record.subscription || !stale(record, now)) return record;
   const found = await stripe.subscription(record.subscription);
@@ -283,7 +315,7 @@ export async function handleLicenca(
   fetcher: typeof fetch = fetch,
 ): Promise<Response> {
   // Sem pagamentos configurados a aplicação não é cobrada a ninguém. É o que
-  // mantém a aplicação a funcionar enquanto a loja não existir.
+  // mantém a IA aberta a toda a gente enquanto a loja não existir.
   if (!paymentsConfigured(env)) return json({ state: 'unmanaged' satisfies LicenceState }, 200, cors);
   const visit = await open(request, env, cors, now);
   if (visit instanceof Response) return visit;
@@ -295,12 +327,12 @@ export async function handleLicenca(
     if (!code || !access || !sameSecret(code, access)) return fail('invalid_code', 400, cors);
     const record = { ...visit.record, lifetime: true };
     await visit.save(record);
-    return json(await cardFor(device, record, env, now), 200, cors);
+    return json(await withQuestions(device, record, env, now), 200, cors);
   }
 
   if (url.pathname === '/api/licenca') {
     const { record } = await settle(visit, env, now, stripeOf(env, fetcher));
-    return json({ ...await cardFor(device, record, env, now), canBuy: true }, 200, cors);
+    return json({ ...await withQuestions(device, record, env, now), canBuy: true }, 200, cors);
   }
 
   return fail('not_found', 404, cors);
@@ -375,7 +407,7 @@ export async function handleManage(
 export function returnPage(paid: boolean, env: LicencaEnv): Response {
   const title = paid ? 'Está pago. Obrigado!' : 'Não foi cobrado nada';
   const body = paid
-    ? 'Fecha esta página e volta à PACE. O acesso abre sozinho em poucos segundos.'
+    ? 'Fecha esta página e volta à PACE. A premium abre sozinha em poucos segundos.'
     : 'Fecha esta página e volta à PACE. Podes assinar quando quiseres.';
   const link = appUrl(env).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return new Response(`<!doctype html>
@@ -407,7 +439,7 @@ export function returnPage(paid: boolean, env: LicencaEnv): Response {
   });
 }
 
-/* --- A porta dos outros endpoints ------------------------------------------------ */
+/* --- A porta da IA ------------------------------------------------ */
 
 export async function licenceOf(request: Request, env: LicencaEnv): Promise<Licence | null> {
   const secret = env.LICENCE_SECRET?.trim();
@@ -417,20 +449,13 @@ export async function licenceOf(request: Request, env: LicencaEnv): Promise<Lice
   return readLicence(header.slice(7).trim(), secret);
 }
 
-/**
- * Uma resposta quando não há licença, ou null quando há.
- *
- * O bloqueio da aplicação é só metade: quem perceber do assunto muda o que
- * está guardado no telemóvel. A outra metade é esta — o que custa dinheiro a
- * sério (a IA, a procura de alimentos, os avisos) sai daqui, e daqui só sai
- * com um cartão assinado.
- */
-export async function requireLicence(
-  request: Request,
-  env: LicencaEnv,
-  cors: Record<string, string>,
-): Promise<Response | null> {
-  if (!paymentsConfigured(env)) return null;
-  const licence = await licenceOf(request, env);
-  return licence ? null : fail('licence_required', 402, cors);
+/** De onde saem as perguntas de quem mostrou este cartão. */
+export async function questionQuota(
+  licence: Licence, env: LicencaEnv, now: Date = new Date(),
+): Promise<Quota> {
+  // A experiência conta por telemóvel, e aí não é preciso ir ler nada.
+  const record = licence.kind === 'trial'
+    ? null
+    : await readJson<DeviceRecord>(env.LICENCAS as KvStore, `dispositivo:${licence.device}`);
+  return quotaOf(licence.device, licence.kind, record, now);
 }

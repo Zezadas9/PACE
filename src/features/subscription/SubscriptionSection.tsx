@@ -10,13 +10,14 @@ import { useNavigate } from 'react-router-dom';
 import { SUBSCRIPTION_PATH } from '../../core/constants';
 import type { LicenceSettings } from '../../core/types';
 import { longDate } from '../../core/utils/date';
-import { trialDaysLeft } from '../../services/subscription';
+import { hasPremium, trialDaysLeft } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Row } from '../../ui/data';
 
 function summary(licence: LicenceSettings): string {
-  if (licence.state === 'lifetime') return 'Acesso permanente';
+  if (licence.state === 'lifetime') return 'Tua para sempre';
+  if (!hasPremium(licence)) return 'Tens a versão normal. Vê o que a premium junta';
   if (licence.state === 'paid') {
     return licence.endsAt
       ? `Cancelada. Podes usar até ${longDate(licence.endsAt.slice(0, 10))}`
@@ -40,7 +41,7 @@ export function SubscriptionSection(): ReactElement | null {
       <SectionHeader title="Assinatura" />
       <Card variant="flush">
         <Row
-          brand="planos" title="A tua assinatura" sub={summary(licence)} chevron
+          brand="planos" title="PACE Premium" sub={summary(licence)} chevron
           onClick={() => navigate(SUBSCRIPTION_PATH)}
         />
       </Card>

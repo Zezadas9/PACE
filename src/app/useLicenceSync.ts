@@ -3,8 +3,7 @@
  *
  * Uma pergunta ao servidor quando a aplicacao abre e quando volta ao ecra, e
  * so quando vale a pena — o cartao vale dias, e perguntar a cada abertura era
- * ruido. Sem rede nao acontece nada: fica o cartao que ja estava, e a
- * aplicacao continua a abrir ate ele expirar.
+ * ruido. Sem rede nao acontece nada: fica o que ja se sabia.
  *
  * Entrar numa conta pergunta logo, porque a assinatura pode vir com ela; e
  * criar uma tambem, para a assinatura ficar la escrita.

@@ -320,6 +320,88 @@ describe('a IA', () => {
   });
 });
 
+describe('a versão normal e a premium', () => {
+  const turn = { blocks: [{ kind: 'text', text: 'Resposta vinda do modelo.' }], actions: [], followUps: [] };
+  const licence = (info: Record<string, unknown>) => {
+    answers['/api/licenca'] = () => Response.json({ canBuy: true, ...info });
+  };
+  const amanha = new Date(Date.now() + 30 * 3600 * 1000).toISOString();
+  const ask = async (): Promise<void> => {
+    await type('input[aria-label="Mensagem"]', 'Olá');
+    await tap('Enviar');
+    await settle(20);
+  };
+
+  it.each(['/hoje', '/agenda', '/treino', '/atividade', '/alimentacao', '/sono', '/perfil'])(
+    'na normal, %s abre e convida uma vez', async (path) => {
+      licence({ state: 'free' });
+      await open(path, week);
+      await settle(20);
+      expect(window.location.hash).toBe(`#${path}`);
+      expect(text().split('Faz parte da PACE Premium.')).toHaveLength(2);
+    },
+  );
+
+  it('na normal o treinador mostra o convite, e leva ao preço', async () => {
+    licence({ state: 'free' });
+    await open('/ia', week);
+    await settle(20);
+    expect(document.querySelector('input[aria-label="Mensagem"]')).toBeNull();
+    await tap('Ver a premium');
+    expect(window.location.hash).toBe('#/assinatura');
+    expect(text()).toContain('5,99 € por mês');
+    expect(text()).toContain('O que a premium junta');
+    expect(button('Assinar a premium')).toBeDefined();
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('na experiência conta as perguntas, e no fim diz o que se segue', async () => {
+    licence({ state: 'trial', endsAt: amanha, questions: { left: 2, limit: 20 } });
+    answers['/api/coach'] = () => Response.json({ turn, questions: { left: 1, limit: 20 } });
+    await open('/ia', week);
+    await settle(20);
+    expect(text()).toContain('Restam 2 perguntas à IA na experiência.');
+    await ask();
+    expect(text()).toContain('Resta 1 pergunta à IA na experiência.');
+
+    answers['/api/coach'] = () => new Response('{"error":"question_limit"}', { status: 429 });
+    await ask();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Com a premium tens 100 por mês');
+    expect(text()).toContain('Já não tens perguntas à IA na experiência.');
+    expect(text()).not.toContain('Tentar outra vez');
+    await tap('Ver a premium');
+    expect(window.location.hash).toBe('#/assinatura');
+  });
+
+  it('um cartão que chegou ao fim renova-se sem a pessoa dar por isso', async () => {
+    licence({ state: 'paid', questions: { left: 50, limit: 100 } });
+    let tries = 0;
+    answers['/api/coach'] = () => {
+      tries += 1;
+      return tries === 1
+        ? new Response('{"error":"licence_required"}', { status: 402 })
+        : Response.json({ turn });
+    };
+    await open('/ia', week);
+    await settle(20);
+    await ask();
+    expect(text()).toContain('Resposta vinda do modelo.');
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('quem deixou de ter a premium a meio fica a saber porquê', async () => {
+    licence({ state: 'paid' });
+    answers['/api/coach'] = () => new Response('{"error":"licence_required"}', { status: 402 });
+    await open('/ia', week);
+    await settle(20);
+    licence({ state: 'free' });
+    await ask();
+    expect(text()).toContain('já não tens a premium');
+    expect(button('Ver a premium')).toBeDefined();
+    expect(document.querySelector('input[aria-label="Mensagem"]')).toBeNull();
+  });
+});
+
 describe('a conta', () => {
   it('cria-se no Perfil, depois de guardar o código', async () => {
     answers['/api/conta/ler'] = () => new Response('{"error":"no_account"}', { status: 404 });

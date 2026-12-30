@@ -251,6 +251,12 @@
   text-decoration: underline;
 }
 
+/* Quantas perguntas restam, só quando já são poucas. */
+.coach-left {
+  margin-top: var(--s-3);
+  text-align: center;
+}
+
 /* A proposta de semana: uma linha por compromisso, editável antes de entrar. */
 .plan-row {
   display: flex;

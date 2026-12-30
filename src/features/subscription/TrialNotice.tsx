@@ -5,8 +5,8 @@
  * desde o primeiro dia transforma uma semana a experimentar numa semana a ser
  * cobrada. E some-se assim que a assinatura existir.
  *
- * Diz o que falta e o que custa, e mais nada. Sem "última oportunidade", sem
- * vermelho: quem quiser continuar, continua; quem não quiser, leva os dados.
+ * Diz o que falta e o que acontece depois, e mais nada. Sem "última
+ * oportunidade", sem vermelho: quem não quiser a premium fica com a normal.
  */
 
 import { useMemo, type ReactElement } from 'react';
@@ -32,12 +32,12 @@ export function TrialNotice(): ReactElement | null {
     <Card onClick={() => navigate(SUBSCRIPTION_PATH)}>
       <div className="row row-between">
         <div className="grow">
-          <p className="t-eyebrow">Experiência</p>
+          <p className="t-eyebrow">Experiência da premium</p>
           <p className="t-h1" style={{ marginTop: '0.25rem' }}>
             {days === 0 ? 'Acaba hoje' : days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`}
           </p>
           <p className="t-sm muted">
-            Depois são {PRICE}. O que escreveste fica, assines ou não.
+            Depois ficas com a versão normal, que é grátis. A premium são {PRICE}.
           </p>
         </div>
         <span className="today-cta">Ver</span>

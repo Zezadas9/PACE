@@ -26,9 +26,13 @@ import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
 import { respondWhenReady } from './slow';
-import { AI_PER_ACCOUNT, AI_PER_NETWORK, overDailyLimit } from './uso';
 import {
-  handleCheckout, handleLicenca, handleManage, paymentsConfigured, requireLicence, returnPage,
+  AI_PER_ACCOUNT, AI_PER_NETWORK, overDailyLimit, returnQuestion, takeQuestion,
+  type Questions, type Quota,
+} from './uso';
+import {
+  handleCheckout, handleLicenca, handleManage, licenceOf, paymentsConfigured, questionQuota,
+  returnPage,
 } from './licenca';
 
 export default {
@@ -65,9 +69,6 @@ export default {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
 
-      const gate = await requireLicence(request, env, cors);
-      if (gate) return gate;
-
       const barcode = url.searchParams.get('barcode');
       const query = url.searchParams.get('q');
       if (!barcode && !query) return fail('invalid_request', 400, cors);
@@ -98,8 +99,8 @@ export default {
     /*
      * A conta. Ver src/conta.ts.
      *
-     * Sem licenca, de proposito: quem deixou de pagar continua a poder ir
-     * buscar o que escreveu.
+     * Sem licenca, como tudo o que nao e a IA: os dados sao de quem os
+     * escreveu, pague ou nao pague.
      */
     if (url.pathname.startsWith('/api/conta/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
@@ -111,8 +112,6 @@ export default {
     if (url.pathname.startsWith('/api/push/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
-      const gate = await requireLicence(request, env, cors);
-      if (gate) return gate;
       return handlePush(request, url, env, cors);
     }
 
@@ -123,8 +122,11 @@ export default {
     // deixado o pedido sair (curl, por exemplo, ignora CORS).
     if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
 
-    const gate = await requireLicence(request, env, cors);
-    if (gate) return gate;
+    // A IA e a premium: cada pergunta custa dinheiro. O que esta guardado no
+    // telemovel muda-se num instante, e por isso quem decide e o cartao assinado.
+    const selling = paymentsConfigured(env);
+    const licence = selling ? await licenceOf(request, env) : null;
+    if (selling && !licence) return fail('licence_required', 402, cors);
 
     if (!env.ANTHROPIC_API_KEY) return fail('not_configured', 503, cors);
 
@@ -153,7 +155,19 @@ export default {
     // vieram no pedido.
     if (!parsed.success) return fail('invalid_request', 400, cors);
 
-    if (env.PUSH) {
+    let quota: Quota | null = null;
+    let questions: Questions | null = null;
+    if (env.LICENCAS && licence) {
+      // Uma experiencia nova custa so apagar os dados do browser: por rede
+      // continua a haver um teto diario.
+      if (licence.kind === 'trial' && env.PUSH
+        && await overDailyLimit(env.PUSH, `rede:${clientIp(request)}`, AI_PER_NETWORK)) {
+        return fail('daily_limit', 429, cors);
+      }
+      quota = await questionQuota(licence, env);
+      questions = await takeQuestion(env.LICENCAS, quota);
+      if (!questions) return fail('question_limit', 429, cors);
+    } else if (env.PUSH) {
       const account = readCredentials(parsed.data.account);
       const known = account !== null && await checkAccount(env.PUSH, account) === 'ok';
       const limited = known
@@ -173,16 +187,18 @@ export default {
     );
 
     return respondWhenReady(
-      pending.then((result) => (result.ok
-        ? { status: 200, body: { turn: result.turn } }
-        : {
+      pending.then(async (result) => {
+        if (result.ok) return { status: 200, body: { turn: result.turn, questions } };
+        if (quota && env.LICENCAS) await returnQuestion(env.LICENCAS, quota);
+        return {
           status: result.failure === 'rate_limited' ? 429 : 502,
           body: {
             error: result.failure,
             upstreamStatus: result.upstreamStatus,
             upstreamMessage: result.upstreamMessage,
           },
-        })),
+        };
+      }),
       cors,
     );
   },
