@@ -11,7 +11,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TABS } from '../core/constants';
-import { todayKey } from '../core/utils/date';
+import { addDaysToKey, startOfWeekKey, todayKey } from '../core/utils/date';
 import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
 import { WebStoragePort } from '../platform/web/storage';
@@ -414,6 +414,76 @@ describe('a versão normal e a premium', () => {
     expect(text()).toContain('Já não tens perguntas à IA na experiência.');
     expect(text()).not.toContain('Tentar outra vez');
     await tap('Ver a premium');
+    expect(window.location.hash).toBe('#/assinatura');
+  });
+
+  it('mostra as duas versões, e pede ao Stripe a que se escolheu', async () => {
+    licence({ state: 'free', canBuyMax: true });
+    await open('/assinatura', week);
+    await settle(20);
+    expect(text()).toContain('11,99 € por mês');
+    expect(text()).toContain('até 30 por dia');
+    await tap('Assinar a Max');
+    expect(asked.find(({ path }) => path === '/api/pagamento/checkout')?.body.plan).toBe('max');
+  });
+
+  it('sem a Max à venda, não se fala dela', async () => {
+    licence({ state: 'free' });
+    await open('/assinatura', week);
+    await settle(20);
+    expect(text()).not.toContain('Max');
+  });
+
+  it('quem paga a premium pode mudar para a Max, e quem tem a Max só a gere', async () => {
+    licence({ state: 'paid', plan: 'premium', canManage: true, canBuyMax: true });
+    await open('/assinatura', week);
+    await settle(20);
+    expect(button('Mudar para a Max')).toBeDefined();
+    expect(button('Gerir ou cancelar')).toBeDefined();
+
+    licence({ state: 'paid', plan: 'max', canManage: true, canBuyMax: true });
+    await go('/hoje');
+    await go('/assinatura');
+    await settle(20);
+    expect(text()).toContain('Tens a Max');
+    expect(text()).not.toContain('5,99 €');
+    expect(() => button('Mudar para a premium')).toThrow();
+  });
+
+  it('na Max, o resumo da semana faz-se com um toque no Hoje', async () => {
+    licence({ state: 'paid', plan: 'max', questions: { left: 150, limit: 150, simple: { left: 30, limit: 30 } } });
+    answers['/api/coach'] = () => Response.json({ turn, questions: null });
+    const cheia = (repos: Repositories): void => {
+      week(repos);
+      saveManual(repos, {
+        ...emptyManualEntry(addDaysToKey(startOfWeekKey(todayKey()), -3)), durationSec: 1800, distanceM: 5000,
+      });
+    };
+    await open('/hoje', cheia);
+    await settle(20);
+    await act(async () => {
+      [...document.querySelectorAll<HTMLElement>('.card')]
+        .find((card) => card.textContent?.includes('O resumo da tua semana'))!.click();
+    });
+    await settle(40);
+    const pedidos = asked.filter(({ path }) => path === '/api/coach');
+    expect(pedidos).toHaveLength(1);
+    expect((pedidos[0]!.body.week as { lines: string[] }).lines.join()).toContain('5,0 km');
+    expect(text()).toContain('Resposta vinda do modelo.');
+    expect(() => button('Resumo da minha semana')).toThrow();
+    await go('/hoje');
+    expect(text()).not.toContain('O resumo da tua semana');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('na premium não há resumo da semana, e no fim das perguntas mostra-se a Max', async () => {
+    licence({ state: 'paid', plan: 'premium', canBuyMax: true, questions: { left: 1, limit: 100 } });
+    answers['/api/coach'] = () => new Response('{"error":"question_limit"}', { status: 429 });
+    await open('/ia', week);
+    await settle(20);
+    expect(text()).not.toContain('Resumo da minha semana');
+    await ask();
+    await tap('Ver a Max');
     expect(window.location.hash).toBe('#/assinatura');
   });
 

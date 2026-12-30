@@ -43,7 +43,7 @@ const CATEGORIES: CategoryEntry[] = [
   {
     id: 'sleep',
     title: 'Sono',
-    subtitle: 'Ainda não há dados de sono na PACE. Fica preparado para quando houver.',
+    subtitle: 'As noites que registas: horas, qualidade e quantas vezes acordaste.',
   },
 ];
 
@@ -72,7 +72,7 @@ export function ConsentScreen(): ReactElement {
       const ok = await confirm({
         title: 'Dar acesso a tudo?',
         body: 'O assistente passa a ler perfil, objetivos, treinos, atividade, '
-          + 'alimentação, hábitos e feedback. Podes desligar qualquer um a seguir.',
+          + 'alimentação, hábitos, sono e feedback. Podes desligar qualquer um a seguir.',
         confirmLabel: 'Dar acesso',
       });
       if (!ok) return;
@@ -114,7 +114,7 @@ export function ConsentScreen(): ReactElement {
               <Switch
                 key={category.id}
                 checked={settings.categories[category.id]}
-                disabled={!settings.enabled || category.id === 'sleep'}
+                disabled={!settings.enabled}
                 title={category.title}
                 subtitle={category.subtitle}
                 onChange={(value) => {

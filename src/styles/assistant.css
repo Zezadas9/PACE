@@ -421,3 +421,12 @@
 .timetable-note[data-tone="done"] { background: var(--c-accent-soft); }
 .timetable-note ul { margin: var(--s-1) 0; padding-left: 1.1rem; }
 
+
+/* --- O que a Max junta ------------------------------------------------------------ */
+
+.plan-extras {
+  margin: var(--s-3) 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+}

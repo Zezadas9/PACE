@@ -5,7 +5,7 @@ import { createUser } from '../core/factories';
 import type { LicenceSettings } from '../core/types';
 import type { LicenceInfo, LicencePort, Platform, StoragePort } from '../platform/types';
 import {
-  cardExpiry, checkoutPending, hasPremium, questionsText, redeemCode, shouldSync, startCheckout,
+  cardExpiry, checkoutPending, hasMax, hasPremium, questionsText, redeemCode, shouldSync, startCheckout,
   syncLicence, trialDaysLeft,
 } from './subscription';
 
@@ -29,8 +29,9 @@ function card(expires: Date): string {
 }
 
 const settings = (over: Partial<LicenceSettings> = {}): LicenceSettings => ({
-  device: 'aparelho', card: null, state: null, validUntil: null, endsAt: null,
-  renewsAt: null, canManage: false, checkoutAt: null, canBuy: false, questions: null,
+  device: 'aparelho', card: null, state: null, plan: null, validUntil: null, endsAt: null,
+  renewsAt: null, canManage: false, checkoutAt: null, canBuy: false, canBuyMax: false,
+  questions: null,
   checkedAt: null, ...over,
 });
 
@@ -69,6 +70,22 @@ describe('quem tem a premium', () => {
   });
 });
 
+describe('quem tem a Max', () => {
+  const max = (over: Partial<LicenceSettings>): boolean => hasMax(settings(over), AGORA);
+
+  it('quem a paga ou tem o codigo dela, enquanto durar', () => {
+    expect(max({ state: 'paid', plan: 'max' })).toBe(true);
+    expect(max({ state: 'lifetime', plan: 'max' })).toBe(true);
+    expect(max({ state: 'paid', plan: 'premium' })).toBe(false);
+    expect(max({ state: 'paid', plan: 'max', endsAt: '2026-09-10T00:00:00.000Z' })).toBe(false);
+  });
+
+  it('sem pagamentos, toda a gente; antes de saber, ninguem', () => {
+    expect(max({ state: 'unmanaged' })).toBe(true);
+    expect(max({ state: null })).toBe(false);
+  });
+});
+
 describe('as perguntas que restam', () => {
   it('dizem-se por extenso', () => {
     const text = (state: LicenceSettings['state'], left: number) =>
@@ -77,6 +94,26 @@ describe('as perguntas que restam', () => {
     expect(text('trial', 1)).toBe('Resta 1 pergunta à IA na experiência.');
     expect(text('paid', 0)).toBe('Já não tens perguntas à IA este mês.');
     expect(questionsText(settings({ state: 'free' }))).toBeNull();
+  });
+
+  it('na Max dizem quando passa a responder a IA mais simples', () => {
+    const max = (left: number, simple: number) => questionsText(settings({
+      state: 'paid', plan: 'max', questions: { left, limit: 150, simple: { left: simple, limit: 30 } },
+    }));
+    expect(max(9, 30)).toBe('Restam 9 perguntas à IA este mês.');
+    expect(max(0, 28)).toBe('Já usaste as 150 perguntas do mês com a IA mais forte. '
+      + 'Agora responde uma mais simples: restam 28 hoje.');
+    expect(max(0, 1)).toContain('resta 1 hoje');
+    expect(max(0, 0)).toBe('Já não tens perguntas à IA hoje. Amanhã há mais.');
+  });
+
+  it('gastas as do mes, na Max um dia novo faz perguntar outra vez', () => {
+    const licence = settings({
+      state: 'paid', plan: 'max', checkedAt: '2026-09-12T23:30:00.000Z',
+      questions: { left: 0, limit: 150, simple: { left: 0, limit: 30 } },
+    });
+    expect(shouldSync(licence, new Date('2026-09-12T23:50:00Z'))).toBe(false);
+    expect(shouldSync(licence, new Date('2026-09-13T00:10:00Z'))).toBe(true);
   });
 
   it('um mes novo faz perguntar outra vez', () => {
@@ -163,7 +200,9 @@ describe('falar com o servidor', () => {
     expect(await startCheckout(repos, platformWith({ checkout }))).toEqual({
       url: 'https://checkout.stripe.com/x',
     });
-    expect(checkout).toHaveBeenCalledWith(expect.any(String), null, true);
+    expect(checkout).toHaveBeenCalledWith(expect.any(String), null, true, 'premium');
+    await startCheckout(repos, platformWith({ checkout }), 'max');
+    expect(checkout).toHaveBeenLastCalledWith(expect.any(String), null, true, 'max');
 
     repos.settings.updateLicence({ checkedAt: new Date().toISOString() });
     expect(shouldSync(repos.settings.get().licence)).toBe(true);

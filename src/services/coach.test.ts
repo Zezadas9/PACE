@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
+import { createUser } from '../core/factories';
 import type { CoachMessage } from '../core/types';
-import type { StoragePort } from '../platform/types';
-import { aiSettings, applyAction, compactHistory, grantAll, grantedCount, proposedFood, setCategory, setEnabled } from './coach';
+import { todayKey } from '../core/utils/date';
+import { AssistantFailure } from '../platform/web/remoteAssistant';
+import type { AssistantPort, AssistantRequest, Platform, StoragePort } from '../platform/types';
+import {
+  aiSettings, applyAction, buildContext, compactHistory, grantAll, grantedCount, history, pendingWeek,
+  proposedFood, setCategory, setEnabled, summarizeWeek,
+} from './coach';
 
 function memoryStorage(): StoragePort {
   const map = new Map<string, unknown>();
@@ -18,6 +24,7 @@ function memoryStorage(): StoragePort {
 }
 
 let repos: Repositories;
+const PREFERENCES = createUser().preferences;
 
 beforeEach(async () => {
   const store = new Store(memoryStorage());
@@ -39,8 +46,13 @@ describe('grantAll', () => {
     expect(counts.on).toBe(counts.total);
   });
 
-  it('deixa o sono de fora, porque não há dados de sono', () => {
-    expect(grantAll(repos).categories.sleep).toBe(false);
+  it('o sono só vai com autorização, e já com a duração feita', () => {
+    const today = todayKey();
+    repos.sleepEntries.create({ date: today, bedtime: '23:30', wakeTime: '07:00' });
+    grantAll(repos);
+    expect(buildContext(repos, PREFERENCES).sleep[0]?.durationMin).toBe(450);
+    setCategory(repos, 'sleep', false);
+    expect(buildContext(repos, PREFERENCES).sleep).toEqual([]);
   });
 
   it('regista quando foi aceite', () => {
@@ -58,6 +70,58 @@ describe('grantAll', () => {
     grantAll(repos);
     setEnabled(repos, false);
     expect(grantedCount(aiSettings(repos)).on).toBe(0);
+  });
+});
+
+describe('o resumo da semana', () => {
+  // Uma terça-feira: a semana que acabou é a de 21 a 27.
+  const HOJE = '2026-12-29';
+  const TURN = { blocks: [{ kind: 'text' as const, text: 'Boa semana.' }], actions: [], followUps: [] };
+  const ligada = (respond: AssistantPort['respond']): Platform => ({ assistant: { respond } }) as unknown as Platform;
+  const treinar = (date: string): void => {
+    repos.workoutSessions.create({ date, title: 'Pernas', completed: true, durationSec: 2400 });
+  };
+
+  it('só há quando a semana que acabou tem registos, e a IA os pode ler', () => {
+    treinar('2026-12-28');
+    grantAll(repos);
+    expect(pendingWeek(repos, HOJE)).toBeNull();
+    treinar('2026-12-23');
+    expect(pendingWeek(repos, HOJE)).toBe('21 – 27 de dezembro');
+    setCategory(repos, 'training', false);
+    expect(pendingWeek(repos, HOJE)).toBeNull();
+    setCategory(repos, 'training', true);
+    setEnabled(repos, false);
+    expect(pendingWeek(repos, HOJE)).toBeNull();
+  });
+
+  it('pede-se com as contas feitas, fica na conversa, e faz-se uma vez por semana', async () => {
+    treinar('2026-12-23');
+    treinar('2026-12-16');
+    grantAll(repos);
+    const respond = vi.fn(async (_request: AssistantRequest) => ({ turn: TURN, elapsedMs: 1 }));
+    await summarizeWeek(repos, ligada(respond), PREFERENCES, HOJE);
+
+    const { week } = respond.mock.calls[0]![0];
+    expect(week?.label).toBe('21 – 27 de dezembro');
+    expect(week?.lines[0]).toBe('Treinos: 1 feito, 40 min ao todo.');
+    expect(week?.previous[0]).toBe('Treinos: 1 feito, 40 min ao todo.');
+    expect(history(repos).map(({ text, turn }) => text || turn)).toEqual([
+      'Resumo da semana: 21 – 27 de dezembro', TURN,
+    ]);
+    expect(pendingWeek(repos, HOJE)).toBeNull();
+    expect(pendingWeek(repos, '2026-12-31')).toBeNull();
+    treinar('2026-12-30');
+    expect(pendingWeek(repos, '2027-01-04')).toBe('28 dez – 3 jan');
+  });
+
+  it('se a IA falhar, continua por fazer e nada fica escrito', async () => {
+    treinar('2026-12-23');
+    grantAll(repos);
+    const falha = ligada(async () => { throw new AssistantFailure('demorou'); });
+    await expect(summarizeWeek(repos, falha, PREFERENCES, HOJE)).rejects.toThrow('demorou');
+    expect(history(repos)).toEqual([]);
+    expect(pendingWeek(repos, HOJE)).not.toBeNull();
   });
 });
 

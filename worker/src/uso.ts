@@ -5,8 +5,8 @@
  * travão. Estes vivem no KV e valem para todos: cada pedido à IA custa dinheiro
  * a quem a paga, e uma pessoa sozinha não a pode gastar toda.
  *
- * São dois. As perguntas da premium contam-se por mês, e as da experiência ao
- * todo. Sem pagamentos ligados, e para proteger uma rede, contam-se por dia.
+ * As perguntas de quem paga contam-se por mês, e as da experiência ao todo. Sem
+ * pagamentos ligados, e para proteger uma rede, contam-se por dia.
  *
  * O KV não soma de forma atómica. Dois pedidos ao mesmo tempo podem contar por
  * um, e não faz mal: o que se quer é um teto, não uma fatura.
@@ -51,10 +51,15 @@ export async function overDailyLimit(
   }
 }
 
-/* --- As perguntas da premium ----------------------------------------------- */
+/* --- As perguntas de quem paga --------------------------------------------- */
 
-/** O que a premium dá por mês. O ecrã da assinatura diz o mesmo número. */
+/** O que cada versão dá. O ecrã da assinatura diz os mesmos números. */
 export const PREMIUM_PER_MONTH = 100;
+export const MAX_PER_MONTH = 150;
+/** Gastas as do mês, a Max continua com uma IA mais simples, que custa muito menos. */
+export const MAX_SIMPLE_PER_DAY = 30;
+/** Um resumo por semana, e mais um para quem o quiser refazer. */
+export const SUMMARIES_PER_WEEK = 2;
 /** Para os sete dias de experiência, ao todo. */
 export const TRIAL_QUESTIONS = 20;
 
@@ -64,31 +69,60 @@ const QUOTA_TTL_SECONDS = 40 * 24 * 3600;
 export interface Quota {
   key: string;
   limit: number;
+  /** Quem responde é a IA mais simples. */
+  simple?: boolean;
 }
 
-export interface Questions {
+interface Count {
   left: number;
   limit: number;
+}
+
+export interface Questions extends Count {
+  /** As da IA mais simples, por dia. Só na Max. */
+  simple?: Count;
 }
 
 // Como em cima: um KV que falhe não deixa sem resposta quem pagou.
 const usedOf = async (store: KvStore, quota: Quota): Promise<number> =>
   Number(await store.get(quota.key).catch(() => null)) || 0;
 
+const allUsed = (store: KvStore, quotas: Quota[]): Promise<number[]> =>
+  Promise.all(quotas.map((quota) => usedOf(store, quota)));
+
 const write = (store: KvStore, quota: Quota, used: number): Promise<void> => store
   .put(quota.key, String(Math.max(0, used)), { expirationTtl: QUOTA_TTL_SECONDS })
   .catch(() => {});
 
-export async function questionsLeft(store: KvStore, quota: Quota): Promise<Questions> {
-  return { left: Math.max(0, quota.limit - await usedOf(store, quota)), limit: quota.limit };
+function summary(quotas: Quota[], used: number[]): Questions {
+  const total: Questions = { left: 0, limit: 0 };
+  quotas.forEach(({ limit, simple }, index) => {
+    const count = { left: Math.max(0, limit - (used[index] ?? 0)), limit };
+    if (simple) total.simple = count;
+    else Object.assign(total, count);
+  });
+  return total;
 }
 
-/** Gasta uma pergunta antes de a fazer. Null quando já não há nenhuma. */
-export async function takeQuestion(store: KvStore, quota: Quota): Promise<Questions | null> {
-  const used = await usedOf(store, quota);
-  if (used >= quota.limit) return null;
-  await write(store, quota, used + 1);
-  return { left: quota.limit - used - 1, limit: quota.limit };
+export async function questionsLeft(store: KvStore, quotas: Quota[]): Promise<Questions> {
+  return summary(quotas, await allUsed(store, quotas));
+}
+
+/**
+ * Gasta uma pergunta antes de a fazer. Null quando já não há nenhuma.
+ *
+ * Os sacos vão por ordem: só se mexe no segundo depois de o primeiro acabar.
+ */
+export async function takeQuestion(
+  store: KvStore, quotas: Quota[],
+): Promise<{ quota: Quota; questions: Questions } | null> {
+  const used = await allUsed(store, quotas);
+  const index = quotas.findIndex((quota, i) => (used[i] ?? 0) < quota.limit);
+  const quota = quotas[index];
+  if (!quota) return null;
+  used[index] = (used[index] ?? 0) + 1;
+  await write(store, quota, used[index] ?? 0);
+  return { quota, questions: summary(quotas, used) };
 }
 
 /** A IA não respondeu: a pergunta volta para quem a fez. */

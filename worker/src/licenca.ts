@@ -31,7 +31,8 @@ import { readJson, writeJson, type KvStore } from './kv';
 import { Stripe, type Subscription } from './stripe';
 import { expiryFor, readLicence, sameSecret, signLicence, type Licence } from './token';
 import {
-  PREMIUM_PER_MONTH, questionsLeft, TRIAL_QUESTIONS, type Questions, type Quota,
+  MAX_PER_MONTH, MAX_SIMPLE_PER_DAY, PREMIUM_PER_MONTH, questionsLeft, SUMMARIES_PER_WEEK,
+  TRIAL_QUESTIONS, type Questions, type Quota,
 } from './uso';
 
 export interface LicencaEnv {
@@ -40,11 +41,17 @@ export interface LicencaEnv {
   PUSH?: KvStore;
   /** Assina os cartões de licença. Um secret; sem ele não há pagamentos. */
   LICENCE_SECRET?: string;
-  /** Dá acesso permanente a quem o souber. Um secret, nunca no bundle. */
+  /** Dão a premium e a Max para sempre a quem os souber. Secrets, nunca no bundle. */
   ACCESS_CODE?: string;
+  ACCESS_CODE_MAX?: string;
   STRIPE_SECRET_KEY?: string;
-  /** O preço que se cobra (`price_…`). É público. */
+  /** O preço da premium (`price_…`). É público. */
   STRIPE_PRICE_ID?: string;
+  /**
+   * O preço da Max. Vazio, só se vende a premium. Quando o preço mudar, os antigos
+   * ficam a seguir ao novo, separados por vírgulas: quem já paga continua na Max.
+   */
+  STRIPE_PRICE_ID_MAX?: string;
   /** Para onde o pagamento volta. */
   APP_URL?: string;
 }
@@ -54,6 +61,8 @@ export const TRIAL_DAYS = 7;
 
 /** De quanto em quanto tempo se volta a perguntar por uma assinatura. */
 const RECHECK_HOURS = 12;
+/** Depois de abrir a página do Stripe, pergunta-se sempre durante este tempo. */
+const PORTAL_MINUTES = 60;
 
 const MAX_BODY = 8192;
 
@@ -64,11 +73,19 @@ interface DeviceRecord extends Partial<Subscription> {
   trialStart: string;
   /** Acesso permanente, dado por um código de acesso. */
   lifetime?: boolean;
-  /** Um pagamento que se abriu e ainda não se sabe em que ficou. */
+  /** Esse código era o da Max. */
+  lifetimeMax?: boolean;
+  /** Um pagamento que se abriu e ainda não se sabe em que ficou, e para que versão. */
   checkout?: string;
+  checkoutPlan?: Plan;
+  /** Quando se abriu a página do Stripe onde se cancela ou se muda de versão. */
+  portalAt?: string;
   /** Quando se perguntou pela assinatura a última vez. */
   checkedAt?: string;
 }
+
+/** As duas versões que se pagam. */
+export type Plan = 'premium' | 'max';
 
 /** O estado que a aplicação recebe, e que decide o que ela mostra. */
 export type LicenceState = 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged';
@@ -108,10 +125,23 @@ export function paymentsConfigured(env: LicencaEnv): boolean {
 const stripeOf = (env: LicencaEnv, fetcher: typeof fetch): Stripe =>
   new Stripe(env.STRIPE_SECRET_KEY?.trim() ?? '', fetcher);
 
+/** Os preços da Max: o que se vende agora, e os que já se venderam. */
+const maxPrices = (env: LicencaEnv): string[] =>
+  (env.STRIPE_PRICE_ID_MAX ?? '').split(',').map((price) => price.trim()).filter(Boolean);
+
+const priceOf = (plan: Plan, env: LicencaEnv): string | undefined =>
+  (plan === 'max' ? maxPrices(env)[0] : env.STRIPE_PRICE_ID?.trim());
+
+function planOf(record: DeviceRecord | null, env: LicencaEnv): Plan {
+  if (record?.lifetime) return record.lifetimeMax ? 'max' : 'premium';
+  return record?.price && maxPrices(env).includes(record.price) ? 'max' : 'premium';
+}
+
 /* --- O cartão -------------------------------------------------------------------- */
 
 interface Card {
   state: LicenceState;
+  plan?: Plan;
   card?: string;
   /** Quando acaba: a experiência, ou uma assinatura cancelada. */
   endsAt?: string | null;
@@ -149,12 +179,16 @@ async function issue(
  * não precisa de cartão nenhum.
  */
 async function cardFor(device: string, record: DeviceRecord, env: LicencaEnv, now: Date): Promise<Card> {
-  if (record.lifetime) return { state: 'lifetime', card: await issue(device, 'lifetime', env, now) };
+  const plan = planOf(record, env);
+  if (record.lifetime) {
+    return { state: 'lifetime', plan, card: await issue(device, 'lifetime', env, now) };
+  }
 
   if (subscriptionOpen(record, now)) {
     const { endsAt = null, renewsAt = null } = record;
     return {
       state: 'paid',
+      plan,
       card: await issue(device, 'paid', env, now, endsAt, renewsAt),
       endsAt,
       renewsAt,
@@ -171,18 +205,26 @@ async function cardFor(device: string, record: DeviceRecord, env: LicencaEnv, no
 }
 
 /**
- * De que saco saem as perguntas.
+ * De que sacos saem as perguntas, por ordem.
  *
- * As da premium contam por assinatura, e não por telemóvel: dois telemóveis com
- * a mesma conta gastam do mesmo saco.
+ * As de quem paga contam por assinatura, e não por telemóvel: dois telemóveis
+ * com a mesma conta gastam do mesmo saco. Quem muda para a Max a meio do mês leva
+ * o que já gastou.
  */
-function quotaOf(device: string, kind: Licence['kind'], record: DeviceRecord | null, now: Date): Quota {
-  return kind === 'trial'
-    ? { key: `perguntas:experiencia:${device}`, limit: TRIAL_QUESTIONS }
-    : {
-      key: `perguntas:${day(now).slice(0, 7)}:${record?.subscription ?? device}`,
-      limit: PREMIUM_PER_MONTH,
-    };
+function quotasOf(
+  device: string, kind: Licence['kind'], record: DeviceRecord | null, env: LicencaEnv, now: Date,
+): Quota[] {
+  if (kind === 'trial') {
+    return [{ key: `perguntas:experiencia:${device}`, limit: TRIAL_QUESTIONS }];
+  }
+  const who = record?.subscription ?? device;
+  const key = `perguntas:${day(now).slice(0, 7)}:${who}`;
+  return planOf(record, env) === 'max'
+    ? [
+      { key, limit: MAX_PER_MONTH },
+      { key: `perguntas:${day(now)}:${who}`, limit: MAX_SIMPLE_PER_DAY, simple: true },
+    ]
+    : [{ key, limit: PREMIUM_PER_MONTH }];
 }
 
 async function withQuestions(
@@ -190,8 +232,8 @@ async function withQuestions(
 ): Promise<Card> {
   const card = await cardFor(device, record, env, now);
   if (card.state !== 'trial' && card.state !== 'paid' && card.state !== 'lifetime') return card;
-  const quota = quotaOf(device, card.state, record, now);
-  return { ...card, questions: await questionsLeft(env.LICENCAS as KvStore, quota) };
+  const quotas = quotasOf(device, card.state, record, env, now);
+  return { ...card, questions: await questionsLeft(env.LICENCAS as KvStore, quotas) };
 }
 
 /* --- Pôr em dia com o Stripe ------------------------------------------------------ */
@@ -205,13 +247,15 @@ async function settleCheckout(
   if (session === 'failed') return { record, url: null };
   if (session !== 'missing' && session.status === 'open') return { record, url: session.url };
 
-  const { checkout: _done, ...rest } = record;
+  const { checkout: _done, checkoutPlan: _plan, ...rest } = record;
   const bought = session !== 'missing' && session.status === 'complete' ? session.subscription : null;
   return { record: bought ? { ...rest, ...bought, checkedAt: now.toISOString() } : rest, url: null };
 }
 
 function stale(record: DeviceRecord, now: Date): boolean {
   if (!record.subscription || FINAL_STATUS.includes(record.status ?? '')) return false;
+  // Esteve há pouco na página do Stripe: pode ter cancelado ou mudado de versão.
+  if (now.getTime() - time(record.portalAt) < PORTAL_MINUTES * 60 * 1000) return true;
   const checked = time(record.checkedAt);
   if (now.getTime() - checked > RECHECK_HOURS * 3600 * 1000) return true;
   // Passou o dia de cobrar ou de acabar desde a última vez.
@@ -224,7 +268,10 @@ async function refresh(record: DeviceRecord, stripe: Stripe, now: Date): Promise
   if (!record.subscription || !stale(record, now)) return record;
   const found = await stripe.subscription(record.subscription);
   if (found === 'failed') return record;
-  if (found === 'missing') return { trialStart: record.trialStart, checkout: record.checkout };
+  if (found === 'missing') {
+    const { trialStart, checkout, checkoutPlan } = record;
+    return { trialStart, checkout, checkoutPlan };
+  }
   return { ...record, ...found, checkedAt: now.toISOString() };
 }
 
@@ -323,16 +370,23 @@ export async function handleLicenca(
 
   if (url.pathname === '/api/licenca/codigo') {
     const code = typeof body.code === 'string' ? body.code.trim() : '';
-    const access = env.ACCESS_CODE?.trim();
-    if (!code || !access || !sameSecret(code, access)) return fail('invalid_code', 400, cors);
-    const record = { ...visit.record, lifetime: true };
+    const opens = (secret: string | undefined): boolean =>
+      Boolean(code && secret?.trim() && sameSecret(code, secret.trim()));
+    const max = opens(env.ACCESS_CODE_MAX);
+    if (!max && !opens(env.ACCESS_CODE)) return fail('invalid_code', 400, cors);
+    // Quem já tem a Max não a perde por escrever o código da premium.
+    const record = { ...visit.record, lifetime: true, ...(max ? { lifetimeMax: true } : {}) };
     await visit.save(record);
     return json(await withQuestions(device, record, env, now), 200, cors);
   }
 
   if (url.pathname === '/api/licenca') {
     const { record } = await settle(visit, env, now, stripeOf(env, fetcher));
-    return json({ ...await withQuestions(device, record, env, now), canBuy: true }, 200, cors);
+    return json({
+      ...await withQuestions(device, record, env, now),
+      canBuy: true,
+      canBuyMax: maxPrices(env).length > 0,
+    }, 200, cors);
   }
 
   return fail('not_found', 404, cors);
@@ -347,7 +401,7 @@ const appUrl = (env: LicencaEnv): string =>
  * Abre o pagamento, ou devolve o que já estava aberto.
  *
  * Nunca há dois pagamentos por acabar no mesmo telemóvel, e quem já paga não
- * consegue pagar outra vez.
+ * consegue pagar outra vez: se pedir a outra versão, muda a assinatura que tem.
  */
 export async function handleCheckout(
   request: Request,
@@ -361,12 +415,10 @@ export async function handleCheckout(
   const visit = await open(request, env, cors, now);
   if (visit instanceof Response) return visit;
 
-  const stripe = stripeOf(env, fetcher);
-  const { record, url: pending } = await settle(visit, env, now, stripe);
-  if (record.lifetime || subscriptionOpen(record, now)) return fail('already_paid', 409, cors);
-  if (pending) return json({ url: pending }, 200, cors);
-  // Há um pagamento por esclarecer e o Stripe não respondeu: pode já estar pago.
-  if (record.checkout) return fail('upstream_error', 502, cors);
+  // Uma aplicação antiga não diz a versão, e só conhecia a premium.
+  const plan: Plan = visit.body.plan === 'max' ? 'max' : 'premium';
+  const price = priceOf(plan, env);
+  if (!price) return fail('plan_unavailable', 400, cors);
 
   /*
    * No ecrã principal do iPhone, o Stripe abre por cima da aplicação e não
@@ -375,15 +427,39 @@ export async function handleCheckout(
    * fechar. No browser volta-se à aplicação, que está no mesmo sítio.
    */
   const installed = visit.body.standalone === true;
+  const successUrl = installed ? `${url.origin}/api/pagamento/pago` : appUrl(env);
+  const cancelUrl = installed ? `${url.origin}/api/pagamento/cancelado` : appUrl(env);
+
+  const stripe = stripeOf(env, fetcher);
+  const { record, url: pending } = await settle(visit, env, now, stripe);
+  if (record.lifetime) return fail('already_paid', 409, cors);
+
+  if (subscriptionOpen(record, now)) {
+    if (planOf(record, env) === plan) return fail('already_paid', 409, cors);
+    const { customer, subscription, item } = record;
+    const change = customer && subscription && item
+      ? await stripe.changePlan({
+        customer, subscription, item, price, returnUrl: cancelUrl, doneUrl: successUrl,
+      })
+      : null;
+    if (!change) return fail('upstream_error', 502, cors);
+    await visit.save({ ...record, portalAt: now.toISOString() });
+    return json({ url: change }, 200, cors);
+  }
+
+  if (pending && (record.checkoutPlan ?? 'premium') === plan) return json({ url: pending }, 200, cors);
+  // Um pagamento da outra versão fecha-se antes de abrir este. Sem resposta do
+  // Stripe não se abre nenhum, porque o anterior pode já estar pago.
+  if (record.checkout && !(pending && await stripe.expire(record.checkout))) {
+    return fail('upstream_error', 502, cors);
+  }
+
   const session = await stripe.startCheckout({
-    price: env.STRIPE_PRICE_ID?.trim() ?? '',
-    device: visit.device,
-    successUrl: installed ? `${url.origin}/api/pagamento/pago` : appUrl(env),
-    cancelUrl: installed ? `${url.origin}/api/pagamento/cancelado` : appUrl(env),
+    price, device: visit.device, successUrl, cancelUrl,
   });
   if (typeof session === 'string' || !session.url) return fail('upstream_error', 502, cors);
 
-  await visit.save({ ...record, checkout: session.id });
+  await visit.save({ ...record, checkout: session.id, checkoutPlan: plan });
   return json({ url: session.url }, 200, cors);
 }
 
@@ -400,14 +476,16 @@ export async function handleManage(
   if (!visit.record.customer) return fail('no_subscription', 404, cors);
 
   const portal = await stripeOf(env, fetcher).portal(visit.record.customer, appUrl(env));
-  return portal ? json({ url: portal }, 200, cors) : fail('upstream_error', 502, cors);
+  if (!portal) return fail('upstream_error', 502, cors);
+  await visit.save({ ...visit.record, portalAt: now.toISOString() });
+  return json({ url: portal }, 200, cors);
 }
 
 /** A página a que se volta depois de pagar com a aplicação instalada. */
 export function returnPage(paid: boolean, env: LicencaEnv): Response {
-  const title = paid ? 'Está pago. Obrigado!' : 'Não foi cobrado nada';
+  const title = paid ? 'Está feito. Obrigado!' : 'Não foi cobrado nada';
   const body = paid
-    ? 'Fecha esta página e volta à PACE. A premium abre sozinha em poucos segundos.'
+    ? 'Fecha esta página e volta à PACE. A tua versão abre sozinha em poucos segundos.'
     : 'Fecha esta página e volta à PACE. Podes assinar quando quiseres.';
   const link = appUrl(env).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return new Response(`<!doctype html>
@@ -449,13 +527,34 @@ export async function licenceOf(request: Request, env: LicencaEnv): Promise<Lice
   return readLicence(header.slice(7).trim(), secret);
 }
 
+/** O que se sabe deste cartão. A experiência conta por telemóvel, e não precisa de ler nada. */
+async function recordOf({ kind, device }: Licence, env: LicencaEnv): Promise<DeviceRecord | null> {
+  if (kind === 'trial') return null;
+  return readJson<DeviceRecord>(env.LICENCAS as KvStore, `dispositivo:${device}`);
+}
+
 /** De onde saem as perguntas de quem mostrou este cartão. */
-export async function questionQuota(
+export async function questionQuotas(
   licence: Licence, env: LicencaEnv, now: Date = new Date(),
-): Promise<Quota> {
-  // A experiência conta por telemóvel, e aí não é preciso ir ler nada.
-  const record = licence.kind === 'trial'
-    ? null
-    : await readJson<DeviceRecord>(env.LICENCAS as KvStore, `dispositivo:${licence.device}`);
-  return quotaOf(licence.device, licence.kind, record, now);
+): Promise<Quota[]> {
+  return quotasOf(licence.device, licence.kind, await recordOf(licence, env), env, now);
+}
+
+/**
+ * De onde sai o resumo da semana, que não gasta perguntas. Null para quem não tem
+ * a Max.
+ *
+ * A semana é a de hoje no servidor, e não a que o pedido diz: senão bastava
+ * inventar datas para ter resumos sem fim.
+ */
+export async function summaryQuotas(
+  licence: Licence, env: LicencaEnv, now: Date = new Date(),
+): Promise<Quota[] | null> {
+  const record = await recordOf(licence, env);
+  if (licence.kind === 'trial' || planOf(record, env) !== 'max') return null;
+  const monday = new Date(now);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  return [{
+    key: `resumo:${day(monday)}:${record?.subscription ?? licence.device}`, limit: SUMMARIES_PER_WEEK,
+  }];
 }

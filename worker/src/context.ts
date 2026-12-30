@@ -166,6 +166,20 @@ export function summarizeContext(context: CoachContextInput): string {
       + ` (${str(field(habit, 'frequency')) ?? 'diário'}`
       + `${bool(field(habit, 'essential')) ? ', essencial' : ''})`)));
 
+  const nights = recent(context.sleep, (night) => str(field(night, 'date')), 7);
+  parts.push(section('Sono, por noite (escrito à mão, não é uma medição)', nights.map((night) => {
+    const minutes = num(field(night, 'durationMin'));
+    const bed = str(field(night, 'bedtime'));
+    const wake = str(field(night, 'wakeTime'));
+    const quality = num(field(night, 'quality'));
+    const awakenings = num(field(night, 'awakenings'));
+    return `${str(field(night, 'date'))}: `
+      + `${minutes != null ? `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min` : 'duração por registar'}`
+      + `${bed && wake ? ` (das ${bed} às ${wake})` : ''}`
+      + `${quality != null ? `, qualidade ${quality} de 5` : ''}`
+      + `${awakenings ? `, acordou ${awakenings} vezes` : ''}`;
+  })));
+
   // Alimentação: os totais chegam já somados. O cálculo honesto — com o que é
   // desconhecido em vez de zero — vive no domínio da aplicação, e não se
   // duplica aqui nem se deixa ao modelo.

@@ -14,9 +14,9 @@ import type {
 import { SUBSCRIPTION_PATH } from '../../core/constants';
 import type { LicenceSettings } from '../../core/types';
 import {
-  aiSettings, applyAction, ask, clearHistory, history, runPlanView,
+  aiSettings, applyAction, ask, clearHistory, history, pendingWeek, runPlanView, summarizeWeek,
 } from '../../services/coach';
-import { PREMIUM_QUESTIONS, questionsText } from '../../services/subscription';
+import { hasMax, PREMIUM_QUESTIONS, questionsText } from '../../services/subscription';
 import {
   useApp, useFeedback, usePreferences, useStoreVersion,
 } from '../../app/providers/appContext';
@@ -65,9 +65,16 @@ function failureText(error: unknown, question: string, licence: LicenceSettings)
     case 'premium':
       return 'Esta pergunta não seguiu, porque já não tens a premium.';
     case 'sem-perguntas':
-      return licence.state === 'trial'
-        ? `Já usaste as perguntas da experiência. Com a premium tens ${PREMIUM_QUESTIONS} por mês.`
+      if (licence.state === 'trial') {
+        return `Já usaste as perguntas da experiência. Com a premium tens ${PREMIUM_QUESTIONS} por mês.`;
+      }
+      return licence.questions?.simple
+        ? 'Já usaste as perguntas de hoje. Amanhã há mais.'
         : 'Já usaste as perguntas deste mês. No dia 1 há mais.';
+    case 'max':
+      return 'O resumo da semana faz parte da PACE Max.';
+    case 'resumos-feitos':
+      return 'Já fizeste o resumo desta semana. Segunda-feira há outro.';
     case 'formato':
       return 'A resposta da IA chegou estragada.';
     case 'sem-configuracao':
@@ -79,6 +86,9 @@ function failureText(error: unknown, question: string, licence: LicenceSettings)
 
 /** Quando vale a pena dizer quantas perguntas restam. */
 const FEW_QUESTIONS = 10;
+
+/** Quando tentar outra vez dá o mesmo. */
+const FINAL = ['premium', 'sem-perguntas', 'max', 'resumos-feitos'];
 
 const STARTERS = [
   'O que faço hoje?',
@@ -141,7 +151,11 @@ export function AssistantScreen(): ReactElement {
    */
   const [failure, setFailure] = useState<{
     text: string; question: string; attachments: PendingAttachment[]; retry: boolean;
+    /** Era o resumo da semana, e não uma pergunta. */
+    week?: boolean;
   } | null>(null);
+  /** Um pedido de cada vez, mesmo antes de o ecrã se redesenhar. */
+  const running = useRef(false);
   /** A proposta de semana aberta para rever — aceitar, editar ou rejeitar. */
   const [schedule, setSchedule] = useState<ScheduleDraft | null>(null);
   /** Uma refeição por confirmar, com as quantidades à mão de emendar. */
@@ -167,8 +181,14 @@ export function AssistantScreen(): ReactElement {
   const settings = useMemo(() => aiSettings(repos), [repos, version]);
   const { licence } = repos.settings.get();
   const premium = usePremium();
+  /** O que vem a seguir, para quem ficou sem perguntas. */
+  const upgrade = licence.state === 'trial' ? 'Ver a premium'
+    : licence.state === 'paid' && licence.plan !== 'max' && licence.canBuyMax ? 'Ver a Max' : null;
   const messages = useMemo(() => history(repos), [repos, version]);
   const plan = useMemo(() => runPlanView(repos), [repos, version]);
+  const week = useMemo(
+    () => (hasMax(repos.settings.get().licence) ? pendingWeek(repos) : null), [repos, version],
+  );
 
   const lastTurn = useMemo(() => {
     const last = [...messages].reverse().find((message) => message.role === 'coach');
@@ -179,46 +199,65 @@ export function AssistantScreen(): ReactElement {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, busy, failure]);
 
+  /** Um pedido à IA, do princípio ao fim: a espera, a resposta, ou o que correu mal. */
+  const run = useCallback(async (
+    question: string, work: () => Promise<unknown>,
+    again: { attachments: PendingAttachment[]; week?: boolean },
+  ) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setFailure(null);
+    try {
+      await work();
+      feedback.touch();
+    } catch (error) {
+      const reason = error instanceof AssistantFailure ? error.reason : null;
+      setFailure({
+        text: failureText(error, question, repos.settings.get().licence),
+        question,
+        retry: reason === null || !FINAL.includes(reason),
+        ...again,
+      });
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }, [repos, feedback]);
+
+  const send = useCallback(async (text: string, attachments = pending) => {
+    const message = text.trim();
+    if ((!message && attachments.length === 0) || running.current || preparing) return;
+    setDraft('');
+    setPending([]);
+    await run(message, () => ask(
+      repos, platform, preferences, message,
+      attachments.flatMap((item) => item.parts),
+      describePending(attachments),
+    ), { attachments });
+  }, [repos, platform, preferences, run, preparing, pending]);
+
+  const sendWeek = useCallback(() => {
+    void run(
+      'Resumo da semana', () => summarizeWeek(repos, platform, preferences),
+      { attachments: [], week: true },
+    );
+  }, [repos, platform, preferences, run]);
+
   /**
    * Uma pergunta trazida de outro ecrã ("Perguntar à PACE") entra no campo,
    * escrita mas por enviar: quem chega aqui ainda a pode mudar antes de a
    * fazer. O parâmetro é consumido de imediato para não voltar num refresh.
    */
   useEffect(() => {
-    if (!searchParams.has('pergunta') && !searchParams.has('foto')) return;
+    if (!['pergunta', 'foto', 'semana'].some((key) => searchParams.has(key))) return;
     // Quem veio pelo atalho da fotografia abre logo o seletor: era esse o
     // gesto, e obrigá-lo a tocar outra vez no clipe não acrescenta nada.
     if (searchParams.has('foto')) fileRef.current?.click();
+    // E quem tocou no resumo já o pediu.
+    if (searchParams.has('semana') && week) sendWeek();
     setSearchParams({}, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  const send = useCallback(async (text: string, attachments = pending) => {
-    const message = text.trim();
-    if ((!message && attachments.length === 0) || busy || preparing) return;
-    setDraft('');
-    setPending([]);
-    setBusy(true);
-    setFailure(null);
-    try {
-      await ask(
-        repos, platform, preferences, message,
-        attachments.flatMap((item) => item.parts),
-        describePending(attachments),
-      );
-      feedback.touch();
-    } catch (error) {
-      const reason = error instanceof AssistantFailure ? error.reason : null;
-      setFailure({
-        text: failureText(error, message, repos.settings.get().licence),
-        question: message,
-        attachments,
-        // Sem perguntas ou sem premium, tentar outra vez dá o mesmo.
-        retry: reason !== 'premium' && reason !== 'sem-perguntas',
-      });
-    } finally {
-      setBusy(false);
-    }
-  }, [repos, platform, preferences, feedback, busy, preparing, pending]);
+  }, [searchParams, setSearchParams, sendWeek, week]);
 
   const addFiles = useCallback((files: File[]) => {
     if (files.length === 0) return;
@@ -245,7 +284,7 @@ export function AssistantScreen(): ReactElement {
     })();
   }, [toast]);
 
-  const run = useCallback((action: CoachAction) => {
+  const apply = useCallback((action: CoachAction) => {
     void (async () => {
       if (action.kind === 'open') {
         navigate(action.path);
@@ -349,7 +388,7 @@ export function AssistantScreen(): ReactElement {
             <div key={message.id} className="coach-turn">
               <Blocks blocks={(message.turn as CoachTurn | null)?.blocks ?? []} />
               {((message.turn as CoachTurn | null)?.actions ?? []).map((action, index) => (
-                <ActionCard key={index} action={action} onRun={run} busy={busy} />
+                <ActionCard key={index} action={action} onRun={apply} busy={busy} />
               ))}
             </div>
           )
@@ -366,14 +405,17 @@ export function AssistantScreen(): ReactElement {
                 <button
                   type="button"
                   className="link"
-                  onClick={() => void send(failure.question, failure.attachments)}
+                  onClick={() => {
+                    if (failure.week) sendWeek();
+                    else void send(failure.question, failure.attachments);
+                  }}
                 >
                   Tentar outra vez
                 </button>
               ) : null}
-              {!failure.retry && premium && licence.state === 'trial' ? (
+              {!failure.retry && premium && upgrade ? (
                 <button type="button" className="link" onClick={() => navigate(SUBSCRIPTION_PATH)}>
-                  Ver a premium
+                  {upgrade}
                 </button>
               ) : null}
             </div>
@@ -386,6 +428,11 @@ export function AssistantScreen(): ReactElement {
 
       {premium ? (
       <div className="coach-suggestions">
+        {week ? (
+          <button type="button" className="chip chip-strong" onClick={sendWeek}>
+            <span>Resumo da minha semana</span>
+          </button>
+        ) : null}
         {(lastTurn?.followUps?.length ? lastTurn.followUps : STARTERS).map((suggestion) => (
           <button
             key={suggestion}

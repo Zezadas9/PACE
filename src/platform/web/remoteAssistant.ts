@@ -111,6 +111,10 @@ export type FailureReason =
   | 'premium'
   /** As perguntas da premium, ou da experiência, acabaram. */
   | 'sem-perguntas'
+  /** O resumo da semana é da Max. */
+  | 'max'
+  /** Já se fizeram os resumos desta semana. */
+  | 'resumos-feitos'
   | 'formato'
   | 'desconhecido';
 
@@ -119,6 +123,8 @@ const REFUSALS: Record<string, FailureReason> = {
   daily_limit: 'limite',
   licence_required: 'premium',
   question_limit: 'sem-perguntas',
+  max_required: 'max',
+  summary_limit: 'resumos-feitos',
 };
 
 /** O erro traz o motivo colado, para o ecrã poder dizer o que fazer. */
@@ -257,6 +263,7 @@ export class RemoteAssistantPort implements AssistantPort {
           message: request.message.trim() || 'Vê o que enviei e diz-me o que faço com isto.',
           context: request.context,
           history: request.history ?? [],
+          week: request.week,
           account: accountCredentials(),
         }, request.attachments ?? []),
       });

@@ -1,9 +1,10 @@
 /**
- * PACE — a premium.
+ * PACE — a premium e a Max.
  *
  * A normal é grátis. A premium junta a IA, com uma semana a experimentar e
- * depois um preço por mês. Este ecrã diz o que cada uma tem, em que pé está a
- * assinatura, leva ao pagamento, e deixa entrar quem já paga noutro telemóvel.
+ * depois um preço por mês, e a Max dá mais IA. Este ecrã diz o que cada uma tem,
+ * em que pé está a assinatura, leva ao pagamento ou à mudança de versão, e deixa
+ * entrar quem já paga noutro telemóvel.
  *
  * Não pressiona: sem contagens decrescentes ao segundo nem "última
  * oportunidade". E a cópia de segurança exporta-se sempre, porque os dados são
@@ -22,9 +23,10 @@ import { longDate } from '../../core/utils/date';
 import { exportBackup } from '../../services/backup';
 import { accountOf } from '../../services/account';
 import {
-  checkoutPending, hasPremium, manageUrl, PREMIUM_QUESTIONS, PRICE, questionsText, redeemCode,
-  startCheckout, syncLicence, trialDaysLeft,
+  checkoutPending, hasPremium, manageUrl, MAX_PRICE, MAX_QUESTIONS, MAX_SIMPLE_QUESTIONS, planName,
+  PREMIUM_QUESTIONS, PRICE, questionsText, redeemCode, startCheckout, syncLicence, trialDaysLeft,
 } from '../../services/subscription';
+import type { Plan } from '../../platform/types';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
@@ -32,29 +34,46 @@ import { PageHeader } from '../../ui/page';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
 import { Row, Rows } from '../../ui/data';
-import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
+import type { BrandIconName } from '../../ui/BrandIcon';
 import { CreateAccountSheet } from '../account/CreateAccountSheet';
 import { JoinAccountSheet } from '../account/JoinAccountSheet';
 
-/** O que a premium junta. Tudo isto é a IA, que custa dinheiro a cada pergunta. */
+/** O que as duas juntam. Tudo isto é a IA, que custa dinheiro a cada pergunta. */
 const FEATURES: ReadonlyArray<{ brand: BrandIconName; title: string; sub: string }> = [
-  { brand: 'ia', title: 'Treinador com IA', sub: `${PREMIUM_QUESTIONS} perguntas por mês, com fotografias e ficheiros` },
+  { brand: 'ia', title: 'Treinador com IA', sub: 'Pergunta o que quiseres, com fotografias e ficheiros' },
   { brand: 'treinos', title: 'Treinos à tua medida', sub: 'Dizes o que queres, e ele monta o treino' },
   { brand: 'corrida', title: 'Planos de corrida', sub: 'Semana a semana, até à distância que queres' },
-  { brand: 'refeicoes', title: 'Fotografia do prato', sub: 'Com uma estimativa das calorias' },
+  { brand: 'refeicoes', title: 'Fotografia do prato', sub: 'Uma estimativa das calorias, e tu confirmas as quantidades' },
   { brand: 'agenda', title: 'Horários por fotografia', sub: 'Da escola ou do trabalho para a agenda' },
   { brand: 'estatisticas', title: 'Conselhos com os teus dados', sub: 'Sono, treino e alimentação' },
 ];
 
+const PLANS: Record<Plan, { name: string; price: string; body: string; extras: string[] }> = {
+  premium: {
+    name: 'PACE Premium', price: PRICE, body: `${PREMIUM_QUESTIONS} perguntas à IA por mês.`, extras: [],
+  },
+  max: {
+    name: 'PACE Max',
+    price: MAX_PRICE,
+    body: 'Tudo o que a premium tem, e mais:',
+    // Os limites vão escritos: chamar "sem limites" a isto seria mentira.
+    extras: [
+      `${MAX_QUESTIONS} perguntas por mês com a IA mais forte.`,
+      `Depois dessas, continuas com uma IA mais simples, até ${MAX_SIMPLE_QUESTIONS} por dia.`,
+      'Todas as semanas, um resumo dos teus treinos, sono e alimentação, com o que mudar a seguir.',
+    ],
+  },
+};
+
 /** O título e a frase de cada estado. Uma frase, a mais útil que há para dizer. */
 function headline(
-  state: LicenceSettings['state'], days: number | null, questions: string | null,
+  state: LicenceSettings['state'], name: string, days: number | null, questions: string | null,
 ): { title: string; body: string } {
   if (state === 'lifetime') {
-    return { title: 'A premium é tua', body: questions ?? 'Para sempre, e sem pagar.' };
+    return { title: `A ${name} é tua`, body: questions ?? 'Para sempre, e sem pagar.' };
   }
   if (state === 'paid') {
-    return { title: 'Tens a premium', body: questions ?? 'Obrigado por assinares.' };
+    return { title: `Tens a ${name}`, body: questions ?? 'Obrigado por assinares.' };
   }
   if (state === 'trial') {
     return {
@@ -104,6 +123,7 @@ export function SubscriptionScreen(): ReactElement {
   const state = hasPremium(licence) ? licence.state : 'free';
   const paid = state === 'paid';
   const lifetime = state === 'lifetime';
+  const current: Plan = licence.plan ?? 'premium';
   const waiting = !paid && !lifetime && checkoutPending(licence);
   const hasAccount = accountOf(repos).code !== null;
 
@@ -113,8 +133,11 @@ export function SubscriptionScreen(): ReactElement {
 
   // Uma ida ao servidor sempre que este ecrã abre: é aqui que um pagamento
   // acabado de fazer deixa de ser uma promessa.
+  // E ao voltar da página do Stripe, que no telemóvel abre por cima deste ecrã.
   useEffect(() => {
-    void syncLicence(repos, platform).catch(() => {});
+    const sync = (): void => { void syncLicence(repos, platform).catch(() => {}); };
+    sync();
+    return platform.device.onAppStateChange((next) => { if (next === 'active') sync(); });
   }, [repos, platform]);
 
   /** Uma coisa de cada vez, para um toque a mais não abrir dois pagamentos. */
@@ -125,10 +148,10 @@ export function SubscriptionScreen(): ReactElement {
 
   // No mesmo separador, e não noutro: o pagamento volta para aqui, e um
   // separador aberto depois de esperar pelo servidor é bloqueado pelo iPhone.
-  const buy = (): void => run(async () => {
-    const result = await startCheckout(repos, platform);
+  const buy = (plan: Plan): void => run(async () => {
+    const result = await startCheckout(repos, platform, plan);
     if (typeof result === 'object') window.location.assign(result.url);
-    else if (result === 'paid') toast('Já tens a premium.');
+    else if (result === 'paid') toast('Já tens essa versão.');
     else toast('Não consegui abrir o pagamento. Tenta daqui a pouco.', 4000);
   });
 
@@ -140,13 +163,13 @@ export function SubscriptionScreen(): ReactElement {
 
   const check = (missing: string): void => run(async () => {
     const now = await syncLicence(repos, platform);
-    toast(now.state === 'paid' ? 'Já tens a premium. Obrigado!' : missing, 4000);
+    toast(now.state === 'paid' ? `Já tens a ${planName(now)}. Obrigado!` : missing, 4000);
   });
 
   const redeem = (): void => run(async () => {
     const outcome = await redeemCode(repos, platform, code);
     if (outcome === 'ok') {
-      toast('A premium é tua.');
+      toast(`A ${planName(repos.settings.get().licence)} é tua.`);
       navigate(DEFAULT_PATH);
       return;
     }
@@ -165,70 +188,82 @@ export function SubscriptionScreen(): ReactElement {
     URL.revokeObjectURL(url);
   }, [store, repos]);
 
-  const { title, body } = headline(state, days, questionsText(licence));
+  const { title, body } = headline(state, planName(licence), days, questionsText(licence));
   // Sem loja configurada nao ha preco a anunciar nem codigo que sirva: mostrar
   // um preco a quem nao pode pagar e prometer uma porta que nao existe. Quem tem
   // a premium para sempre tambem nao tem nada a pagar.
   const selling = state !== 'unmanaged' && !lifetime;
+  // A de quem paga primeiro. Quem tem a Max não precisa de ver a outra, e muda para
+  // ela na página de gerir. Uma assinatura cancelada não muda de versão.
+  const plans: Plan[] = !paid ? (licence.canBuyMax ? ['premium', 'max'] : ['premium'])
+    : current === 'premium' && licence.canBuyMax && !licence.endsAt ? ['premium', 'max'] : [current];
 
   return (
     <Screen>
-      <PageHeader eyebrow="PACE Premium" title={title} subtitle={body} />
+      <PageHeader eyebrow="Assinatura" title={title} subtitle={body} />
 
-      {selling ? (
-      <Card>
-        <div className="row" style={{ gap: 'var(--s-4)', alignItems: 'center' }}>
-          <BrandIcon name={paid ? 'cadeado' : 'planos'} size={44} float={!paid} />
-          <div className="grow">
-            <p className="t-h1">{PRICE}</p>
-            <p className="t-sm muted">{terms(licence)}</p>
-          </div>
-        </div>
+      {selling ? plans.map((plan) => {
+        const { name, price, body: what, extras } = PLANS[plan];
+        const mine = paid && plan === current;
+        return (
+          <Card key={plan}>
+            <p className="t-eyebrow">{name}</p>
+            <p className="t-h1" style={{ marginTop: '0.25rem' }}>{price}</p>
+            <p className="t-sm muted" style={{ marginTop: '0.4rem' }}>{what}</p>
+            {extras.length > 0 ? (
+              <ul className="plan-extras t-sm">{extras.map((item) => <li key={item}>{item}</li>)}</ul>
+            ) : null}
+            {mine ? <p className="t-sm muted" style={{ marginTop: 'var(--s-3)' }}>{terms(licence)}</p> : null}
+            {mine && licence.canManage ? (
+              <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
+                <Button variant="outline" block disabled={busy} label="Gerir ou cancelar" onClick={manage} />
+                <p className="t-sm muted-2">Abre a página do Stripe: cartão, faturas e cancelamento.</p>
+              </div>
+            ) : null}
+            {!mine && licence.canBuy ? (
+              <div style={{ marginTop: 'var(--s-4)' }}>
+                <Button
+                  variant={plan === 'premium' ? 'primary' : 'outline'}
+                  block
+                  disabled={busy}
+                  label={`${paid ? 'Mudar para' : 'Assinar'} a ${plan === 'max' ? 'Max' : 'premium'}`}
+                  onClick={() => buy(plan)}
+                />
+                {paid ? (
+                  <p className="t-sm muted-2" style={{ marginTop: 'var(--s-3)' }}>
+                    A página do Stripe diz quanto pagas agora, e só muda depois de confirmares lá.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </Card>
+        );
+      }) : null}
 
-        {!paid && licence.canBuy ? (
-          <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
+      {selling && !paid ? (
+        <div className="stack stack-3">
+          {waiting ? (
             <Button
-              variant="primary"
+              variant="outline"
               block
               disabled={busy}
-              label={waiting ? 'Continuar o pagamento' : 'Assinar a premium'}
-              onClick={buy}
+              label="Já paguei"
+              onClick={() => check('Ainda não vejo o pagamento. Espera um minuto e tenta outra vez.')}
             />
-            {waiting ? (
-              <Button
-                variant="outline"
-                block
-                disabled={busy}
-                label="Já paguei"
-                onClick={() => check('Ainda não vejo o pagamento. Espera um minuto e tenta outra vez.')}
-              />
-            ) : null}
-            <p className="t-sm muted-2">
-              Pagas na página do Stripe, e a PACE nunca vê o teu cartão. Se tiveres um código
-              de desconto, é lá que o escreves.
-            </p>
-          </div>
-        ) : null}
-
-        {!paid && !licence.canBuy ? (
-          <p className="t-sm muted-2" style={{ marginTop: 'var(--s-4)' }}>
-            A loja ainda não está aberta. Assim que estiver, o botão aparece aqui.
+          ) : null}
+          <p className="t-sm muted-2">
+            {licence.canBuy
+              ? `${terms(licence)} Pagas na página do Stripe, e a PACE nunca vê o teu cartão. `
+                + 'Se tiveres um código de desconto, é lá que o escreves.'
+              : 'A loja ainda não está aberta. Assim que estiver, o botão aparece aqui.'}
           </p>
-        ) : null}
-
-        {paid && licence.canManage ? (
-          <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
-            <Button variant="outline" block disabled={busy} label="Gerir ou cancelar" onClick={manage} />
-            <p className="t-sm muted-2">Abre a página do Stripe: cartão, faturas e cancelamento.</p>
-          </div>
-        ) : null}
-      </Card>
+        </div>
       ) : null}
 
       {selling ? (
         <>
           <section>
-            <SectionHeader title={paid ? 'O que tens' : 'O que a premium junta'} />
+            <SectionHeader title={paid ? 'O que tens' : plans.length > 1 ? 'O que as duas juntam' : 'O que a premium junta'} />
             <Card variant="flush">
               <Rows>{FEATURES.map((item) => <Row key={item.title} {...item} />)}</Rows>
             </Card>
@@ -271,7 +306,8 @@ export function SubscriptionScreen(): ReactElement {
         </section>
       ) : null}
 
-      {!paid && selling ? (
+      {/* Quem já tem a premium por código ainda pode escrever o da Max. */}
+      {!paid && state !== 'unmanaged' && !(lifetime && current === 'max') ? (
         <section>
           <SectionHeader title="Tens um código de acesso?" />
           <Card>
@@ -295,7 +331,7 @@ export function SubscriptionScreen(): ReactElement {
         <SectionHeader title="Os teus dados" />
         <Card>
           <p className="t-sm muted">
-            Tudo o que escreveste está guardado neste telemóvel e continua teu, com a premium
+            Tudo o que escreveste está guardado neste telemóvel e continua teu, com assinatura
             ou sem ela. Podes levá-lo contigo a qualquer momento.
           </p>
           <div style={{ marginTop: 'var(--s-4)' }}>

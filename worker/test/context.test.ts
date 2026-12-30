@@ -58,3 +58,17 @@ describe('a alimentação que o modelo lê', () => {
     expect(read({})).not.toContain('Metas diárias');
   });
 });
+
+describe('o sono que o modelo lê', () => {
+  it('uma linha por noite, com o que foi escrito', () => {
+    const text = read({
+      sleep: [
+        { date: '2026-12-29', bedtime: '23:30', wakeTime: '07:00', durationMin: 450, quality: 4, awakenings: 2 },
+        { date: '2026-12-28', bedtime: null, wakeTime: null, durationMin: null, quality: 2, awakenings: null },
+      ],
+    });
+    expect(text).toContain('2026-12-29: 7 h 30 min (das 23:30 às 07:00), qualidade 4 de 5, acordou 2 vezes');
+    expect(text).toContain('2026-12-28: duração por registar, qualidade 2 de 5');
+    expect(read({})).toContain('Sono, por noite (escrito à mão, não é uma medição): sem dados.');
+  });
+});

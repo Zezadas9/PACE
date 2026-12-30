@@ -38,6 +38,7 @@ import { TrialNotice } from '../subscription/TrialNotice';
 import { AskPace } from '../assistant/AskPace';
 import { SleepCard } from '../sleep/SleepCard';
 import { BackupNudge } from './BackupNudge';
+import { WeekCard } from './WeekCard';
 import { FirstRunCard } from './FirstRunCard';
 
 /** Um copo. É o que o botão da água regista de cada vez. */
@@ -130,6 +131,7 @@ export function TodayScreen(): ReactElement {
         ]}
       />
       <BackupNudge />
+      <WeekCard />
       {primeiroDia ? (
         <FirstRunCard name={model.user?.name ?? null} />
       ) : (

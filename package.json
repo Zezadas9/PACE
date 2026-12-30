@@ -25,7 +25,9 @@
     "icons:stamp": "node tools/stamp-icons.cjs",
     "worker:push-setup": "npm --prefix worker run push:setup",
     "worker:pagamentos-setup": "npm --prefix worker run pagamentos:setup",
-    "worker:codigo": "npm --prefix worker run secret:codigo"
+    "worker:codigo": "npm --prefix worker run secret:codigo",
+    "worker:codigo-max": "npm --prefix worker run secret:codigo-max",
+    "worker:comparar": "npm --prefix worker run comparar --"
   },
   "dependencies": {
     "react": "^19.2.0",

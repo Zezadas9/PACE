@@ -11,7 +11,7 @@
  */
 
 import type {
-  AccountCredentials, CheckoutResult, LicenceInfo, LicencePort, RedeemResult,
+  AccountCredentials, CheckoutResult, LicenceInfo, LicencePort, Plan, RedeemResult,
 } from '../types';
 
 /** O cartão que acompanha as perguntas à IA. */
@@ -63,9 +63,11 @@ export class RemoteLicencePort implements LicencePort {
   }
 
   async checkout(
-    device: string, account: AccountCredentials | null, standalone: boolean,
+    device: string, account: AccountCredentials | null, standalone: boolean, plan: Plan,
   ): Promise<CheckoutResult> {
-    const response = await post(this.url('/api/pagamento/checkout'), { device, account, standalone });
+    const response = await post(
+      this.url('/api/pagamento/checkout'), { device, account, standalone, plan },
+    );
     if (response?.status === 409) return 'paid';
     const url = await address(response);
     return url ? { url } : 'failed';

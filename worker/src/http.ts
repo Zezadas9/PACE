@@ -13,6 +13,8 @@ import type { PushEnv } from './push';
 export interface Env extends PushEnv, LicencaEnv {
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
+  /** A IA mais simples, que responde na Max depois de gastas as perguntas do mês. */
+  ANTHROPIC_MODEL_SIMPLE?: string;
   ALLOWED_ORIGINS?: string;
   /**
    * O espaço de trabalho da Anthropic, quando a chave está ligada a uma

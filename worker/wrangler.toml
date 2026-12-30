@@ -10,16 +10,21 @@ compatibility_flags = ["nodejs_compat"]
 VAPID_PUBLIC_KEY = "BBQGII6iSTLKGJr0AbIQZhCglgagEvvk5QFE7VwS8YmpY8oDdiLN1t4qTccXAfbLfhAjIy1P7yGUCD202VR9jIY"
 # O modelo e configuravel sem tocar no codigo. Ver README para as alternativas.
 ANTHROPIC_MODEL = "claude-sonnet-5"
+# A mais simples, que responde na Max depois de gastas as perguntas do mes.
+ANTHROPIC_MODEL_SIMPLE = "claude-haiku-5-5"
 # Origens autorizadas, separadas por virgula. Nunca "*" em producao.
 ALLOWED_ORIGINS = "https://zezadas9.github.io,http://localhost:5173,http://localhost:4173"
 # Quem os servicos de push (Apple, Google) contactam se algo correr mal.
 VAPID_SUBJECT = "https://zezadas9.github.io/"
 # Onde a aplicacao vive: e para aqui que o pagamento volta.
 APP_URL = "https://zezadas9.github.io/PACE"
-# O preco no Stripe (price_...). E publico, nao e um segredo. Fica vazio ate
-# `npm run worker:pagamentos-setup` o preencher; enquanto estiver vazio, a
-# aplicacao nao cobra nada a ninguem.
+# O preco da premium no Stripe (price_...). E publico, nao e um segredo. Fica
+# vazio ate `npm run worker:pagamentos-setup` o preencher; enquanto estiver
+# vazio, a aplicacao nao cobra nada a ninguem.
 STRIPE_PRICE_ID = ""
+# O da Max. Vazio, so se vende a premium. Quando mudares o preco, deixa o antigo a
+# seguir ao novo, separado por virgula: quem ja paga por ele continua na Max.
+STRIPE_PRICE_ID_MAX = ""
 
 # A chave NAO vive aqui. Fica como secret:
 #   npx wrangler secret put ANTHROPIC_API_KEY

@@ -9,7 +9,10 @@ import worker from '../src/index';
 import { resetRateLimit } from '../src/http';
 import type { KvStore } from '../src/kv';
 import { readLicence } from '../src/token';
-import { AI_PER_NETWORK, PREMIUM_PER_MONTH, TRIAL_QUESTIONS } from '../src/uso';
+import {
+  AI_PER_NETWORK, MAX_PER_MONTH, MAX_SIMPLE_PER_DAY, PREMIUM_PER_MONTH, SUMMARIES_PER_WEEK,
+  TRIAL_QUESTIONS,
+} from '../src/uso';
 
 function memoryStore(): KvStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -42,6 +45,8 @@ function fakeStripe() {
   const self = {
     pedidos,
     emBaixo: false,
+    /** O preco que o ultimo pagamento pediu. */
+    preco: 'price_1',
     sessao: null as null | { id: string; status: string; url: string | null; subscription: unknown },
     assinatura: null as null | Record<string, unknown>,
     /** A pessoa escreveu o cartao e pagou. */
@@ -49,7 +54,12 @@ function fakeStripe() {
       self.assinatura = {
         id: 'sub_1', customer: 'cus_1', status: 'active', cancel_at: null,
         cancel_at_period_end: false, ended_at: null,
-        items: { data: [{ current_period_end: segundos('2026-10-12T10:00:00Z') }] }, ...over,
+        items: {
+          data: [{
+            id: 'si_1', price: { id: self.preco }, current_period_end: segundos('2026-10-12T10:00:00Z'),
+          }],
+        },
+        ...over,
       };
       if (self.sessao) self.sessao = { ...self.sessao, status: 'complete', url: null };
     },
@@ -63,10 +73,16 @@ function fakeStripe() {
       if (self.emBaixo) return new Response('{}', { status: 503 });
       const ok = (body: unknown) => new Response(JSON.stringify(body));
       if (path === '/checkout/sessions') {
+        self.preco = String(pedidos.at(-1)?.fields.get('line_items[0][price]'));
         self.sessao = {
           id: `cs_${pedidos.length}`, status: 'open',
           url: `https://checkout.stripe.com/c/${pedidos.length}`, subscription: null,
         };
+        return ok(self.sessao);
+      }
+      if (path.endsWith('/expire') && self.sessao) {
+        if (self.sessao.status !== 'open') return new Response('{}', { status: 400 });
+        self.sessao = { ...self.sessao, status: 'expired', url: null };
         return ok(self.sessao);
       }
       if (path.startsWith('/checkout/sessions/') && self.sessao) {
@@ -94,8 +110,10 @@ beforeEach(() => {
     PUSH: memoryStore(),
     LICENCE_SECRET: SECRET,
     ACCESS_CODE: 'EXEMPLO-acesso-1',
+    ACCESS_CODE_MAX: 'EXEMPLO-acesso-max',
     STRIPE_SECRET_KEY: 'chave-de-teste',
     STRIPE_PRICE_ID: 'price_1',
+    STRIPE_PRICE_ID_MAX: 'price_max,price_max_antigo',
     APP_URL: 'https://exemplo.github.io/PACE',
   };
 });
@@ -180,7 +198,17 @@ describe('codigo de acesso', () => {
 
   it('sem codigo configurado, nenhum serve', async () => {
     env.ACCESS_CODE = '';
+    env.ACCESS_CODE_MAX = ' ';
     expect((await call('/api/licenca/codigo', { device: DEVICE, code: '' })).status).toBe(400);
+  });
+
+  it('ha um para cada versao, e o da premium nao tira a Max', async () => {
+    const usar = async (code: string) => (await call('/api/licenca/codigo', { device: DEVICE, code })).body;
+    expect(await usar('EXEMPLO-acesso-1')).toMatchObject({ state: 'lifetime', plan: 'premium' });
+    expect(await usar('EXEMPLO-acesso-max')).toMatchObject({
+      state: 'lifetime', plan: 'max', questions: { limit: MAX_PER_MONTH },
+    });
+    expect((await usar('EXEMPLO-acesso-1')).plan).toBe('max');
   });
 });
 
@@ -212,7 +240,7 @@ describe('pagar', () => {
 
     const pagina = await worker.fetch(new Request(voltar), env);
     expect(pagina.headers.get('content-type')).toContain('text/html');
-    expect(await pagina.text()).toContain('Está pago');
+    expect(await pagina.text()).toContain('Está feito');
   });
 
   it('quem pagou abre logo na volta, sem escrever nada', async () => {
@@ -252,6 +280,94 @@ describe('pagar', () => {
     const segundo = await call('/api/pagamento/checkout', { device: DEVICE });
     expect(segundo.status).toBe(200);
     expect(segundo.body.url).not.toBe(primeiro.body.url);
+  });
+});
+
+describe('a premium e a Max', () => {
+  const pedir = (plan: string, extra = {}) => call('/api/pagamento/checkout', { device: DEVICE, plan, ...extra });
+  const pagamentos = () => stripe.pedidos.filter(({ path }) => path === '/checkout/sessions');
+
+  it('cada uma tem o seu preco, e e ele que diz o que se tem', async () => {
+    await pedir('max');
+    expect(pagamentos()[0]?.fields.get('line_items[0][price]')).toBe('price_max');
+    stripe.pagar();
+    expect((await call('/api/licenca', { device: DEVICE })).body).toMatchObject({
+      state: 'paid', plan: 'max', canBuyMax: true,
+      questions: {
+        left: MAX_PER_MONTH, limit: MAX_PER_MONTH,
+        simple: { left: MAX_SIMPLE_PER_DAY, limit: MAX_SIMPLE_PER_DAY },
+      },
+    });
+  });
+
+  it('quem paga um preco antigo da Max continua com ela', async () => {
+    await pedir('max');
+    stripe.preco = 'price_max_antigo';
+    stripe.pagar();
+    expect((await call('/api/licenca', { device: DEVICE })).body.plan).toBe('max');
+  });
+
+  it('sem preco da Max, so se vende a premium', async () => {
+    env.STRIPE_PRICE_ID_MAX = '';
+    expect((await call('/api/licenca', { device: DEVICE })).body).toMatchObject({ canBuy: true, canBuyMax: false });
+    expect(await pedir('max')).toMatchObject({ status: 400, body: { error: 'plan_unavailable' } });
+    expect((await pedir('premium')).status).toBe(200);
+  });
+
+  it('quem muda de ideias a meio fica so com um pagamento aberto', async () => {
+    const premium = await pedir('premium');
+    const max = await pedir('max');
+    expect(max.body.url).not.toBe(premium.body.url);
+    expect(stripe.pedidos.some(({ path, method }) => method === 'POST' && path === '/checkout/sessions/cs_1/expire')).toBe(true);
+    expect((await pedir('max')).body.url).toBe(max.body.url);
+    expect(pagamentos()).toHaveLength(2);
+  });
+
+  it('sem conseguir fechar o primeiro, nao abre o segundo', async () => {
+    await pedir('premium');
+    const real = stripe.fetch;
+    stripe.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      (String(input).endsWith('/expire') ? new Response('{}', { status: 400 }) : real(input, init))) as typeof fetch;
+    expect((await pedir('max')).status).toBe(502);
+    expect(pagamentos()).toHaveLength(1);
+  });
+
+  it('quem ja paga a premium muda a assinatura que tem, em vez de fazer outra', async () => {
+    await pedir('premium');
+    stripe.pagar();
+    await call('/api/licenca', { device: DEVICE });
+    expect((await pedir('premium')).status).toBe(409);
+
+    const mudar = await pedir('max', { standalone: true });
+    expect(mudar.body.url).toBe('https://billing.stripe.com/p/x');
+    expect(Object.fromEntries(stripe.pedidos.at(-1)!.fields)).toEqual({
+      customer: 'cus_1',
+      return_url: 'https://worker.example/api/pagamento/cancelado',
+      locale: 'pt',
+      'flow_data[type]': 'subscription_update_confirm',
+      'flow_data[subscription_update_confirm][subscription]': 'sub_1',
+      'flow_data[subscription_update_confirm][items][0][id]': 'si_1',
+      'flow_data[subscription_update_confirm][items][0][price]': 'price_max',
+      'flow_data[subscription_update_confirm][items][0][quantity]': '1',
+      'flow_data[after_completion][type]': 'redirect',
+      'flow_data[after_completion][redirect][return_url]': 'https://worker.example/api/pagamento/pago',
+    });
+    expect(pagamentos()).toHaveLength(1);
+
+    // Nada muda ate a pessoa confirmar la, e depois ve-se logo.
+    expect((await call('/api/licenca', { device: DEVICE })).body.plan).toBe('premium');
+    stripe.preco = 'price_max';
+    stripe.pagar();
+    expect((await call('/api/licenca', { device: DEVICE })).body.plan).toBe('max');
+  });
+
+  it('cancelar na pagina do Stripe tambem se ve logo', async () => {
+    await pedir('max');
+    stripe.pagar();
+    await call('/api/licenca', { device: DEVICE });
+    await call('/api/pagamento/gerir', { device: DEVICE });
+    stripe.pagar({ cancel_at_period_end: true });
+    expect((await call('/api/licenca', { device: DEVICE })).body.endsAt).toBe('2026-10-12T10:00:00.000Z');
   });
 });
 
@@ -359,16 +475,17 @@ describe('noutro telemovel', () => {
 describe('a IA e a premium', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-  let modelo: { pedidos: number; emBaixo: boolean };
+  let modelo: { pedidos: number; emBaixo: boolean; ultimo: { model?: string; messages?: unknown } };
 
   beforeEach(() => {
     // So a data: o cartao le o relogio a serio, e o resto do tempo tem de andar.
     vi.useFakeTimers({ now: DIA_1, toFake: ['Date'] });
-    modelo = { pedidos: 0, emBaixo: false };
+    modelo = { pedidos: 0, emBaixo: false, ultimo: {} };
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url.includes('stripe.com')) return stripe.fetch(input, init);
       modelo.pedidos += 1;
+      modelo.ultimo = JSON.parse(String(init?.body ?? '{}')) as typeof modelo.ultimo;
       if (modelo.emBaixo) {
         return Response.json({ type: 'error', error: { type: 'invalid_request_error', message: 'x' } }, { status: 400 });
       }
@@ -392,9 +509,18 @@ describe('a IA e a premium', () => {
     }), { ...env, ANTHROPIC_API_KEY: 'chave-de-teste' });
     return { status: response.status, body: await response.json() as Record<string, unknown> };
   }
-  const perguntar = (card?: unknown) => pedir('/api/coach', {
+  const perguntar = (card?: unknown, extra = {}) => pedir('/api/coach', {
     message: 'olá', context: { today: '2026-09-12', settings: { enabled: true, categories: {} }, profile: null },
+    ...extra,
   }, card);
+  const resumir = (card?: unknown) => perguntar(card, {
+    week: { label: '31 ago – 6 set', lines: ['Treinos: 3 feitos, 120 min ao todo.'], previous: [] },
+  });
+  const terMax = async () => {
+    await pedir('/api/pagamento/checkout', { device: DEVICE, plan: 'max' });
+    stripe.pagar();
+    return (await estado()).card;
+  };
   const estado = async (device = DEVICE) => (await pedir('/api/licenca', { device })).body;
   /** Poe o contador quase no fim, sem fazer cem perguntas. */
   const gastar = (parte: string, quantas: number): void => {
@@ -419,6 +545,60 @@ describe('a IA e a premium', () => {
       fileURLToPath(new URL('../../src/services/subscription.ts', import.meta.url).href), 'utf8',
     );
     expect(app).toContain(`export const PREMIUM_QUESTIONS = ${PREMIUM_PER_MONTH};`);
+    expect(app).toContain(`export const MAX_QUESTIONS = ${MAX_PER_MONTH};`);
+    expect(app).toContain(`export const MAX_SIMPLE_QUESTIONS = ${MAX_SIMPLE_PER_DAY};`);
+  });
+
+  it('gastas as do mes, a Max continua com a IA mais simples, contada por dia', async () => {
+    const card = await terMax();
+    await perguntar(card);
+    expect(modelo.ultimo.model).toBe('claude-sonnet-5');
+
+    gastar('2026-09:sub_1', MAX_PER_MONTH);
+    const resposta = await perguntar(card);
+    expect(modelo.ultimo.model).toBe('claude-haiku-5-5');
+    expect(resposta.body.questions).toEqual({
+      left: 0, limit: MAX_PER_MONTH, simple: { left: MAX_SIMPLE_PER_DAY - 1, limit: MAX_SIMPLE_PER_DAY },
+    });
+
+    gastar('2026-09-12:sub_1', MAX_SIMPLE_PER_DAY);
+    expect((await perguntar(card)).body).toEqual({ error: 'question_limit' });
+    vi.setSystemTime(new Date('2026-09-13T08:00:00Z'));
+    expect((await perguntar(card)).status).toBe(200);
+  });
+
+  it('quem muda para a Max a meio do mes leva o que ja gastou', async () => {
+    await pedir('/api/pagamento/checkout', { device: DEVICE });
+    stripe.pagar();
+    await perguntar((await estado()).card);
+    await pedir('/api/pagamento/checkout', { device: DEVICE, plan: 'max' });
+    stripe.preco = 'price_max';
+    stripe.pagar();
+    expect((await estado()).questions).toMatchObject({ left: MAX_PER_MONTH - 1 });
+  });
+
+  it('o resumo da semana e so da Max, e nao gasta perguntas', async () => {
+    const { card } = await estado();
+    expect(await resumir(card)).toEqual({ status: 402, body: { error: 'max_required' } });
+    expect(modelo.pedidos).toBe(0);
+
+    const max = await terMax();
+    expect((await resumir(max)).body.questions).toBeNull();
+    expect(modelo.ultimo.model).toBe('claude-sonnet-5');
+    expect(JSON.stringify(modelo.ultimo.messages)).toContain('Semana a resumir (31 ago – 6 set)');
+    expect((await estado()).questions).toMatchObject({ left: MAX_PER_MONTH });
+  });
+
+  it('ha um limite de resumos por semana, e um que falha nao conta', async () => {
+    const card = await terMax();
+    modelo.emBaixo = true;
+    expect((await resumir(card)).status).toBe(502);
+    modelo.emBaixo = false;
+    for (let i = 0; i < SUMMARIES_PER_WEEK; i += 1) expect((await resumir(card)).status).toBe(200);
+    expect(await resumir(card)).toEqual({ status: 429, body: { error: 'summary_limit' } });
+    // 12 de setembro de 2026 e um sabado: na segunda ha outra semana.
+    vi.setSystemTime(new Date('2026-09-14T08:00:00Z'));
+    expect((await resumir(card)).status).toBe(200);
   });
 
   it('os alimentos e os avisos sao da versao normal', async () => {

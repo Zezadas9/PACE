@@ -728,6 +728,8 @@ export interface LicenceSettings {
   card: string | null;
   /** `free` e a versao normal. As outras tem a premium. */
   state: 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged' | null;
+  /** Qual das duas versoes pagas. Null na normal, e antes de se saber. */
+  plan: 'premium' | 'max' | null;
   /** Ate quando o cartao vale, lido do proprio cartao. */
   validUntil: string | null;
   /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
@@ -739,8 +741,14 @@ export interface LicenceSettings {
   checkoutAt: string | null;
   /** Se a loja esta pronta a vender — sem isso nao se mostra o botao. */
   canBuy: boolean;
-  /** As perguntas a IA que restam, na ultima vez que o servidor as contou. */
-  questions: { left: number; limit: number } | null;
+  canBuyMax: boolean;
+  /**
+   * As perguntas a IA que restam, na ultima vez que o servidor as contou. Em
+   * `simple` vao as da IA mais simples, por dia, que so a Max tem.
+   */
+  questions: {
+    left: number; limit: number; simple?: { left: number; limit: number };
+  } | null;
   checkedAt: string | null;
 }
 
@@ -773,7 +781,7 @@ export type AiDataCategory =
   | 'activity'   // corrida, caminhada, bicicleta
   | 'nutrition'
   | 'habits'
-  | 'sleep'      // ainda sem dados; fica declarado para quando existirem
+  | 'sleep'      // as noites registadas
   | 'feedback';  // dificuldade e notas subjetivas
 
 export interface AiSettings {
@@ -781,6 +789,8 @@ export interface AiSettings {
   enabled: boolean;
   categories: Record<AiDataCategory, boolean>;
   acceptedAt: Timestamp | null;
+  /** A segunda-feira da ultima semana que a IA resumiu. */
+  lastWeek: DayKey | null;
 }
 
 /** One step of a running plan. A rest day is a session too — it is planned. */

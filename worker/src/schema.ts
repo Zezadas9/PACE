@@ -110,6 +110,7 @@ export const contextSchema = z.looseObject({
   meals: z.array(entry).max(600).default([]),
   foods: z.array(entry).max(600).default([]),
   water: z.array(entry).max(600).default([]),
+  sleep: z.array(entry).max(120).default([]),
   /** Os dias já somados pela aplicação. Uma versão antiga não os manda. */
   nutrition: z.looseObject({
     days: z.array(entry).max(14).default([]),
@@ -132,6 +133,15 @@ export const requestSchema = z.object({
     )
     .max(MAX_HISTORY_MESSAGES)
     .default([]),
+  /**
+   * O pedido do resumo da semana, com os números já somados pela aplicação.
+   * Só para a Max, e não gasta perguntas. Ver `summaryQuotas`.
+   */
+  week: z.object({
+    label: z.string().max(80),
+    lines: z.array(z.string().max(300)).max(80),
+    previous: z.array(z.string().max(300)).max(80),
+  }).nullable().default(null),
   /** Os anexos desta mensagem, por ordem. */
   attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS).default([]),
   /**

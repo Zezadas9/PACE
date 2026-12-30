@@ -12,8 +12,10 @@
 
 import { createId } from '../core/utils/id';
 import { createFood } from '../core/factories';
-import { addDaysToKey, todayKey } from '../core/utils/date';
+import { addDaysToKey, startOfWeekKey, todayKey, weekLabel } from '../core/utils/date';
 import { age } from '../domain/metrics';
+import { durationOf } from '../domain/sleep';
+import { weekLines } from '../domain/week';
 import type {
   AiDataCategory, AiSettings, CoachMessage, DayKey, Food, Habit, RunPlan, RunSessionFeedback,
   UserPreferences,
@@ -29,7 +31,7 @@ import type { CoachAction } from '../domain/coach/types';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
 import { hasPremium, rememberQuestions, syncLicence } from './subscription';
 import { adapt, applyAdaptation } from '../domain/coach/running';
-import type { AssistantAttachment, Platform } from '../platform/types';
+import type { AssistantAttachment, AssistantRequest, Platform, WeekDigest } from '../platform/types';
 import type { Repositories } from '../data/repositories';
 
 const EMPTY_CONTEXT_SLICES = {
@@ -59,15 +61,12 @@ export function setEnabled(repos: Repositories, enabled: boolean): AiSettings {
  * uma a uma, e quem ja decidiu confiar nao ganha nada em repeti-la. O que nao
  * muda e o que esta em jogo: o ecra pede confirmacao antes de chamar isto, e
  * qualquer categoria continua a poder ser desligada depois, sozinha.
- *
- * "Sono" fica de fora por nao haver dados de sono na PACE. Liga-lo seria
- * prometer uma leitura que nao acontece.
  */
 export function grantAll(repos: Repositories): AiSettings {
   const current = repos.settings.get().ai;
   const categories = { ...current.categories };
   for (const key of Object.keys(categories) as AiDataCategory[]) {
-    categories[key] = key !== 'sleep';
+    categories[key] = true;
   }
   const ai: AiSettings = {
     ...current,
@@ -81,8 +80,7 @@ export function grantAll(repos: Repositories): AiSettings {
 
 /** Quantas categorias estao ligadas, e quantas podiam estar. */
 export function grantedCount(settings: AiSettings): { on: number; total: number } {
-  const keys = (Object.keys(settings.categories) as AiDataCategory[])
-    .filter((key) => key !== 'sleep');
+  const keys = Object.keys(settings.categories) as AiDataCategory[];
   return {
     on: settings.enabled ? keys.filter((key) => settings.categories[key]).length : 0,
     total: keys.length,
@@ -149,7 +147,11 @@ export function buildContext(
     water: can('nutrition') ? recent(repos.waterEntries.all(), today, 30) : [],
     nutrition: can('nutrition') ? nutritionDigest(repos, today) : null,
     runPlan: can('activity') ? activePlan(repos) : null,
-    sleep: can('sleep') ? recent(repos.sleepEntries.all(), today, 60) : [],
+    // Com a duração já feita: muitas noites só têm as horas de deitar e de acordar.
+    sleep: can('sleep')
+      ? recent(repos.sleepEntries.all(), today, 60)
+        .map((night) => ({ ...night, durationMin: durationOf(night) }))
+      : [],
   };
 }
 
@@ -290,21 +292,23 @@ export async function ask(
   const resumo = attachments.length === 0
     ? ''
     : attachmentSummary || (attachments.length === 1 ? 'um anexo' : `${attachments.length} anexos`);
-  const question = repos.coachMessages.create({
-    role: 'user',
-    text: resumo && message.trim() === ''
-      ? `(${resumo})`
-      : resumo ? `${message.trim()} (${resumo})` : message.trim(),
-    turn: null,
+  const text = resumo && message.trim() === ''
+    ? `(${resumo})`
+    : resumo ? `${message.trim()} (${resumo})` : message.trim();
+  return converse(repos, platform, text, {
+    message,
+    context: buildContext(repos, preferences),
+    history: compactHistory(previousMessages),
+    attachments,
   });
+}
 
+/** Faz o pedido e guarda na conversa o que se perguntou e o que veio. */
+async function converse(
+  repos: Repositories, platform: Platform, text: string, request: AssistantRequest,
+): Promise<CoachTurn> {
+  const question = repos.coachMessages.create({ role: 'user', text, turn: null });
   try {
-    const request = {
-      message,
-      context: buildContext(repos, preferences),
-      history: compactHistory(previousMessages),
-      attachments,
-    };
     const reply = await platform.assistant.respond(request).catch(async (error: unknown) => {
       if (!(error instanceof AssistantFailure) || error.reason !== 'premium') throw error;
       // O cartão pode ter chegado ao fim, ou ainda não ter chegado nenhum. Pede-se
@@ -318,11 +322,72 @@ export async function ask(
   } catch (error) {
     if (error instanceof AssistantFailure && error.reason === 'sem-perguntas') {
       const { questions } = repos.settings.get().licence;
-      if (questions) rememberQuestions(repos, { ...questions, left: 0 });
+      if (questions) {
+        const { simple } = questions;
+        rememberQuestions(repos, {
+          ...questions, left: 0, ...(simple ? { simple: { ...simple, left: 0 } } : {}),
+        });
+      }
     }
     repos.coachMessages.remove(question.id);
     throw error;
   }
+}
+
+/* --- O resumo da semana ------------------------------------------------------------ */
+
+/** A semana que acabou, e a anterior para comparar. Null quando não há o que contar. */
+export function lastWeek(
+  repos: Repositories, today: DayKey = todayKey(),
+): { monday: DayKey; digest: WeekDigest } | null {
+  const settings = aiSettings(repos);
+  if (!settings.enabled) return null;
+  const monday = addDaysToKey(startOfWeekKey(today), -7);
+  const data = {
+    workouts: repos.workouts.all(),
+    sessions: repos.workoutSessions.all(),
+    activities: repos.activitySessions.all(),
+    sleep: repos.sleepEntries.all(),
+    meals: repos.meals.all(),
+    foods: repos.foods.all(),
+    nutritionGoals: repos.nutritionGoals.all(),
+    water: repos.waterEntries.all(),
+    habits: repos.habits.all(),
+    habitEntries: repos.habitEntries.all(),
+  };
+  const read = (from: DayKey): string[] =>
+    weekLines(data, from, (category) => settings.categories[category]);
+  const lines = read(monday);
+  if (lines.length === 0) return null;
+  return {
+    monday, digest: { label: weekLabel(monday), lines, previous: read(addDaysToKey(monday, -7)) },
+  };
+}
+
+/** O nome da semana por resumir, ou null se já foi resumida ou não há nada a dizer. */
+export function pendingWeek(repos: Repositories, today: DayKey = todayKey()): string | null {
+  const week = lastWeek(repos, today);
+  return week && aiSettings(repos).lastWeek !== week.monday ? week.digest.label : null;
+}
+
+/**
+ * Pede à IA o resumo da semana que acabou.
+ *
+ * Fica na conversa, como qualquer resposta: é lá que se pergunta o que vem a
+ * seguir. Vai sem a conversa anterior, que não tem nada a ver com a semana.
+ */
+export async function summarizeWeek(
+  repos: Repositories, platform: Platform, preferences: UserPreferences, today: DayKey = todayKey(),
+): Promise<CoachTurn | null> {
+  const week = lastWeek(repos, today);
+  if (!week) return null;
+  const turn = await converse(repos, platform, `Resumo da semana: ${week.digest.label}`, {
+    message: 'Faz o resumo da minha semana.',
+    context: buildContext(repos, preferences, today),
+    week: week.digest,
+  });
+  repos.settings.updateAi({ lastWeek: week.monday });
+  return turn;
 }
 
 /* --- Aplicar o que foi aceite ----------------------------------------------------- */

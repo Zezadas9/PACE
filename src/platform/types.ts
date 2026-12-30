@@ -266,6 +266,17 @@ export interface AssistantRequest {
    * de 4 MB da camara nao atravessa a rede.
    */
   attachments?: AssistantAttachment[];
+  /** A semana a resumir. So na Max, e nao gasta perguntas. */
+  week?: WeekDigest;
+}
+
+/** Uma semana em frases curtas, com os numeros ja somados. Ver domain/week.ts. */
+export interface WeekDigest {
+  /** "22 – 28 de dezembro". */
+  label: string;
+  lines: string[];
+  /** A semana anterior, para comparar. */
+  previous: string[];
 }
 
 export interface AssistantAttachment {
@@ -389,11 +400,17 @@ export interface VoicePort {
 export interface Questions {
   left: number;
   limit: number;
+  /** As da IA mais simples, por dia. So na Max. */
+  simple?: { left: number; limit: number };
 }
+
+/** As duas versoes que se pagam. */
+export type Plan = 'premium' | 'max';
 
 /** O que o servidor diz sobre a versao de cada um. `free` e a normal. */
 export interface LicenceInfo {
   state: 'trial' | 'paid' | 'lifetime' | 'free' | 'unmanaged';
+  plan?: Plan;
   /** O cartao assinado. Ausente na versao normal. */
   card?: string;
   /** Quando acaba: a experiencia, ou uma assinatura cancelada. */
@@ -403,6 +420,7 @@ export interface LicenceInfo {
   canManage?: boolean;
   /** Se a loja esta pronta a vender. */
   canBuy?: boolean;
+  canBuyMax?: boolean;
   questions?: Questions;
 }
 
@@ -424,7 +442,7 @@ export interface LicencePort {
   status(device: string, account: AccountCredentials | null): Promise<LicenceInfo | null>;
   redeem(device: string, code: string): Promise<RedeemResult>;
   checkout(
-    device: string, account: AccountCredentials | null, standalone: boolean,
+    device: string, account: AccountCredentials | null, standalone: boolean, plan: Plan,
   ): Promise<CheckoutResult>;
   /** O endereco da pagina onde se muda o cartao ou se cancela. */
   manage(device: string): Promise<string | null>;

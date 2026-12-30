@@ -8,6 +8,7 @@ ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
 # as chaves do modo de teste do Stripe. Ver "Experimentar" no README. As chaves
 # verdadeiras nunca vem para aqui.
 # STRIPE_SECRET_KEY=sk_test_COLOCA-A-TUA-CHAVE-DE-TESTE
-# STRIPE_PRICE_ID=price_COLOCA-O-PRECO-DE-TESTE
+# STRIPE_PRICE_ID=price_COLOCA-O-PRECO-DE-TESTE-DA-PREMIUM
+# STRIPE_PRICE_ID_MAX=price_COLOCA-O-PRECO-DE-TESTE-DA-MAX
 # LICENCE_SECRET=qualquer-texto-comprido-so-para-testar
 # APP_URL=http://localhost:4173

@@ -62,6 +62,9 @@ function setVar(name, value) {
  */
 const pendentes = [];
 
+/** O que uma variável pública tem agora no wrangler.toml. */
+const getVar = (name) => toml().match(new RegExp(`^${name}\\s*=\\s*"([^"]*)"`, 'm'))?.[1] ?? '';
+
 /**
  * Um segredo, pedido pelo wrangler e nao por nos.
  *
@@ -158,13 +161,18 @@ if (!capture(['secret', 'list']).includes('"LICENCE_SECRET"')) {
 }
 
 await secret('STRIPE_SECRET_KEY', 'A chave do Stripe, a verdadeira: começa por rk_live_ ou sk_live_.\nA de teste (com _test_) é só para o ficheiro .dev.vars deste computador.');
-await secret('ACCESS_CODE', 'O código de acesso permanente — o que dá acesso para sempre a quem o souber.');
+await secret('ACCESS_CODE', 'O código que dá a PREMIUM grátis para sempre a quem o souber.\nInventa um difícil de adivinhar, com 12 letras e números ou mais.');
+await secret('ACCESS_CODE_MAX', 'O código que dá a MAX grátis para sempre a quem o souber.\nTem de ser diferente do da premium.');
 
-const preco = (await rl.question(
-  'O preço no Stripe (começa por price_):\n(Enter para deixar para depois)\n> ',
-)).trim();
+async function pedirPreco(versao, variavel) {
+  const preco = (await rl.question(
+    `\nO preço da ${versao} no Stripe (começa por price_):\n(Enter para deixar como está)\n> `,
+  )).trim();
 
-if (preco) {
+  if (!preco) {
+    if (!getVar(variavel)) pendentes.push(`o preço da ${versao}`);
+    return;
+  }
   if (!/^price_[A-Za-z0-9]+$/.test(preco)) {
     console.error('');
     console.error('Um preço do Stripe começa por "price_", e o que escreveste não.');
@@ -172,11 +180,15 @@ if (preco) {
     console.error('Se querias correr um comando, sai primeiro com Ctrl+C.');
     process.exit(1);
   }
-  setVar('STRIPE_PRICE_ID', preco);
-  console.log('Preço: escrito no wrangler.toml.');
-} else {
-  pendentes.push('o preço');
+  // Os antigos da Max ficam a seguir: é por eles que se sabe quem já a paga.
+  const antigos = variavel === 'STRIPE_PRICE_ID_MAX'
+    ? getVar(variavel).split(',').filter((antigo) => antigo && antigo !== preco) : [];
+  setVar(variavel, [preco, ...antigos].join(','));
+  console.log(`Preço da ${versao}: escrito no wrangler.toml.`);
 }
+
+await pedirPreco('premium', 'STRIPE_PRICE_ID');
+await pedirPreco('Max', 'STRIPE_PRICE_ID_MAX');
 
 store();
 rl.close();

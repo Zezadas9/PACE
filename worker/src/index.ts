@@ -17,7 +17,7 @@
  *    nem a chave. Os logs guardam códigos, não pessoas.
  */
 
-import { askClaude, DEFAULT_MODEL } from './anthropic';
+import { askClaude, DEFAULT_MODEL, SIMPLE_MODEL } from './anthropic';
 import {
   clientIp, corsHeaders, fail, json, rateLimited, type Env,
 } from './http';
@@ -31,8 +31,8 @@ import {
   type Questions, type Quota,
 } from './uso';
 import {
-  handleCheckout, handleLicenca, handleManage, licenceOf, paymentsConfigured, questionQuota,
-  returnPage,
+  handleCheckout, handleLicenca, handleManage, licenceOf, paymentsConfigured, questionQuotas,
+  returnPage, summaryQuotas,
 } from './licenca';
 
 export default {
@@ -164,9 +164,14 @@ export default {
         && await overDailyLimit(env.PUSH, `rede:${clientIp(request)}`, AI_PER_NETWORK)) {
         return fail('daily_limit', 429, cors);
       }
-      quota = await questionQuota(licence, env);
-      questions = await takeQuestion(env.LICENCAS, quota);
-      if (!questions) return fail('question_limit', 429, cors);
+      const summing = parsed.data.week !== null;
+      const quotas = summing ? await summaryQuotas(licence, env) : await questionQuotas(licence, env);
+      if (!quotas) return fail('max_required', 402, cors);
+      const taken = await takeQuestion(env.LICENCAS, quotas);
+      if (!taken) return fail(summing ? 'summary_limit' : 'question_limit', 429, cors);
+      quota = taken.quota;
+      // O resumo da semana nao mexe nas perguntas: nao ha contagem nova a dizer.
+      if (!summing) questions = taken.questions;
     } else if (env.PUSH) {
       const account = readCredentials(parsed.data.account);
       const known = account !== null && await checkAccount(env.PUSH, account) === 'ok';
@@ -181,7 +186,9 @@ export default {
       // Um espaço ou uma quebra de linha colados a mais na chave dão 401 e
       // parecem uma chave errada. Cortam-se aqui.
       env.ANTHROPIC_API_KEY.trim(),
-      env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
+      quota?.simple
+        ? env.ANTHROPIC_MODEL_SIMPLE?.trim() || SIMPLE_MODEL
+        : env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
       env.DEBUG_UPSTREAM === '1',
       env.ANTHROPIC_WORKSPACE_ID?.trim() || undefined,
     );
