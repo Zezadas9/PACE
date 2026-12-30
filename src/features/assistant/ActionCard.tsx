@@ -10,6 +10,7 @@
 import type { ReactElement } from 'react';
 import type { CoachAction } from '../../domain/coach/types';
 import { groupEventItems, weeklyCount } from '../../domain/timetable';
+import { portionText } from '../nutrition/foodRows';
 
 /** "seg, qua, sex" — os dias como se leem, não como estão guardados. */
 function describeDays(weekdays: number[]): string {
@@ -86,6 +87,14 @@ function summary(action: CoachAction): string[] {
           ? `Ficou por ler: ${action.draft.unreadable.length === 1 ? '1 coisa' : `${action.draft.unreadable.length} coisas`}`
           : '',
         'Nada do que já tens na agenda é alterado.',
+      ].filter(Boolean);
+    }
+    case 'log_meal': {
+      const { items } = action.draft;
+      return [
+        ...items.slice(0, 6).map((item) => `${item.foodName} — ${portionText(item)}`),
+        items.length > 6 ? `… e mais ${items.length - 6}` : '',
+        'Confirmas as quantidades antes de registar.',
       ].filter(Boolean);
     }
     case 'move_workout':

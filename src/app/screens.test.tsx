@@ -312,6 +312,50 @@ describe('a IA', () => {
     expect(document.querySelectorAll('.coach-bubble')).toHaveLength(1);
   });
 
+  it('uma refeição por fotografia confirma as quantidades antes de registar', async () => {
+    const food = (name: string, kcalPer100g: number) => ({
+      name, brand: null, kcalPer100g, proteinPer100g: null, carbsPer100g: null, fatPer100g: null,
+      fiberPer100g: null, gramsPerUnit: null, gramsPerMl: null,
+    });
+    answers['/api/coach'] = () => Response.json({
+      turn: {
+        blocks: [{ kind: 'text', text: 'Vejo arroz e frango. As quantidades estão certas?' }],
+        followUps: [],
+        actions: [{
+          kind: 'log_meal', label: 'Registar almoço',
+          draft: {
+            date: todayKey(), type: 'lunch', time: null, notes: null,
+            items: [
+              { foodName: 'Arroz do teste', quantity: 150, unit: 'g', food: food('Arroz do teste', 130) },
+              { foodName: 'Frango do teste', quantity: 100, unit: 'g', food: food('Frango do teste', 165) },
+              { foodName: 'Molho do teste', quantity: 30, unit: 'g', food: food('Molho do teste', 300) },
+            ],
+          },
+        }],
+      },
+    });
+    const meals = (): { items: { quantity: number }[] }[] => Object.values({ ...localStorage })
+      .flatMap((value) => (JSON.parse(value) as { meals?: [] })?.meals ?? []);
+    await open('/ia', week);
+    await ask('O que tem esta refeição?');
+    expect(text()).toContain('Arroz do teste — 150 g');
+
+    await tap('Registar almoço');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('As quantidades estão certas?');
+    // 195 + 165 + 90
+    expect(document.querySelector('.portion-total')?.textContent).toContain('450');
+    expect(meals()).toHaveLength(0);
+
+    await type('input[aria-label="Quantidade de Arroz do teste"]', '200');
+    await tap('Menos Frango do teste');
+    await tap('Tirar Molho do teste');
+    // 260 + 148,5
+    expect(document.querySelector('.portion-total')?.textContent).toContain('409');
+    await tap('Registar');
+    await settle(600);
+    expect(meals()[0]?.items.map((item) => item.quantity)).toEqual([200, 90]);
+  });
+
   it('distingue o limite do dia de pedidos depressa demais', async () => {
     answers['/api/coach'] = () => new Response('{"error":"daily_limit"}', { status: 429 });
     await open('/ia', week);

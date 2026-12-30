@@ -11,10 +11,11 @@
  */
 
 import { createId } from '../core/utils/id';
+import { createFood } from '../core/factories';
 import { addDaysToKey, todayKey } from '../core/utils/date';
 import { age } from '../domain/metrics';
 import type {
-  AiDataCategory, AiSettings, CoachMessage, DayKey, Habit, RunPlan, RunSessionFeedback,
+  AiDataCategory, AiSettings, CoachMessage, DayKey, Food, Habit, RunPlan, RunSessionFeedback,
   UserPreferences,
 } from '../core/types';
 import type {
@@ -235,7 +236,9 @@ function describeAction(action: CoachAction): string {
       return action.draft.items
         .map((item) => ('label' in item ? item.label : item.title)).join(', ');
     case 'log_meal':
-      return action.draft.items.map((item) => item.foodName).join(', ');
+      // Com as quantidades: "o arroz eram 200" muda uma e deixa as outras.
+      return action.draft.items
+        .map((item) => `${item.foodName} ${item.quantity} ${item.unit}`).join(', ');
     default:
       return action.label;
   }
@@ -469,10 +472,21 @@ function logMeal(repos: Repositories, draft: MealDraft): ApplyResult {
   };
 }
 
+const foodNamed = (repos: Repositories, name: string): Food | undefined => repos.foods
+  .all()
+  .find((food) => food.name.toLowerCase() === name.toLowerCase());
+
+/** O alimento com que uma linha da proposta vai ficar, pelas regras de `resolveFood`. */
+export function proposedFood(repos: Repositories, item: MealDraft['items'][number]): Food {
+  const existing = foodNamed(repos, item.foodName);
+  if (!existing) return createFood({ ...item.food, name: item.foodName });
+  return existing.kcalPer100g == null && item.food?.kcalPer100g != null
+    ? { ...existing, ...item.food, name: existing.name }
+    : existing;
+}
+
 function resolveFood(repos: Repositories, name: string, values: FoodDraft | null): string {
-  const existing = repos.foods
-    .all()
-    .find((food) => food.name.toLowerCase() === name.toLowerCase());
+  const existing = foodNamed(repos, name);
 
   if (existing) {
     // Um alimento que ja existe sem valores ganha os que vierem, e passa a

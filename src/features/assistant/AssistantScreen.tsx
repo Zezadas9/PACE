@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type {
-  CoachAction, CoachTurn, EventsDraft, ScheduleDraft,
+  CoachAction, CoachTurn, EventsDraft, MealDraft, ScheduleDraft,
 } from '../../domain/coach/types';
 import { SUBSCRIPTION_PATH } from '../../core/constants';
 import type { LicenceSettings } from '../../core/types';
@@ -25,6 +25,7 @@ import { Screen } from '../../app/navigation/Screen';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { SchedulePlanSheet } from './SchedulePlanSheet';
 import { EventsPlanSheet } from './EventsPlanSheet';
+import { MealPlanSheet } from './MealPlanSheet';
 import { PlaylistSheet } from '../music/PlaylistSheet';
 import { PremiumCard, usePremium } from '../subscription/PremiumInvite';
 import { Button, Card } from '../../ui/primitives';
@@ -143,6 +144,8 @@ export function AssistantScreen(): ReactElement {
   } | null>(null);
   /** A proposta de semana aberta para rever — aceitar, editar ou rejeitar. */
   const [schedule, setSchedule] = useState<ScheduleDraft | null>(null);
+  /** Uma refeição por confirmar, com as quantidades à mão de emendar. */
+  const [meal, setMeal] = useState<MealDraft | null>(null);
   /** A playlist acabada de guardar, aberta para se ouvir logo. */
   const [openPlaylist, setOpenPlaylist] = useState<string | null>(null);
   /** Um horario para rever antes de entrar na agenda. */
@@ -257,6 +260,11 @@ export function AssistantScreen(): ReactElement {
       // Um horario lido de uma fotografia tambem: e ler que se erra.
       if (action.kind === 'create_events') {
         setTimetable({ label: action.label, draft: action.draft });
+        return;
+      }
+      // As quantidades de uma refeicao sao uma estimativa: confirmam-se uma a uma.
+      if (action.kind === 'log_meal') {
+        setMeal(action.draft);
         return;
       }
       const ok = await confirm({
@@ -508,6 +516,22 @@ export function AssistantScreen(): ReactElement {
             // A folha fica aberta a dizer o que ficou marcado: sem isso, um
             // horario inteiro entra na agenda sem nada no ecra a dize-lo.
             return { path: result.path };
+          }}
+        />
+      ) : null}
+      {meal ? (
+        <MealPlanSheet
+          draft={meal}
+          onClose={() => setMeal(null)}
+          onConfirm={(edited) => {
+            const result = applyAction(repos, { kind: 'log_meal', label: 'Registar', draft: edited });
+            setMeal(null);
+            if (!result.ok) {
+              toast(result.message || 'Não consegui registar isso.');
+              return;
+            }
+            feedback.play('complete');
+            toast(result.message);
           }}
         />
       ) : null}

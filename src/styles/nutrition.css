@@ -127,6 +127,13 @@
   font-size: var(--fs-h1);
   font-weight: var(--fw-semi);
 }
+.meal-amount {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.meal-amount .input { width: 5.5rem; }
+.meal-amount .grow { text-align: right; white-space: nowrap; }
 .chips.center { justify-content: center; }
 .macro-line {
   display: grid;

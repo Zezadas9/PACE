@@ -9,6 +9,14 @@ import { hasNutrition, nutritionOf } from '../../domain/nutrition';
 import type { Portion } from '../../services/nutrition';
 import { Card, IconButton } from '../../ui/primitives';
 
+/** Uma quantidade num campo de escrita, com vírgula, e de volta a número. */
+export const asText = (value: number): string => String(value).replace('.', ',');
+
+export function toQuantity(raw: string): number {
+  const value = Number(raw.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 /** "1 unidade", "150 g", "2 porções". */
 export function portionText({ quantity, unit }: Portion): string {
   const amount = format.number(quantity, Number.isInteger(quantity) ? 0 : 1);

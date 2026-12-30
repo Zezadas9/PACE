@@ -23,15 +23,10 @@ import { Sheet } from '../../ui/Sheet';
 import { Button, Chip, IconButton } from '../../ui/primitives';
 import { Input, Segmented } from '../../ui/form';
 import { BarcodeStep } from './BarcodeStep';
-import { BarcodeGlyph, FoodGroup, FoodRow, isPerMl, itemKcal, per100, portionText } from './foodRows';
+import {
+  asText, BarcodeGlyph, FoodGroup, FoodRow, isPerMl, itemKcal, per100, portionText, toQuantity,
+} from './foodRows';
 import { useFoodSearch } from './useFoodSearch';
-
-const asText = (value: number): string => String(value).replace('.', ',');
-
-function toQuantity(raw: string): number {
-  const value = Number(raw.replace(',', '.'));
-  return Number.isFinite(value) && value > 0 ? value : 0;
-}
 
 type Step =
   | { kind: 'list' }

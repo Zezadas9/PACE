@@ -3,7 +3,7 @@ import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
 import type { CoachMessage } from '../core/types';
 import type { StoragePort } from '../platform/types';
-import { aiSettings, applyAction, compactHistory, grantAll, grantedCount, setCategory, setEnabled } from './coach';
+import { aiSettings, applyAction, compactHistory, grantAll, grantedCount, proposedFood, setCategory, setEnabled } from './coach';
 
 function memoryStorage(): StoragePort {
   const map = new Map<string, unknown>();
@@ -255,6 +255,21 @@ describe('registar uma refeição a partir de uma proposta', () => {
     applyAction(repos, refeicao);
     expect(repos.foods.all()).toHaveLength(1);
     expect(repos.meals.all()).toHaveLength(2);
+  });
+
+  it('mostra as calorias com que o alimento vai mesmo ficar', () => {
+    const item = refeicao.draft.items[0]!;
+    expect(proposedFood(repos, item).kcalPer100g).toBe(130);
+    const meu = repos.foods.create({ name: 'arroz cozido', kcalPer100g: null });
+    expect(proposedFood(repos, item)).toMatchObject({ id: meu.id, kcalPer100g: 130 });
+    repos.foods.update(meu.id, { kcalPer100g: 111 });
+    expect(proposedFood(repos, item).kcalPer100g).toBe(111);
+  });
+
+  it('a conversa leva as quantidades propostas, para se poder corrigir uma', () => {
+    const turn = { blocks: [], actions: [refeicao], followUps: [] };
+    const message = repos.coachMessages.create({ role: 'coach', text: '', turn });
+    expect(compactHistory([message])[0]?.text).toContain('Arroz cozido 150 g');
   });
 
   it('não escreve por cima dos valores que o utilizador já tinha', () => {

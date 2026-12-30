@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   handleCheckout, handleLicenca, handleManage, paymentsConfigured, TRIAL_DAYS,
@@ -414,7 +415,9 @@ describe('a IA e a premium', () => {
   });
 
   it('a aplicacao anuncia o mesmo numero que o servidor conta', () => {
-    const app = readFileSync(new URL('../../src/services/subscription.ts', import.meta.url), 'utf8');
+    const app = readFileSync(
+      fileURLToPath(new URL('../../src/services/subscription.ts', import.meta.url).href), 'utf8',
+    );
     expect(app).toContain(`export const PREMIUM_QUESTIONS = ${PREMIUM_PER_MONTH};`);
   });
 

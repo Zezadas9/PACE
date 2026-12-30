@@ -426,6 +426,13 @@ Vai também o que se comeu em cada refeição dessa semana: nome, marca,
 quantidade e valores, com a última refeição registada à cabeça. É o que deixa
 perguntar "este snack é saudável?" sem o descrever outra vez.
 
+### Uma refeição por fotografia
+
+A IA diz o que vê no prato, estima as quantidades e pergunta se estão certas e o que
+não se vê (azeite, molhos). A proposta abre numa folha (`MealPlanSheet`) com cada
+alimento e a sua quantidade, para emendar ou tirar, e as calorias acompanham. Emendar
+ali não gasta perguntas à IA, e só o botão "Registar" escreve no diário.
+
 ---
 
 ## A camada de IA
