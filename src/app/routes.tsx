@@ -8,7 +8,7 @@
 
 import { type ReactElement, type ReactNode } from 'react';
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { DEFAULT_PATH, MONTH_PATH, ONBOARDING_PATH, SUBSCRIPTION_PATH } from '../core/constants';
+import { BODY_PATH, DEFAULT_PATH, MONTH_PATH, ONBOARDING_PATH, SUBSCRIPTION_PATH } from '../core/constants';
 import { AppFrame } from './AppFrame';
 import { useUser } from './providers/appContext';
 import { SubscriptionScreen } from '../features/subscription/SubscriptionScreen';
@@ -24,6 +24,7 @@ import { ActivityDetailScreen } from '../features/activity/ActivityDetailScreen'
 import { ActivityHistoryScreen } from '../features/activity/ActivityHistoryScreen';
 import { SleepScreen } from '../features/sleep/SleepScreen';
 import { NutritionScreen } from '../features/nutrition/NutritionScreen';
+import { BodyScreen } from '../features/body/BodyScreen';
 import { MonthScreen } from '../features/month/MonthScreen';
 import { RewardsScreen } from '../features/rewards/RewardsScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
@@ -82,6 +83,7 @@ export function AppRoutes(): ReactElement {
             <Route path="/sono" element={<SleepScreen />} />
             {/* Tambem sem separador: chega-se pela sequencia e pelas missoes do Hoje. */}
             <Route path="/conquistas" element={<RewardsScreen />} />
+            <Route path={BODY_PATH} element={<BodyScreen />} />
             {/* Ecra inteiro, como uma story. */}
             <Route path={`${MONTH_PATH}/:month`} element={<MonthScreen />} />
             <Route path="/ia" element={<AssistantScreen />} />

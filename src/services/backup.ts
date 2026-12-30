@@ -17,7 +17,7 @@
 
 import { APP } from '../core/constants';
 import { addDaysToKey, todayKey } from '../core/utils/date';
-import { emptySnapshot, type Snapshot } from '../data/snapshot';
+import { COLLECTION_KEYS, emptySnapshot, type Snapshot } from '../data/snapshot';
 import type { Store } from '../data/store';
 import type { Repositories } from '../data/repositories';
 
@@ -31,12 +31,6 @@ export interface BackupState {
   records: number;
 }
 
-const COLLECTIONS = [
-  'goals', 'habits', 'habitEntries', 'tasks', 'events', 'exercises', 'workouts',
-  'workoutSessions', 'activitySessions', 'activityGoals', 'foods', 'meals',
-  'mealPlans', 'nutritionGoals', 'waterEntries', 'runPlans', 'coachMessages', 'streaks',
-] as const;
-
 export function backupState(store: Store, repos: Repositories): BackupState {
   const lastAt = repos.settings.get().backup?.lastExportAt ?? null;
   const snapshot = store.snapshot as unknown as Record<string, unknown[]>;
@@ -46,7 +40,7 @@ export function backupState(store: Store, repos: Repositories): BackupState {
     daysSince: lastAt == null
       ? null
       : Math.floor((Date.now() - new Date(lastAt).getTime()) / 86_400_000),
-    records: COLLECTIONS.reduce(
+    records: COLLECTION_KEYS.reduce(
       (total, key) => total + (Array.isArray(snapshot[key]) ? snapshot[key].length : 0),
       0,
     ),
@@ -127,7 +121,7 @@ export function inspectBackup(json: string): ImportPreview | { ok: false; proble
 
   return {
     ok: true,
-    records: COLLECTIONS.reduce(
+    records: COLLECTION_KEYS.reduce(
       (total, key) => total + (Array.isArray(snapshot[key]) ? (snapshot[key] as unknown[]).length : 0),
       0,
     ),

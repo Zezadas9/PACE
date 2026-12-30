@@ -31,6 +31,7 @@ import { UnavailablePushPort, WebPushPort } from './web/push';
 import { RemoteLicencePort, UnmanagedLicencePort } from './web/licence';
 import { WebVoicePort } from './web/voice';
 import { WebSharePort } from './web/share';
+import { WebPhotoPort } from './web/photos';
 import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
 import type { Platform } from './types';
 import { WebScannerPort } from './web/scanner';
@@ -62,6 +63,7 @@ export async function createWebPlatform(): Promise<Platform> {
     licence: createLicence(),
     voice: new WebVoicePort(),
     share: new WebSharePort(),
+    photos: new WebPhotoPort(),
   };
 }
 

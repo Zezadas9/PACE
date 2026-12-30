@@ -10,7 +10,7 @@ import type {
   ActivityGoal, ActivitySession, AppSettings, CalendarEvent, CoachMessage, Entity,
   Exercise, Food, Goal, Habit, HabitEntry, Meal, MealPlan, NutritionGoal, RunPlan,
   Streak, Task, User, WaterEntry, Workout, WorkoutSession,
-  SleepEntry, Playlist,
+  BodyEntry, SleepEntry, Playlist,
 } from './types';
 import { noRecurrence } from './scheduling';
 import { createId } from './utils/id';
@@ -281,6 +281,10 @@ export function createNutritionGoal(partial: Partial<NutritionGoal> = {}): Nutri
     active: true,
     ...partial,
   };
+}
+
+export function createBodyEntry(partial: Partial<BodyEntry> = {}): BodyEntry {
+  return { ...base(), date: todayKey(), weightKg: 0, ...partial };
 }
 
 export function createSleepEntry(partial: Partial<SleepEntry> = {}): SleepEntry {

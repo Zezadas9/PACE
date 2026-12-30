@@ -1,0 +1,206 @@
+/**
+ * A evolução do corpo: o peso num gráfico, e fotografias lado a lado.
+ *
+ * O ecrã mostra o que mudou e não diz se é bom. Há quem queira ganhar e quem
+ * queira perder, e uma seta verde ou vermelha acertava só em metade.
+ */
+
+import { useMemo, useState, type ReactElement } from 'react';
+import type { DayKey } from '../../core/types';
+import { mediumDate, shortDate, todayKey } from '../../core/utils/date';
+import * as format from '../../core/utils/format';
+import { mass, round } from '../../core/utils/units';
+import { within, type WeightPoint } from '../../domain/body';
+import { recordWeight, removeWeight, weights } from '../../services/body';
+import { useApp, useFeedback, usePreferences, useStoreVersion } from '../../app/providers/appContext';
+import { useUi } from '../../app/providers/uiContext';
+import { Screen } from '../../app/navigation/Screen';
+import { Button, Card, SectionHeader } from '../../ui/primitives';
+import { EmptyState, Row, Rows } from '../../ui/data';
+import { Field, Input, Segmented } from '../../ui/form';
+import { PageHeader } from '../../ui/page';
+import { Sheet } from '../../ui/Sheet';
+import { PhotosSection } from './PhotosSection';
+import { WeightChart, type ChartPoint } from './WeightChart';
+
+const RANGES = [
+  { id: '30', label: '1 mês', days: 30 },
+  { id: '90', label: '3 meses', days: 90 },
+  { id: '365', label: '1 ano', days: 365 },
+  { id: 'tudo', label: 'Tudo', days: null },
+] as const;
+type RangeId = typeof RANGES[number]['id'];
+
+/** Quantas medições a lista mostra antes de se pedir o resto. */
+const LISTED = 6;
+
+export function BodyScreen(): ReactElement {
+  const { repos } = useApp();
+  const version = useStoreVersion();
+  const points = useMemo(() => weights(repos), [repos, version]);
+  const [editing, setEditing] = useState<WeightPoint | 'new' | null>(null);
+
+  return (
+    <Screen>
+      <PageHeader
+        eyebrow="Perfil" art="progresso" title="Evolução do corpo"
+        subtitle="O teu peso ao longo do tempo, e fotografias para comparar."
+      />
+      <WeightSection points={points} onEdit={setEditing} />
+      <PhotosSection points={points} />
+      {editing ? (
+        <WeightSheet
+          entry={editing === 'new' ? null : editing} latest={points.at(-1) ?? null}
+          removable={points.length > 1} onClose={() => setEditing(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+function WeightSection({ points, onEdit }: {
+  points: WeightPoint[];
+  onEdit: (entry: WeightPoint | 'new') => void;
+}): ReactElement {
+  const { weightUnit } = usePreferences();
+  const today = todayKey();
+  const [range, setRange] = useState<RangeId>(() => (within(points, 90, today).length > 1 ? '90' : 'tudo'));
+  const [selected, setSelected] = useState<DayKey | null>(null);
+  const [all, setAll] = useState(false);
+
+  if (points.length === 0) {
+    return (
+      <EmptyState
+        brand="progresso" title="Ainda não há medições" body="Regista o teu peso e o gráfico começa aqui."
+        actionLabel="Registar o peso" onAction={() => onEdit('new')}
+      />
+    );
+  }
+
+  const shown: ChartPoint[] = within(points, RANGES.find((entry) => entry.id === range)!.days, today)
+    .map(({ date, weightKg }) => ({ date, value: mass.fromKg(weightKg, weightUnit)! }));
+  const latest = points.at(-1)!;
+  const picked = selected ? points.find((point) => point.date === selected) : undefined;
+  const head = picked ?? latest;
+  const newest = [...points].reverse();
+
+  return (
+    <section>
+      <Card>
+        <div className="weight-head">
+          <div>
+            <p className="weight-now">
+              {format.weight(head.weightKg, weightUnit, false)}<small>{weightUnit}</small>
+            </p>
+            <p className="t-sm muted">{picked ? mediumDate(head.date) : `Medido a ${shortDate(head.date)}`}</p>
+          </div>
+          <Button variant="accent" label="Registar" onClick={() => onEdit('new')} />
+        </div>
+        {points.length > 1 ? (
+          <>
+            {shown.length > 0 ? (
+              <WeightChart points={shown} unit={weightUnit} selected={selected} onSelect={setSelected} />
+            ) : <p className="chart-empty t-sm muted-2">Sem medições nestes dias.</p>}
+            <div className="weight-ranges">
+              <Segmented
+                ariaLabel="Período do gráfico" value={range}
+                options={RANGES.map(({ id, label }) => ({ id, label }))}
+                onChange={(id) => { setRange(id); setSelected(null); }}
+              />
+            </div>
+            {shown.length > 1 ? <p className="t-sm muted weight-change">{change(shown, weightUnit)}</p> : null}
+          </>
+        ) : (
+          <p className="t-sm muted" style={{ marginTop: 'var(--s-4)' }}>
+            Regista outra vez daqui a uns dias, e a linha começa a desenhar-se.
+          </p>
+        )}
+      </Card>
+
+      {points.length > 1 ? (
+        <div style={{ marginTop: 'var(--s-6)' }}>
+          <SectionHeader
+            title="Medições"
+            {...(points.length > LISTED ? { actionLabel: all ? 'Ver menos' : 'Ver todas', onAction: () => setAll(!all) } : {})}
+          />
+          <Card variant="flush">
+            <Rows>
+              {(all ? newest : newest.slice(0, LISTED)).map((point) => (
+                <Row
+                  key={point.date} title={shortDate(point.date)} trail={format.weight(point.weightKg, weightUnit)}
+                  chevron onClick={() => onEdit(point)}
+                />
+              ))}
+            </Rows>
+          </Card>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** O que mudou entre a primeira e a última medição do período. */
+export function change(shown: ChartPoint[], unit: string): string {
+  const first = shown[0]!;
+  const difference = round(shown.at(-1)!.value - first.value, 1);
+  if (difference === 0) return `O mesmo que a ${shortDate(first.date)}.`;
+  return `${difference > 0 ? 'Mais' : 'Menos'} ${format.number(Math.abs(difference))} ${unit} do que a ${shortDate(first.date)}.`;
+}
+
+function WeightSheet({ entry, latest, removable, onClose }: {
+  entry: WeightPoint | null;
+  latest: WeightPoint | null;
+  removable: boolean;
+  onClose: () => void;
+}): ReactElement {
+  const { repos } = useApp();
+  const feedback = useFeedback();
+  const { confirm, toast } = useUi();
+  const { weightUnit } = usePreferences();
+  const [date, setDate] = useState<DayKey>(entry?.date ?? todayKey());
+  const [typed, setTyped] = useState(entry ? String(mass.fromKg(entry.weightKg, weightUnit)) : '');
+  const [error, setError] = useState<string | undefined>();
+
+  const save = (): void => {
+    const value = Number(typed.replace(',', '.'));
+    if (!typed.trim() || !recordWeight(repos, date, mass.toKg(value, weightUnit))) {
+      setError(date > todayKey() ? 'Esse dia ainda não chegou.' : 'Esse peso não parece certo. Confere-o.');
+      return;
+    }
+    // Mudar o dia de uma medição é movê-la, e não ficar com duas.
+    if (entry && entry.date !== date) removeWeight(repos, entry.date);
+    feedback.play('complete');
+    toast('Peso registado.');
+    onClose();
+  };
+  const remove = async (): Promise<void> => {
+    if (!await confirm({ title: 'Apagar esta medição?', confirmLabel: 'Apagar', danger: true })) return;
+    removeWeight(repos, entry!.date);
+    onClose();
+  };
+
+  return (
+    <Sheet
+      title={entry ? 'Corrigir a medição' : 'Registar o peso'} onClose={onClose}
+      footer={(
+        <div className="stack stack-2">
+          <Button variant="primary" block label="Guardar" onClick={save} />
+          {entry && removable ? <Button variant="ghost" block label="Apagar medição" onClick={() => void remove()} /> : null}
+        </div>
+      )}
+    >
+      <div className="stack stack-4">
+        <Field label="Peso" error={error} hint="De manhã, antes de comer, os números comparam-se melhor.">
+          <Input
+            inputMode="decimal" unit={weightUnit} value={typed} invalid={Boolean(error)}
+            placeholder={latest ? format.weight(latest.weightKg, weightUnit, false) : ''}
+            onChange={(value) => { setTyped(value); setError(undefined); }}
+          />
+        </Field>
+        <Field label="Dia">
+          <Input type="date" value={date} max={todayKey()} onChange={(value) => { if (value) setDate(value); }} />
+        </Field>
+      </div>
+    </Sheet>
+  );
+}

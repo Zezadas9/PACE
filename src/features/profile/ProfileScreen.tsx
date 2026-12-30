@@ -8,10 +8,12 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  DISTANCE_UNIT_OPTIONS, GENDER_OPTIONS, GOAL_CATALOG, ONBOARDING_PATH, APP,
+  BODY_PATH, DISTANCE_UNIT_OPTIONS, GENDER_OPTIONS, GOAL_CATALOG, ONBOARDING_PATH, APP,
 } from '../../core/constants';
 import type { GoalType } from '../../core/types';
+import { todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
+import { recordWeight } from '../../services/body';
 import { length, mass } from '../../core/utils/units';
 import {
   setAvatar, setGoals, summary as profileSummary, updateBody, updatePreferences,
@@ -222,6 +224,7 @@ function BodySection({
   repos: Repositories;
 }): ReactElement {
   const { toast } = useUi();
+  const navigate = useNavigate();
   const preferences = summary.user.preferences;
   const heightCm = summary.metrics.heightCm;
   const weightKg = summary.metrics.weightKg;
@@ -303,13 +306,26 @@ function BodySection({
                 if (typed == null) return;
                 const next = mass.toKg(typed, preferences.weightUnit);
                 if (next == null || next === weightKg) return;
-                updateBody(repos, { weightKg: next });
-                toast('Peso atualizado.');
+                toast(recordWeight(repos, todayKey(), next)
+                  ? 'Peso atualizado.' : 'Esse peso não parece certo. Confere-o.');
               }}
             />
           </Field>
         </div>
       </Card>
+      <div style={{ marginTop: 'var(--s-3)' }}>
+        <Card variant="flush">
+          <Rows>
+            <Row
+              brand="progresso"
+              title="Evolução do corpo"
+              sub="O peso ao longo do tempo e fotografias lado a lado"
+              chevron
+              onClick={() => void navigate(BODY_PATH)}
+            />
+          </Rows>
+        </Card>
+      </div>
     </section>
   );
 }
@@ -405,13 +421,15 @@ function DataSection(): ReactElement {
     const ok = await confirm({
       title: 'Repor a aplicação?',
       body: repos.settings.get().account.code
-        ? 'Apaga tudo neste telemóvel. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.'
-        : 'Apaga o perfil e todos os registos guardados neste dispositivo. Não é reversível.',
+        ? 'Apaga tudo neste telemóvel, incluindo as fotografias do corpo, que não estão em mais lado nenhum. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.'
+        : 'Apaga o perfil, as fotografias e todos os registos guardados neste dispositivo. Não é reversível.',
       confirmLabel: 'Apagar tudo',
       danger: true,
     });
     if (!ok) return;
     await store.reset();
+    // Vivem fora do resto dos dados: sem isto sobreviviam a "apagar tudo".
+    await platform.photos.clear().catch(() => {});
     navigate(ONBOARDING_PATH, { replace: true });
   };
 

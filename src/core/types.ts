@@ -198,6 +198,12 @@ export interface User extends Entity {
   onboardingCompletedAt: Timestamp | null;
 }
 
+/** O peso num dia. Um por dia: voltar a registar corrige. */
+export interface BodyEntry extends Entity {
+  date: DayKey;
+  weightKg: number;
+}
+
 /* --- Goals, habits, tasks ------------------------------------------------- */
 
 export interface Goal extends Entity {

@@ -12,7 +12,7 @@ import type {
   ActivityGoal, ActivitySession, AppSettings, CalendarEvent, Exercise, Food,
   Goal, Habit, HabitEntry, Meal, MealPlan, NutritionGoal, Streak, Task, User,
   CoachMessage, RunPlan, WaterEntry, Workout, WorkoutSession,
-  SleepEntry, Playlist,
+  BodyEntry, SleepEntry, Playlist,
 } from '../core/types';
 
 export interface Snapshot {
@@ -46,6 +46,8 @@ export interface Snapshot {
    * dos dados.
    */
   playlists: Playlist[];
+  /** O peso ao longo do tempo. Aditiva, como as playlists. */
+  bodyEntries: BodyEntry[];
   streaks: Streak[];
 }
 
@@ -58,7 +60,7 @@ export const COLLECTION_KEYS: CollectionKey[] = [
   'goals', 'habits', 'habitEntries', 'tasks', 'events', 'exercises', 'workouts',
   'workoutSessions', 'activitySessions', 'activityGoals', 'foods', 'meals',
   'mealPlans', 'nutritionGoals', 'waterEntries', 'sleepEntries', 'runPlans', 'coachMessages', 'streaks',
-  'playlists',
+  'playlists', 'bodyEntries',
 ];
 
 export const STORAGE_KEY = `${APP.storageNamespace}.snapshot`;
@@ -90,6 +92,7 @@ export function emptySnapshot(): Snapshot {
     coachMessages: [],
     streaks: [],
     playlists: [],
+    bodyEntries: [],
   };
 }
 

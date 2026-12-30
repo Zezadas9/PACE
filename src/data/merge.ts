@@ -9,7 +9,7 @@
  * não é nenhum.
  */
 
-import type { HabitEntry } from '../core/types';
+import type { BodyEntry, HabitEntry } from '../core/types';
 import { COLLECTION_KEYS, type Snapshot } from './snapshot';
 
 interface Dated {
@@ -39,6 +39,9 @@ function union<T extends Dated>(mine: T[], theirs: T[], keyOf: (record: T) => st
 /** Um hábito marcado nos dois telemóveis no mesmo dia é um hábito, e não dois. */
 const habitDay = (entry: HabitEntry): string => `${entry.habitId}|${entry.date}`;
 
+/** O peso é um por dia: o do mesmo dia nos dois telemóveis é o mais recente. */
+const bodyDay = (entry: BodyEntry): string => entry.date;
+
 /**
  * `joining`: este telemóvel acabou de entrar numa conta que já existia. O perfil
  * e as definições são os da conta, porque os daqui acabaram de ser estreados.
@@ -49,7 +52,9 @@ export function mergeSnapshots(mine: Snapshot, theirs: Snapshot, joining = false
   for (const key of COLLECTION_KEYS) {
     const keyOf = key === 'habitEntries'
       ? (record: Dated) => habitDay(record as unknown as HabitEntry)
-      : (record: Dated) => record.id;
+      : key === 'bodyEntries'
+        ? (record: Dated) => bodyDay(record as unknown as BodyEntry)
+        : (record: Dated) => record.id;
     (merged as unknown as Record<string, Dated[]>)[key] = union(
       mine[key] as unknown as Dated[],
       theirs[key] as unknown as Dated[],

@@ -177,6 +177,14 @@ export function mediumDate(key: DayKey): string {
   return `${weekday}, ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}`;
 }
 
+/** "12 dez", e o ano quando não é o de agora. */
+export function shortDate(key: DayKey, now: Date = new Date()): string {
+  const date = fromKey(key);
+  if (!date) return '';
+  const year = date.getFullYear() === now.getFullYear() ? '' : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}${year}`;
+}
+
 export function yearOf(key: DayKey): number {
   return fromKey(key)?.getFullYear() ?? new Date().getFullYear();
 }

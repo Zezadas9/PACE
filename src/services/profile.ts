@@ -11,9 +11,11 @@ import { createUser } from '../core/factories';
 import type {
   DayKey, DistanceUnit, Gender, Goal, GoalType, ThemePreference, User, WeightUnit,
 } from '../core/types';
+import { todayKey } from '../core/utils/date';
 import { heightUnitFor } from '../core/utils/units';
 import { profileMetrics, type ProfileMetrics } from '../domain/metrics';
 import type { Repositories } from '../data/repositories';
+import { recordWeight } from './body';
 
 export interface OnboardingDraft {
   name: string;
@@ -79,9 +81,12 @@ export function updateBody(
 ): User | null {
   const user = repos.user.get();
   if (!user) return null;
-  return repos.user.update({
-    body: { ...user.body, ...patch, measuredAt: new Date().toISOString() },
-  });
+  // O peso tem histórico; a altura não. Mudar só a altura não é pesar-se.
+  if (patch.heightCm !== undefined) {
+    repos.user.update({ body: { ...user.body, heightCm: patch.heightCm } });
+  }
+  if (patch.weightKg !== undefined) recordWeight(repos, todayKey(), patch.weightKg);
+  return repos.user.get();
 }
 
 /** Guarda a cara escolhida: iniciais, avatar da galeria ou fotografia. */

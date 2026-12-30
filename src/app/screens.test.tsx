@@ -132,7 +132,8 @@ describe('os ecrãs', () => {
     ['/hoje', 'Rita'], ['/agenda', 'Agenda'], ['/treino', 'Pernas'], ['/atividade', 'Movimento'],
     ['/atividade/historico', ''], ['/atividade/preparar/run', ''], ['/atividade/plano', ''],
     ['/alimentacao', 'Alimentação'], ['/sono', 'Sono'], ['/conquistas', ''], ['/ia', 'Treinador'],
-    ['/ia/dados', ''], ['/perfil', 'Rita'], ['/assinatura', ''],
+    ['/ia/dados', ''], ['/perfil', 'Rita'], ['/corpo', 'Evolução do corpo'],
+    ['/assinatura', ''],
   ])('%s abre sem erros', async (path, expected) => {
     await open(path, week);
     expect(window.location.hash).toBe(`#${path}`);
@@ -153,6 +154,24 @@ describe('os ecrãs', () => {
     await tap('Fechar');
     expect(window.location.hash).toBe('#/conquistas');
     expect(text()).toContain('Os teus meses');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('o peso regista-se na evolução do corpo, e a linha aparece', async () => {
+    await open('/corpo', (repos) => {
+      week(repos);
+      repos.user.update({ body: { heightCm: 170, weightKg: 70, measuredAt: `${addDaysToKey(todayKey(), -20)}T12:00:00Z` } });
+    });
+    expect(document.querySelector('.weight-chart')).toBeNull();
+    await tap('Registar');
+    await type('.sheet input[inputmode="decimal"]', '7');
+    await tap('Guardar');
+    expect(text()).toContain('Esse peso não parece certo');
+    await type('.sheet input[inputmode="decimal"]', '68,8');
+    await tap('Guardar');
+    expect(document.querySelector('.weight-now')?.textContent).toBe('68,8kg');
+    expect(text()).toContain('Menos 1,2 kg do que a');
+    expect(document.querySelectorAll('.weight-dot')).toHaveLength(2);
     expect(consoleError.mock.calls).toEqual([]);
   });
 

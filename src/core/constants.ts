@@ -301,6 +301,8 @@ export const SESSION_PATH = '/treino/sessao';
 export const ACTIVITY_SESSION_PATH = '/atividade/sessao';
 /** O resumo de um mês: `/mes/2026-12`. */
 export const MONTH_PATH = '/mes';
+/** O peso ao longo do tempo, e as fotografias. */
+export const BODY_PATH = '/corpo';
 
 /* --- Agenda --------------------------------------------------------------- */
 

@@ -12,7 +12,7 @@ import type {
   ActivityGoal, ActivitySession, AppSettings, CalendarEvent, Entity, Exercise,
   Food, Goal, Habit, HabitEntry, Meal, MealPlan, NutritionGoal, Streak, Task,
   User, WaterEntry, Workout, WorkoutSession, CoachMessage, RunPlan,
-  SleepEntry, Playlist,
+  SleepEntry, BodyEntry, Playlist,
 } from '../core/types';
 import type { CollectionKey } from './snapshot';
 import type { Store } from './store';
@@ -211,6 +211,7 @@ export interface Repositories {
   coachMessages: Collection<CoachMessage>;
   streaks: Collection<Streak>;
   playlists: Collection<Playlist>;
+  bodyEntries: Collection<BodyEntry>;
 }
 
 export function createRepositories(store: Store): Repositories {
@@ -235,6 +236,7 @@ export function createRepositories(store: Store): Repositories {
     sleepEntries: new Collection(store, 'sleepEntries', factories.createSleepEntry),
     runPlans: new Collection(store, 'runPlans', factories.createRunPlan),
     playlists: new Collection(store, 'playlists', factories.createPlaylist),
+    bodyEntries: new Collection(store, 'bodyEntries', factories.createBodyEntry),
     coachMessages: new Collection(store, 'coachMessages', factories.createCoachMessage),
     streaks: new Collection(store, 'streaks', factories.createStreak),
   };

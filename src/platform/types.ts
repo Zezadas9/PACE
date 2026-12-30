@@ -228,6 +228,26 @@ export interface SharePort extends Capability {
   save(blob: Blob, filename: string): ShareOutcome;
 }
 
+/* --- Fotografias do corpo --------------------------------------------------- */
+
+export interface BodyPhoto {
+  id: string;
+  /** O dia da fotografia, "YYYY-MM-DD". */
+  date: string;
+  image: Blob;
+}
+
+/**
+ * As fotografias do corpo vivem à parte de tudo o resto: não entram no snapshot,
+ * e por isso não vão para a conta, nem para a cópia de segurança, nem para a IA.
+ */
+export interface PhotoPort extends Capability {
+  list(): Promise<BodyPhoto[]>;
+  add(photo: BodyPhoto): Promise<void>;
+  remove(id: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
 /* --- The aggregate --------------------------------------------------------- */
 
 /* --- Assistant ------------------------------------------------------------- */
@@ -485,4 +505,5 @@ export interface Platform {
   licence: LicencePort;
   voice: VoicePort;
   share: SharePort;
+  photos: PhotoPort;
 }

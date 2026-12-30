@@ -19,6 +19,7 @@ const PATHS: ReadonlyArray<[string, Area]> = [
   ['/ia', 'ia'],
   ['/assinatura', 'ia'],
   ['/perfil', 'perfil'],
+  ['/corpo', 'perfil'],
 ];
 
 export function areaOf(pathname: string): Area {
