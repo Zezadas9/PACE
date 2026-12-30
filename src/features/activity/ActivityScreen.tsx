@@ -37,6 +37,11 @@ import { AskPace } from '../assistant/AskPace';
 import { describeSession } from '../assistant/RunPlanScreen';
 import { runPlanView, type RunPlanView } from '../../services/coach';
 
+/** A cor de cada tipo, tirada do desenho dele. */
+const ACTIVITY_TONES: Record<ActivityType, string> = {
+  run: 'coral', walk: 'green', brisk_walk: 'blue', ride: 'cyan', hike: 'teal', other: 'gold',
+};
+
 type SheetState =
   | { kind: 'manual'; entry?: ManualEntry; id?: string }
   | { kind: 'goal'; goal?: ActivityGoal }
@@ -101,6 +106,7 @@ export function ActivityScreen(): ReactElement {
       <Screen>
         <PageHeader
           eyebrow="Movimento"
+          art="corrida"
           title="Atividade"
           subtitle="Corridas, caminhadas e passeios."
         />
@@ -129,6 +135,7 @@ export function ActivityScreen(): ReactElement {
                 key={option.id}
                 type="button"
                 className="start-tile"
+                data-tone={ACTIVITY_TONES[option.id]}
                 onClick={() => begin(option.id)}
               >
                 <span className="start-art">

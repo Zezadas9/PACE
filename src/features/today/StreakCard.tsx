@@ -140,19 +140,16 @@ export function StreakCard({ stats, onOpen, onShare }: {
 
       <WeekStrip stats={stats} />
 
-      <div className="streak-foot">
+      {stats.restDays > 0 ? (
         <span className="t-sm muted">
-          {stats.restDays === 0
-            ? 'Sem folgas guardadas'
-            : stats.restDays === 1 ? '1 folga guardada' : `${stats.restDays} folgas guardadas`}
+          {stats.restDays === 1 ? '1 folga guardada' : `${stats.restDays} folgas guardadas`}
         </span>
-        {hot ? (
-          <button type="button" className="streak-share" onClick={onShare}>
-            <Icon name="upload" />
-            <span>Partilhar</span>
-          </button>
-        ) : null}
-      </div>
+      ) : null}
+      {hot ? (
+        <button type="button" className="streak-share-icon" aria-label="Partilhar a sequência" onClick={onShare}>
+          <Icon name="upload" />
+        </button>
+      ) : null}
     </div>
   );
 }

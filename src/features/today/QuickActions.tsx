@@ -5,6 +5,8 @@ import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
 
 export interface QuickAction {
   icon: BrandIconName;
+  /** A cor da área, como nos blocos do dia. */
+  tone: string;
   label: string;
   onClick: () => void;
 }
@@ -13,7 +15,7 @@ export function QuickActions({ actions }: { actions: QuickAction[] }): ReactElem
   return (
     <div className="quick-actions" role="group" aria-label="Registar depressa">
       {actions.map((action) => (
-        <button key={action.label} type="button" className="quick-action" onClick={action.onClick}>
+        <button key={action.label} type="button" className="quick-action" data-tone={action.tone} onClick={action.onClick}>
           <span className="quick-art"><BrandIcon name={action.icon} size={38} /></span>
           <span>{action.label}</span>
         </button>

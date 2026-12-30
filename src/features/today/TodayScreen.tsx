@@ -11,7 +11,6 @@ import { EVENT_CATEGORY_LABELS } from '../../core/constants';
 import { fromMinutes } from '../../core/scheduling';
 import type { Workout } from '../../core/types';
 import * as format from '../../core/utils/format';
-import { workoutFacts, workoutKind } from '../../domain/sport';
 import { mediumDate } from '../../core/utils/date';
 import {
   advanceHabit, isFirstRun, setHabitDone, toggleTask, todayModel, type TodayModel,
@@ -21,22 +20,23 @@ import { startSession } from '../../services/training';
 import { useApp, useFeedback, usePreferences, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
-import { Button, Card, SectionHeader } from '../../ui/primitives';
+import { Card, SectionHeader } from '../../ui/primitives';
 import { Avatar } from '../../ui/Avatar';
-import { EmptyState, Metric, ProgressBar, Ring, Row, Rows } from '../../ui/data';
+import { EmptyState, ProgressBar, Ring, Row, Rows } from '../../ui/data';
 import { Icon } from '../../ui/Icon';
-import { GlyphMark, workoutGlyph } from '../../ui/sportGlyph';
 import { MissionsCard } from '../rewards/MissionsCard';
 import { QuickLogSheet } from '../rewards/QuickLogSheet';
 import { perfectCard, streakCard, type ShareCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
+import { describeGoal } from '../activity/ActivityGoalForm';
+import { describeNutritionGoal } from '../nutrition/NutritionGoalForm';
+import { DayTiles } from './DayTiles';
 import { QuickActions } from './QuickActions';
 import { PerfectDayCard } from './PerfectDayCard';
 import { useCelebrations } from './useCelebrations';
 import { StreakCard } from './StreakCard';
 import { TrialNotice } from '../subscription/TrialNotice';
 import { AskPace } from '../assistant/AskPace';
-import { SleepCard } from '../sleep/SleepCard';
 import { BackupNudge } from './BackupNudge';
 import { WeekCard } from './WeekCard';
 import { FirstRunCard } from './FirstRunCard';
@@ -105,7 +105,7 @@ export function TodayScreen(): ReactElement {
         />
       ) : null}
       {/*
-        * A sequencia primeiro, e logo a seguir a maneira de a manter: registar
+        * A sequencia primeiro, e logo a seguir o dia em blocos: registar
         * qualquer coisa esta sempre a um toque do topo, sem procurar.
         *
         * No primeiro dia nao ha sequencia nem contas que mostrar — um por cento
@@ -118,62 +118,67 @@ export function TodayScreen(): ReactElement {
           onShare={() => setShare(streakCard(model.streak, preferences.flame))}
         />
       )}
-      <QuickActions
-        actions={[
-          { icon: 'treinos', label: 'Treinei', onClick: () => setLogging({}) },
-          { icon: 'hidratacao', label: 'Água', onClick: drink },
-          {
-            icon: 'alimentacao', label: 'Refeição',
-            onClick: () => navigate('/alimentacao', { state: { registar: true } }),
-          },
-          { icon: 'corrida', label: 'Correr', onClick: () => navigate('/atividade/preparar/run') },
-          { icon: 'sono', label: 'Sono', onClick: () => navigate('/sono') },
-        ]}
-      />
-      <BackupNudge />
-      <WeekCard />
       {primeiroDia ? (
-        <FirstRunCard name={model.user?.name ?? null} />
+        <>
+          <QuickActions
+            actions={[
+              { icon: 'treinos', tone: 'coral', label: 'Treinei', onClick: () => setLogging({}) },
+              { icon: 'hidratacao', tone: 'blue', label: 'Água', onClick: drink },
+              {
+                icon: 'refeicoes', tone: 'green', label: 'Refeição',
+                onClick: () => navigate('/alimentacao', { state: { registar: true } }),
+              },
+              {
+                icon: 'corrida', tone: 'teal', label: 'Correr',
+                onClick: () => navigate('/atividade/preparar/run'),
+              },
+              { icon: 'sono', tone: 'violet', label: 'Sono', onClick: () => navigate('/sono') },
+            ]}
+          />
+          <FirstRunCard name={model.user?.name ?? null} />
+        </>
       ) : (
         <>
-        <section>
-          <SectionHeader title="Missões da semana" actionLabel="Conquistas" onAction={openRewards} />
-          <MissionsCard rewards={model.rewards} onOpen={openRewards} />
-        </section>
-        <SummaryCard model={model} />
-        <WorkoutSection
-          model={model}
-          onOpen={openWorkout}
-          onDone={(workout) => setLogging({ workout })}
-        />
-        <HabitsSection
-          model={model}
-          onTap={(habitId) => tap(() => {
-            const item = model.habits.find((entry) => entry.habit.id === habitId);
-            if (!item || item.done) { advanceHabit(repos, habitId, model.date); return false; }
-            advanceHabit(repos, habitId, model.date);
-            // Only the repetition that reaches the target counts as finishing.
-            return item.value + 1 >= Math.max(1, item.habit.target);
-          })}
-          onFill={(habitId) => tap(() => {
-            setHabitDone(repos, habitId, model.date, true);
-            return true;
-          })}
-        />
-        <TasksSection
-          model={model}
-          onTap={(taskId) => tap(() => {
-            const before = model.tasks.find((task) => task.id === taskId)?.status === 'done';
-            toggleTask(repos, taskId);
-            return !before;
-          })}
-        />
-        <MovementSection model={model} />
-        <NutritionSection model={model} />
-        <SleepCard />
-        <UpcomingSection model={model} />
+          <DayTiles
+            model={model}
+            onOpenWorkout={openWorkout}
+            onLogWorkout={(workout) => setLogging(workout ? { workout } : {})}
+            onDrink={drink}
+          />
+          <WeekCard />
+          <SummaryCard model={model} />
+          <HabitsSection
+            model={model}
+            onTap={(habitId) => tap(() => {
+              const item = model.habits.find((entry) => entry.habit.id === habitId);
+              if (!item || item.done) { advanceHabit(repos, habitId, model.date); return false; }
+              advanceHabit(repos, habitId, model.date);
+              // Only the repetition that reaches the target counts as finishing.
+              return item.value + 1 >= Math.max(1, item.habit.target);
+            })}
+            onFill={(habitId) => tap(() => {
+              setHabitDone(repos, habitId, model.date, true);
+              return true;
+            })}
+          />
+          <TasksSection
+            model={model}
+            onTap={(taskId) => tap(() => {
+              const before = model.tasks.find((task) => task.id === taskId)?.status === 'done';
+              toggleTask(repos, taskId);
+              return !before;
+            })}
+          />
+          <section>
+            <SectionHeader title="Missões da semana" actionLabel="Conquistas" onAction={openRewards} />
+            <MissionsCard rewards={model.rewards} onOpen={openRewards} />
+          </section>
+          <GoalsSection model={model} />
+          <TrainingSection model={model} />
+          <UpcomingSection model={model} />
         </>
       )}
+      <BackupNudge />
       {/* No primeiro dia, "como esta o meu dia?" e uma pergunta sobre nada.
           As perguntas de arranque pedem a PACE que crie o que ainda nao ha. */}
       <AskPace questions={primeiroDia ? [
@@ -294,56 +299,56 @@ function HabitsSection({
         />
       ) : (
         <>
-        {done === 0 ? (
-          <p className="t-sm muted hint-line">Toca no círculo para dares um hábito por feito.</p>
-        ) : null}
-        <Card variant="flush">
-          <Rows>
-            {model.habits.map((item) => (
-              <div key={item.habit.id} className="row-item" data-done={String(item.done)}>
-                <button
-                  type="button"
-                  className="tick"
-                  aria-pressed={item.done}
-                  aria-label={item.done ? `Desmarcar ${item.habit.title}` : `Registar ${item.habit.title}`}
-                  onClick={() => onTap(item.habit.id)}
-                >
-                  <Icon name="check" />
-                </button>
-                <span className="grow">
-                  <span className="title">
-                    {item.habit.title}
-                    {item.habit.essential ? (
-                      <i className="essential-dot" aria-label="essencial" />
-                    ) : null}
-                  </span>
-                  <span className="sub">
-                    {item.habit.kind === 'check'
-                      ? item.habit.timeOfDay ?? 'Hoje'
-                      : `${item.value} / ${item.habit.target}${item.habit.unit ? ` ${item.habit.unit}` : ''}`}
-                  </span>
-                  {item.ratio > 0 && item.ratio < 1 ? (
-                    <span className="row-meter" aria-hidden="true">
-                      <i style={{ width: `${Math.round(item.ratio * 100)}%` }} />
-                    </span>
-                  ) : null}
-                </span>
-                {/* Eight taps to log eight glasses is a chore. One tap here
-                    fills the whole target. */}
-                {item.habit.target > 1 && !item.done ? (
+          {done === 0 ? (
+            <p className="t-sm muted hint-line">Toca no círculo para dares um hábito por feito.</p>
+          ) : null}
+          <Card variant="flush">
+            <Rows>
+              {model.habits.map((item) => (
+                <div key={item.habit.id} className="row-item" data-done={String(item.done)}>
                   <button
                     type="button"
-                    className="fill-all"
-                    onClick={() => onFill(item.habit.id)}
-                    aria-label={`Concluir tudo: ${item.habit.title}`}
+                    className="tick"
+                    aria-pressed={item.done}
+                    aria-label={item.done ? `Desmarcar ${item.habit.title}` : `Registar ${item.habit.title}`}
+                    onClick={() => onTap(item.habit.id)}
                   >
-                    Tudo
+                    <Icon name="check" />
                   </button>
-                ) : null}
-              </div>
-            ))}
-          </Rows>
-        </Card>
+                  <span className="grow">
+                    <span className="title">
+                      {item.habit.title}
+                      {item.habit.essential ? (
+                        <i className="essential-dot" aria-label="essencial" />
+                      ) : null}
+                    </span>
+                    <span className="sub">
+                      {item.habit.kind === 'check'
+                        ? item.habit.timeOfDay ?? 'Hoje'
+                        : `${item.value} / ${item.habit.target}${item.habit.unit ? ` ${item.habit.unit}` : ''}`}
+                    </span>
+                    {item.ratio > 0 && item.ratio < 1 ? (
+                      <span className="row-meter" aria-hidden="true">
+                        <i style={{ width: `${Math.round(item.ratio * 100)}%` }} />
+                      </span>
+                    ) : null}
+                  </span>
+                  {/* Eight taps to log eight glasses is a chore. One tap here
+                      fills the whole target. */}
+                  {item.habit.target > 1 && !item.done ? (
+                    <button
+                      type="button"
+                      className="fill-all"
+                      onClick={() => onFill(item.habit.id)}
+                      aria-label={`Concluir tudo: ${item.habit.title}`}
+                    >
+                      Tudo
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </Rows>
+          </Card>
         </>
       )}
     </section>
@@ -381,226 +386,93 @@ function TasksSection({
   );
 }
 
-/**
- * Training on the dashboard: today's session first, then what is next, then
- * what just happened. The detail lives on the Treino tab; this is the glance.
- */
-function WorkoutSection({ model, onOpen, onDone }: {
-  model: TodayModel;
-  onOpen: (workout: NonNullable<TodayModel['workout']>) => void;
-  /** Dar o treino por feito sem passar pela sessão. */
-  onDone: (workout: Workout) => void;
-}): ReactElement {
+/** O próximo treino e os últimos. O de hoje já está nos blocos do dia. */
+function TrainingSection({ model }: { model: TodayModel }): ReactElement | null {
   const navigate = useNavigate();
   const { next, recent, stats } = model.training;
+  if (!next && recent.length === 0) return null;
 
   return (
     <section>
-      <SectionHeader
-        title="Treino"
-        actionLabel="Ver tudo"
-        onAction={() => navigate('/treino')}
-      />
-      <div className="stack stack-3">
-        {model.workout ? (
-          <>
-          <Card onClick={() => onOpen(model.workout!)}>
-            <div className="row row-between">
-              <GlyphMark
-                size={44}
-                className="today-mark"
-                glyph={workoutGlyph({
-                  title: model.workout.title,
-                  type: model.workout.workout?.type ?? 'other',
-                  tags: model.workout.workout?.tags,
-                })}
-              />
-              <div className="grow">
-                <p className="t-eyebrow">Hoje</p>
-                <p className="t-h2" style={{ marginTop: '0.2rem' }}>{model.workout.title}</p>
-                <p className="t-sm muted">
-                  {[
-                    model.workout.workout ? workoutKind(model.workout.workout) : null,
-                    ...workoutFacts(model.workout.blockCount, model.workout.estimatedMin),
-                  ].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <span className="today-cta">
-                {model.workout.completed
-                  ? 'Feito'
-                  : model.workout.running
-                    ? 'Continuar'
-                    : 'Começar'}
-              </span>
-            </div>
-            {model.workout.blockCount && (model.workout.running || model.workout.completed) ? (
-              <div style={{ marginTop: 'var(--s-3)' }}>
-                <ProgressBar ratio={model.workout.progress} />
-              </div>
-            ) : null}
-          </Card>
-          {model.workout.workout && !model.workout.completed && !model.workout.running ? (
-            <Button
-              variant="outline" block icon="check" label="Já fiz este treino"
-              onClick={() => onDone(model.workout!.workout!)}
+      <SectionHeader title="Treinos" actionLabel="Ver tudo" onAction={() => navigate('/treino')} />
+      <Card variant="flush">
+        <Rows>
+          {next ? (
+            <Row
+              icon="calendar"
+              title={next.workout?.title ?? 'Treino'}
+              sub="Próximo treino"
+              trail={mediumDate(next.date)}
+              onClick={() => navigate('/treino')}
             />
           ) : null}
-          </>
-        ) : (
-          <EmptyState
-            brand="treinos"
-            title="Sem treino planeado"
-            body="Dia de descanso — ou ainda por planear."
-          />
-        )}
-
-        {next || recent.length > 0 ? (
-          <Card variant="flush">
-            <Rows>
-              {next ? (
-                <Row
-                  icon="calendar"
-                  title={next.workout?.title ?? 'Treino'}
-                  sub="Próximo treino"
-                  trail={mediumDate(next.date)}
-                  onClick={() => navigate('/treino')}
-                />
-              ) : null}
-              {recent.map((row) => (
-                <Row
-                  key={row.session.id}
-                  icon="clock"
-                  title={row.title}
-                  sub={mediumDate(row.session.date)}
-                  trail={format.duration(row.durationSec)}
-                />
-              ))}
-              {stats.totalSessions > 0 ? (
-                <Row
-                  icon="chart"
-                  title="Frequência"
-                  sub={`${stats.last7} esta semana · ${stats.perWeek}/semana`}
-                  chevron
-                  onClick={() => navigate('/treino')}
-                />
-              ) : null}
-            </Rows>
-          </Card>
-        ) : null}
-      </div>
+          {recent.map((row) => (
+            <Row
+              key={row.session.id}
+              icon="clock"
+              title={row.title}
+              sub={mediumDate(row.session.date)}
+              trail={format.duration(row.durationSec)}
+            />
+          ))}
+          {stats.totalSessions > 0 ? (
+            <Row
+              icon="chart"
+              title="Frequência"
+              sub={`${stats.last7} esta semana · ${stats.perWeek}/semana`}
+              chevron
+              onClick={() => navigate('/treino')}
+            />
+          ) : null}
+        </Rows>
+      </Card>
     </section>
   );
 }
 
+/** As metas que já se vêem nos blocos do dia, e por isso não se repetem aqui. */
+const ON_TILES = ['calories', 'water'];
+
 /**
- * Movement: today's activity and how the week's goals are going.
+ * Como vão as metas.
  *
- * The goals live on the Atividade tab but their progress belongs here — a goal
- * you have to go looking for is a goal you forget.
+ * Vivem nas suas áreas, mas o avanço delas é daqui: uma meta que é preciso ir
+ * procurar é uma meta que se esquece.
  */
-function MovementSection({ model }: { model: TodayModel }): ReactElement | null {
+function GoalsSection({ model }: { model: TodayModel }): ReactElement | null {
   const navigate = useNavigate();
-  const unit = model.preferences.distanceUnit;
-  if (!model.activity && model.activityGoals.length === 0) return null;
+  const rows = [
+    ...model.activityGoals.map((item) => ({
+      id: item.goal.id, title: item.goal.title || describeGoal(item.goal, model.preferences.distanceUnit),
+      ratio: item.ratio, complete: item.complete, known: true, tone: 'teal', path: '/atividade',
+    })),
+    ...model.nutritionGoals
+      .filter(({ goal }) => goal.period !== 'day' || !ON_TILES.includes(goal.metric))
+      .map((item) => ({
+        id: item.goal.id, title: item.goal.title || describeNutritionGoal(item.goal),
+        ratio: item.ratio, complete: item.complete, known: item.current !== null, tone: 'green', path: '/alimentacao',
+      })),
+  ];
+  if (rows.length === 0) return null;
 
   return (
     <section>
-      <SectionHeader
-        title="Atividade"
-        actionLabel="Ver tudo"
-        onAction={() => navigate('/atividade')}
-      />
+      <SectionHeader title="As tuas metas" />
       <div className="stack stack-3">
-        {model.activity ? (
-          <Card variant="quiet">
-            <div className="grid-2">
-              <Metric label="Duração" value={format.duration(model.activity.durationSec)} />
-              <Metric
-                label="Distância"
-                value={format.distance(model.activity.distanceM, unit)}
-              />
-            </div>
-          </Card>
-        ) : null}
-
-        {model.activityGoals.map((progress) => (
+        {rows.map((row) => (
           <button
-            key={progress.goal.id}
+            key={row.id}
             type="button"
             className="goal-card"
-            data-complete={String(progress.complete)}
-            onClick={() => navigate('/atividade')}
+            data-tone={row.tone}
+            data-complete={String(row.complete)}
+            onClick={() => navigate(row.path)}
           >
             <div className="row row-between">
-              <span className="title">{progress.goal.title}</span>
-              <span className="t-num">{Math.round(progress.ratio * 100)}%</span>
+              <span className="title">{row.title}</span>
+              <span className="t-num">{row.known ? `${Math.round(row.ratio * 100)}%` : '—'}</span>
             </div>
-            <ProgressBar ratio={progress.ratio} />
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
- * Alimentação on the dashboard: what today has, and how the food and water
- * goals stand. A dash where a value is unknown, never a zero standing in for it.
- */
-function NutritionSection({ model }: { model: TodayModel }): ReactElement | null {
-  const navigate = useNavigate();
-  if (!model.nutrition && model.nutritionGoals.length === 0) return null;
-
-  const kcal = model.nutrition?.totals.values.kcal ?? null;
-
-  return (
-    <section>
-      <SectionHeader
-        title="Alimentação"
-        actionLabel="Ver tudo"
-        onAction={() => navigate('/alimentacao')}
-      />
-      <div className="stack stack-3">
-        {model.nutrition ? (
-          <Card variant="quiet">
-            <div className="grid-2">
-              <Metric
-                label="Energia"
-                value={kcal == null ? '—' : format.number(Math.round(kcal), 0)}
-                suffix={kcal == null ? undefined : 'kcal'}
-              />
-              <Metric label="Refeições" value={String(model.nutrition.mealCount)} />
-              <Metric
-                label="Água"
-                value={format.number(model.nutrition.waterMl, 0)}
-                suffix="ml"
-              />
-              <Metric
-                label="Proteína"
-                value={model.nutrition.totals.values.protein == null
-                  ? '—'
-                  : format.number(Math.round(model.nutrition.totals.values.protein), 0)}
-                suffix={model.nutrition.totals.values.protein == null ? undefined : 'g'}
-              />
-            </div>
-          </Card>
-        ) : null}
-
-        {model.nutritionGoals.map((progress) => (
-          <button
-            key={progress.goal.id}
-            type="button"
-            className="goal-card"
-            data-complete={String(progress.complete)}
-            onClick={() => navigate('/alimentacao')}
-          >
-            <div className="row row-between">
-              <span className="title">{progress.goal.title}</span>
-              <span className="t-num">
-                {progress.current == null ? '—' : `${Math.round(progress.ratio * 100)}%`}
-              </span>
-            </div>
-            <ProgressBar ratio={progress.ratio} />
+            <ProgressBar ratio={row.ratio} />
           </button>
         ))}
       </div>

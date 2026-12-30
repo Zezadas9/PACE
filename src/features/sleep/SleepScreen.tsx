@@ -87,6 +87,7 @@ export function SleepScreen(): ReactElement {
     <Screen>
       <PageHeader
         eyebrow="Descanso"
+        art="sono"
         title="Sono"
         subtitle="Como dormiste esta noite."
       />

@@ -11,8 +11,9 @@ import { bmi, bmiBand } from '../../domain/metrics';
 import { DateField } from '../../ui/DateField';
 import { Field, Input, Segmented } from '../../ui/form';
 import { Metric } from '../../ui/data';
-import { Card, Chip, Tag } from '../../ui/primitives';
-import { PaceLogo } from '../../ui/Logo';
+import { Card, Chip } from '../../ui/primitives';
+import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
+import { PaceMark } from '../../ui/Logo';
 import type { OnboardingForm } from './useOnboardingForm';
 
 function toNumber(raw: string): number | null {
@@ -21,17 +22,31 @@ function toNumber(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+/** As áreas da aplicação, cada uma na sua cor. */
+const MOSAIC: ReadonlyArray<[string, BrandIconName]> = [
+  ['gold', 'melhor-sequencia'], ['blue', 'hidratacao'], ['coral', 'treinos'], ['cyan', 'bicicleta'],
+  ['violet', 'sono'], ['orange', 'sequencia'], ['green', 'alimentacao'], ['blue', 'agenda'],
+  ['teal', 'hiking'], ['coral', 'corrida'], ['pink', 'ia'], ['gold', 'objetivos'],
+];
+
 export function WelcomeStep(): ReactElement {
   return (
     <div className="ob-hero">
-      <PaceLogo size={84} animated />
-      <p className="claim balance">Organiza o teu ritmo — hábitos, treino e movimento num só sítio.</p>
-      <div className="pillars">
-        <Tag label="Hábitos" />
-        <Tag label="Treino" />
-        <Tag label="Atividade" />
-        <Tag label="Alimentação" />
+      <div className="ob-mosaic" aria-hidden="true">
+        <div className="ob-mosaic-grid">
+          {MOSAIC.map(([tone, icon], index) => (
+            <span key={index} className="ob-mosaic-tile" data-tone={tone}>
+              <BrandIcon name={icon} size={92} />
+            </span>
+          ))}
+        </div>
       </div>
+      <div className="ob-brand">
+        <PaceMark size={30} animated title="PACE" />
+        <span className="pace-wordmark" aria-hidden="true">PACE</span>
+      </div>
+      <h1 className="claim balance">Treino, comida e sono no mesmo sítio.</h1>
+      <p className="muted">Regista com um toque e vê o teu dia inteiro.</p>
     </div>
   );
 }

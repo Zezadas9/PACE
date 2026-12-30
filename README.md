@@ -670,13 +670,29 @@ npm install --no-save jpeg-js pngjs && npm run icons:build
 
 ### Cor
 
-A paleta segue o mark: um interface essencialmente monocromático com **um só
-acento vivo**, em vez de um campo de tons médios que não se comprometem. Os
-neutros são ligeiramente frios, o que lê como produto e não como cinzento por
-omissão. O calor fica onde significa alguma coisa — a sequência.
+Os fundos e o texto são neutros, a preto ou a branco, e **cada área tem a sua
+cor**: Hoje laranja, Agenda azul, Treino coral, Atividade verde-água, Alimentação
+verde, Sono violeta, Conquistas ouro, IA púrpura e Perfil ciano. É a cor do ícone
+da área, e é ela o acento do ecrã inteiro — a luz do topo, o botão principal, os
+anéis, as barras e o separador ativo. Antes era tudo a preto e branco, e o treino,
+a comida e o sono pareciam o mesmo ecrã com outro título.
 
-Tudo isto vive em tokens (`tokens.css` define a base, `polish.css` afina-a);
-nenhum componente escreve uma cor.
+`app/area.ts` diz em que área se está, a moldura escreve-a em `data-area` na raiz,
+e `styles/areas.css` troca o acento. Uma peça que não é da cor do ecrã leva
+`data-tone`: a água é azul em todo o lado. No tema claro as cores são fundas e
+levam texto branco; no escuro são claras e levam texto preto, sempre com contraste
+de 4,5:1 ou mais.
+
+Tudo isto vive em tokens (`tokens.css` define a base, `polish.css` afina-a,
+`areas.css` dá-lhe cor); nenhum componente escreve uma cor.
+
+### O dia em blocos
+
+O Hoje abre com a sequência e, logo a seguir, cinco blocos (`DayTiles.tsx`):
+treino, refeições, água, movimento e sono, com os números de hoje. Tocar no bloco
+abre a área; o botão regista logo ali. O que não foi registado diz-se por
+palavras, nunca com um zero, e a barra — ou a água a subir — só aparece quando há
+uma meta. No primeiro dia não há nada para mostrar, e ficam só os atalhos.
 
 ### Cor com significado
 

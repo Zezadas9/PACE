@@ -118,7 +118,7 @@ export function WaterCard({
   onUndo: () => void;
 }): ReactElement {
   return (
-    <Card>
+    <Card tone="blue">
       <div className="row row-between">
         <div className="grow">
           <p className="t-eyebrow">Água</p>

@@ -46,16 +46,6 @@
 }
 .day-star svg { width: 9px; height: 9px; fill: #fff; stroke: #fff; stroke-width: 2; stroke-linejoin: round; }
 
-.streak-foot { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; gap: var(--s-3); }
-.streak-share {
-  display: inline-flex; align-items: center; gap: var(--s-2);
-  min-height: 2.75rem; padding: 0 var(--s-4);
-  border-radius: var(--r-full);
-  background: var(--c-surface-2);
-  font-size: var(--fs-sm); font-weight: var(--fw-medium);
-}
-.streak-share svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
 .streak-next-bar > span { background: linear-gradient(90deg, var(--flame-o1, #FF8A3D), var(--flame-m1, #FFC04D)); }
 .streak-rung .rung-art { width: min(36px, 100%); }
 

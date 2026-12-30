@@ -84,6 +84,7 @@ export function WorkoutScreen(): ReactElement {
       <Screen>
         <PageHeader
           eyebrow="Força e movimento"
+          art="treinos"
           title="Treino"
           subtitle="Planos, sessões e progressão."
         />

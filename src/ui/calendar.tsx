@@ -146,17 +146,12 @@ export function DateNavigator({
       </button>
       <div className="date-nav-label">
         <span className="t-h2">{label}</span>
+        {showToday ? (
+          <button type="button" className="date-nav-today" onClick={onToday}>Voltar a hoje</button>
+        ) : null}
       </div>
       <button type="button" className="btn-icon" onClick={onNext} aria-label="Seguinte">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
-      </button>
-      <button
-        type="button"
-        className="date-nav-today"
-        onClick={onToday}
-        style={{ visibility: showToday ? 'visible' : 'hidden' }}
-      >
-        Hoje
       </button>
     </div>
   );

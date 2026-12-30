@@ -200,7 +200,7 @@ export function SubscriptionScreen(): ReactElement {
 
   return (
     <Screen>
-      <PageHeader eyebrow="Assinatura" title={title} subtitle={body} />
+      <PageHeader eyebrow="Assinatura" title={title} subtitle={body} art="ia" />
 
       {selling ? plans.map((plan) => {
         const { name, price, body: what, extras } = PLANS[plan];

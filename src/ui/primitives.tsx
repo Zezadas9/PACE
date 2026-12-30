@@ -7,11 +7,13 @@ import { initials } from '../core/utils/format';
 /* --- Card ----------------------------------------------------------------- */
 
 export function Card({
-  children, variant, className, onClick,
+  children, variant, className, tone, onClick,
 }: {
   children: ReactNode;
   variant?: 'quiet' | 'accent-card' | 'flush';
   className?: string;
+  /** Uma cor que não é a da área: a água é azul mesmo na alimentação. */
+  tone?: string;
   onClick?: () => void;
 }): ReactElement {
   const classes = ['card', variant, className].filter(Boolean).join(' ');
@@ -22,7 +24,7 @@ export function Card({
       </button>
     );
   }
-  return <section className={classes}>{children}</section>;
+  return <section className={classes} data-tone={tone}>{children}</section>;
 }
 
 /* --- Section header -------------------------------------------------------- */

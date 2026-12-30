@@ -1,0 +1,355 @@
+/* ============================================================================
+   PACE — A cor de cada área
+   A aplicação era toda a preto e branco, e o treino, a comida e o sono pareciam
+   o mesmo ecrã com outro título. Agora cada área tem a cor do seu ícone, e é
+   essa cor que passa a ser o acento: anéis, barras, vistos e botões leem-na.
+
+   Este ficheiro é o último a entrar, e é o único que diz que cor é de quem.
+   As cores claras (tema escuro) levam texto preto; as fundas (tema claro),
+   branco. Todas passam 4,5:1.
+   ========================================================================== */
+
+:root {
+  --t-orange: #AD420A;  --t-coral: #BE2437;  --t-green: #33700E;  --t-teal: #096E53;
+  --t-blue:   #2058BA;  --t-violet: #5743D0; --t-gold: #835500;   --t-pink: #7A35D1;
+  --t-cyan:   #096D82;
+}
+:root[data-theme='dark'] {
+  --t-orange: #FF9F45;  --t-coral: #FF6B5E;  --t-green: #8BDD4E;  --t-teal: #2FD6A3;
+  --t-blue:   #6BA4FF;  --t-violet: #9A8CFF; --t-gold: #FFC93D;   --t-pink: #C08BFF;
+  --t-cyan:   #4FD4EE;
+}
+
+[data-area='hoje']        { --area: var(--t-orange); --area-2: var(--t-coral); }
+[data-area='agenda']      { --area: var(--t-blue);   --area-2: var(--t-cyan); }
+[data-area='treino']      { --area: var(--t-coral);  --area-2: var(--t-orange); }
+[data-area='atividade']   { --area: var(--t-teal);   --area-2: var(--t-cyan); }
+[data-area='alimentacao'] { --area: var(--t-green);  --area-2: var(--t-teal); }
+[data-area='sono']        { --area: var(--t-violet); --area-2: var(--t-blue); }
+[data-area='conquistas']  { --area: var(--t-gold);   --area-2: var(--t-orange); }
+[data-area='ia']          { --area: var(--t-pink);   --area-2: var(--t-cyan); }
+[data-area='perfil']      { --area: var(--t-cyan);   --area-2: var(--t-blue); }
+
+/* A mesma cor em peças soltas: um bloco de água é azul em qualquer ecrã. */
+[data-tone='orange'] { --tone: var(--t-orange); }
+[data-tone='coral']  { --tone: var(--t-coral); }
+[data-tone='green']  { --tone: var(--t-green); }
+[data-tone='teal']   { --tone: var(--t-teal); }
+[data-tone='blue']   { --tone: var(--t-blue); }
+[data-tone='violet'] { --tone: var(--t-violet); }
+[data-tone='gold']   { --tone: var(--t-gold); }
+[data-tone='pink']   { --tone: var(--t-pink); }
+[data-tone='cyan']   { --tone: var(--t-cyan); }
+:is(.card, .goal-card)[data-tone] { --c-accent: var(--tone); }
+
+:root[data-area] {
+  --c-accent:      var(--area);
+  --c-accent-ink:  var(--area);
+  --c-accent-soft: color-mix(in srgb, var(--area) 15%, var(--c-surface));
+  --c-on-accent:   #FFFFFF;
+  /* Quanto da cor entra nos fundos. O branco aguenta menos do que o preto. */
+  --wash: 15%;
+  --field: 17%;
+  --field-2: 7%;
+  /* O texto secundário sobre cor: o cinzento da casa desaparecia nela. */
+  --c-ink-tint: color-mix(in srgb, var(--c-ink) 84%, transparent);
+}
+:root[data-theme='dark'][data-area] {
+  --c-on-accent: #0B0B0D;
+  --wash: 32%;
+  --field: 36%;
+  --field-2: 13%;
+}
+
+/* --- A luz no topo ---------------------------------------------------------------
+   Rola com o conteúdo, e não mexe: um fundo animado custava bateria. */
+
+.screen { isolation: isolate; }
+.screen::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 22rem;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      115% 100% at 100% 0%,
+      color-mix(in srgb, var(--area) var(--wash), transparent),
+      color-mix(in srgb, var(--area) calc(var(--wash) * 0.45), transparent) 38%,
+      transparent 78%
+    ),
+    radial-gradient(
+      95% 80% at 0% 0%,
+      color-mix(in srgb, var(--area-2) calc(var(--wash) * 0.7), transparent),
+      color-mix(in srgb, var(--area-2) calc(var(--wash) * 0.28), transparent) 42%,
+      transparent 80%
+    );
+}
+
+/* --- Cabeçalhos ------------------------------------------------------------------ */
+
+/* O espaço já vem da pilha: com margem por cima ficava um buraco antes do conteúdo. */
+.page-head, .today-hero, .date-nav { margin-bottom: 0; }
+.stack-8 { gap: 1.75rem; }
+
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
+.page-head > .grow > .t-title { font-size: 2.125rem; }
+.page-head-art { flex: none; margin-block: -0.5rem; }
+.today-hero { align-items: center; }
+:is(.page-head, .today-hero, .coach-head) :is(.t-eyebrow, .muted) { color: var(--c-ink-2); }
+
+/* As setas ficam nas pontas; "Hoje" aparece por baixo da data, e só noutro dia. */
+.date-nav-label { display: flex; flex-direction: column; align-items: center; }
+.date-nav-today {
+  min-height: 2.75rem;
+  /* 44 px para o dedo, sem afastar a data do que vem a seguir. */
+  margin-block: -0.5rem -0.9rem;
+  padding: 0 var(--s-3);
+  background: none;
+  color: var(--c-accent);
+}
+
+/* --- Botões, separadores e barra --------------------------------------------------- */
+
+.btn-primary, .fab, .today-cta, .workout-play {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+.btn-primary { box-shadow: 0 10px 26px -14px var(--area); }
+.fab { box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--area) 70%, transparent); }
+
+.segmented { background: color-mix(in srgb, var(--c-ink) 7%, transparent); }
+.segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--area) 22%, var(--c-surface));
+  box-shadow: none;
+}
+
+.nav-item .brand-icon { opacity: 0.7; filter: saturate(0.4); }
+.nav-item::before { display: none; }
+.nav-item::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0.5rem;
+  width: 3.25rem;
+  height: 2.1rem;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--area) 24%, transparent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 200ms var(--ease), transform 320ms cubic-bezier(0.34, 1.3, 0.5, 1);
+}
+.nav-item { z-index: 0; }
+.nav-item[aria-current='page']::after { opacity: 1; transform: none; }
+.nav-item[aria-current='page'] .brand-icon { transform: scale(1.06); }
+
+.ob-progress > i { background: linear-gradient(90deg, var(--area-2), var(--area)); }
+
+/* --- Os blocos do dia ---------------------------------------------------------------
+   O que o Hoje tem de dizer primeiro: treino, comida, água, movimento e sono, com
+   os números de hoje. Cada bloco abre a sua área, e o botão regista logo. */
+
+.day-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+
+.day-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 9.5rem;
+  /* O nome fica no topo, e o que cresce cresce por baixo dele. */
+  padding: 2.75rem var(--s-4) var(--s-4);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--r-xl);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--tone) var(--field), var(--c-surface)),
+    color-mix(in srgb, var(--tone) var(--field-2), var(--c-surface))
+  );
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.day-tile:has(> .day-tile-open:active) { transform: scale(0.975); }
+.day-tile[data-wide='true'] { grid-column: 1 / -1; min-height: 12rem; }
+
+/* O bloco inteiro é um botão, por baixo do que se lê e do que se carrega. */
+.day-tile-open { position: absolute; inset: 0; border-radius: inherit; }
+.day-tile > span, .day-tile > i, .day-tile-art { pointer-events: none; }
+
+.day-tile-name {
+  position: absolute;
+  top: var(--s-4);
+  left: var(--s-4);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: color-mix(in srgb, var(--tone) 55%, var(--c-ink));
+}
+.day-tile-value {
+  font-family: var(--font-num);
+  font-size: 1.625rem;
+  font-weight: var(--fw-semi);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.day-tile-value small { margin-left: 0.2rem; font-size: var(--fs-sm); font-weight: var(--fw-medium); letter-spacing: 0; }
+.day-tile-value[data-words='true'] { font-size: 1.125rem; letter-spacing: -0.02em; line-height: 1.2; }
+.day-tile[data-wide='true'] .day-tile-value { max-width: 62%; font-size: 1.75rem; }
+.day-tile-sub { margin-top: 0.2rem; font-size: var(--fs-sm); line-height: 1.35; color: var(--c-ink-tint); text-wrap: balance; }
+.day-tile[data-wide='true'] .day-tile-sub { max-width: 62%; }
+
+.day-tile-art { position: absolute; z-index: -1; top: 0.35rem; right: 0.35rem; }
+.day-tile[data-wide='true'] .day-tile-art { top: 50%; right: -0.75rem; margin-top: -5rem; }
+
+/* A água enche o bloco; o resto tem uma barra. Só com uma meta: sem ela, não há
+   um "cheio" para mostrar. */
+.day-tile-fill {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  border-top: 2px solid color-mix(in srgb, var(--tone) 75%, transparent);
+  transition: height 700ms var(--ease-out);
+}
+.day-tile-bar {
+  height: 5px;
+  margin-top: var(--s-2);
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, var(--tone) var(--ratio), color-mix(in srgb, var(--tone) 24%, transparent) var(--ratio));
+}
+
+.day-tile-add {
+  position: absolute;
+  right: var(--s-3);
+  bottom: var(--s-3);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--c-on-accent);
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.day-tile-add:active { transform: scale(0.88); }
+.day-tile-add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.day-tile:has(.day-tile-add) :is(.day-tile-value, .day-tile-sub, .day-tile-bar) { max-width: calc(100% - 3rem); }
+
+.day-tile-actions { position: relative; display: flex; gap: var(--s-2); margin-top: var(--s-4); }
+.day-tile-actions button {
+  min-height: 2.75rem;
+  padding: 0 var(--s-5);
+  border-radius: var(--r-full);
+  background: var(--tone);
+  color: var(--c-on-accent);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+}
+.day-tile-actions button + button {
+  background: color-mix(in srgb, var(--c-surface) 55%, transparent);
+  color: var(--c-ink);
+}
+
+@media (max-width: 360px) {
+  .day-tile-art { transform: scale(0.74); transform-origin: 100% 0; }
+  .day-tile[data-wide='true'] .day-tile-art { transform-origin: 100% 40%; }
+  .page-head-art { margin-right: -0.75rem; transform: scale(0.8); transform-origin: 100% 0; }
+}
+
+/* --- A sequência, mais curta ---------------------------------------------------------- */
+
+.streak {
+  padding: var(--s-4);
+  border-radius: var(--r-xl);
+  border-color: transparent;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--c-ember) var(--field), var(--c-surface)),
+    color-mix(in srgb, var(--c-ember) var(--field-2), var(--c-surface)) 70%
+  );
+}
+.streak-count { font-size: 2.75rem; font-weight: var(--fw-semi); }
+.streak-count span, .streak .muted { color: var(--c-ink-tint); }
+.streak-share-icon {
+  position: absolute;
+  top: var(--s-2);
+  right: var(--s-2);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--c-ink-tint);
+}
+.streak-share-icon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- Os atalhos e os tipos de atividade ----------------------------------------------- */
+
+.quick-art, .start-tile { border-color: transparent; }
+.quick-art { background: color-mix(in srgb, var(--tone, var(--area)) 18%, var(--c-surface)); }
+.start-tile {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--tone, var(--area)) var(--field), var(--c-surface)),
+    color-mix(in srgb, var(--tone, var(--area)) var(--field-2), var(--c-surface))
+  );
+}
+
+/* --- A entrada --------------------------------------------------------------------------
+   A primeira coisa que alguém vê: as áreas todas, às cores, a sair do ecrã. */
+
+.ob[data-step='0'] .ob-top { display: none; }
+.ob[data-step='0'] .ob-lede { display: none; }
+.ob[data-step='0'] .ob-body { display: flex; }
+.ob[data-step='0'] .ob-foot { padding-top: var(--s-5); }
+
+.ob-hero { gap: var(--s-3); padding-block: 0; justify-content: flex-end; min-width: 0; }
+.ob-mosaic {
+  flex: 1;
+  position: relative;
+  min-height: 15rem;
+  margin: calc((var(--safe-top) + var(--s-6)) * -1) calc(var(--gutter) * -1) 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+}
+.ob-mosaic-grid {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(4, 8.25rem);
+  gap: var(--s-3);
+  transform: translate(-50%, -52%) rotate(-11deg);
+}
+.ob-mosaic-tile {
+  display: grid;
+  place-items: center;
+  height: 8.25rem;
+  border-radius: 2rem;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--tone) 78%, var(--c-bg)),
+    color-mix(in srgb, var(--tone) 40%, var(--c-bg))
+  );
+}
+/* Colunas desencontradas: uma grelha certinha parecia um teclado. */
+.ob-mosaic-tile:nth-child(4n + 2), .ob-mosaic-tile:nth-child(4n + 4) { transform: translateY(-2.75rem); }
+
+.ob-brand { display: flex; align-items: center; gap: var(--s-3); color: var(--c-ink); }
+.ob-brand .pace-wordmark { font-size: 1.25rem; text-indent: 0; }
+.ob-hero .claim {
+  margin-top: 0;
+  max-width: none;
+  font-size: 2.125rem;
+  font-weight: var(--fw-semi);
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  color: var(--c-ink);
+}
+
+@media (max-height: 640px) {
+  .ob-mosaic { min-height: 11rem; }
+  .ob-hero .claim { font-size: 1.75rem; }
+}

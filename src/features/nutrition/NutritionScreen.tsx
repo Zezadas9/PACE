@@ -188,6 +188,7 @@ export function NutritionScreen(): ReactElement {
         <PageHeader
           eyebrow={view === 'plan' ? 'Plano' : longDate(date)}
           title="Alimentação"
+          art="alimentacao"
           subtitle="Refeições, água e o que ficou registado."
         />
 

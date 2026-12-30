@@ -99,7 +99,7 @@ export function OnboardingScreen(): ReactElement {
 
   return (
     <div className="screen" data-state="entering">
-      <div className="ob">
+      <div className="ob" data-step={form.step}>
         <div className="ob-top" style={{ visibility: form.step === 0 ? 'hidden' : 'visible' }}>
           <IconButton icon="chevronLeft" label="Voltar" onClick={form.back} />
           <div className="ob-progress">

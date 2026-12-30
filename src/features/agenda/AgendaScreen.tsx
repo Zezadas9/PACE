@@ -24,6 +24,7 @@ import {
 } from '../../services/agenda';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
 import { Screen } from '../../app/navigation/Screen';
+import { PageHeader } from '../../ui/page';
 import { DateNavigator } from '../../ui/calendar';
 import { Fab } from '../../ui/Fab';
 import { Segmented } from '../../ui/form';
@@ -156,15 +157,13 @@ export function AgendaScreen(): ReactElement {
   return (
     <>
       <Screen>
-        <header className="page-head">
-          <h1 className="t-eyebrow">Agenda</h1>
-          <Segmented
-            ariaLabel="Escala da agenda"
-            value={view}
-            options={AGENDA_VIEW_OPTIONS}
-            onChange={setView}
-          />
-        </header>
+        <PageHeader eyebrow="Hábitos, tarefas e eventos" title="Agenda" art="agenda" />
+        <Segmented
+          ariaLabel="Escala da agenda"
+          value={view}
+          options={AGENDA_VIEW_OPTIONS}
+          onChange={setView}
+        />
 
         <DateNavigator
           label={label}

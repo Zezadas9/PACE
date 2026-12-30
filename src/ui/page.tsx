@@ -1,24 +1,30 @@
 /** Page chrome shared by the secondary tabs. */
 
 import type { ReactElement } from 'react';
+import { BrandIcon, type BrandIconName } from './BrandIcon';
 import { SectionHeader } from './primitives';
 
 export function PageHeader({
-  eyebrow, title, subtitle,
+  eyebrow, title, subtitle, art,
 }: {
   eyebrow: string;
   title: string;
   subtitle?: string;
+  /** O ícone da área, em grande. */
+  art?: BrandIconName;
 }): ReactElement {
   return (
     <header className="page-head">
-      <p className="t-eyebrow">{eyebrow}</p>
-      <h1 className="t-title">{title}</h1>
-      {subtitle ? (
-        <p className="muted" style={{ marginTop: '0.5rem' }}>
-          {subtitle}
-        </p>
-      ) : null}
+      <div className="grow">
+        <p className="t-eyebrow">{eyebrow}</p>
+        <h1 className="t-title">{title}</h1>
+        {subtitle ? (
+          <p className="muted" style={{ marginTop: '0.35rem' }}>
+            {subtitle}
+          </p>
+        ) : null}
+      </div>
+      {art ? <BrandIcon name={art} size={88} className="page-head-art" /> : null}
     </header>
   );
 }

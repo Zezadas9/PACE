@@ -74,13 +74,6 @@
   color: var(--c-ink-2);
   max-width: 20ch;
 }
-.ob-hero .pillars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin-top: var(--s-4);
-}
-
 /* The animated pace mark: four bars settling into rhythm. */
 .pace-mark { display: flex; align-items: flex-end; gap: 6px; height: 44px; }
 .pace-mark i {
@@ -256,8 +249,6 @@
 }
 
 /* The hero centres the lockup and gives it room to breathe. */
-.ob-hero .pace-logo { margin-bottom: var(--s-2); }
-.ob-hero .claim { margin-top: var(--s-2); }
 
 /* --- Escolha de tema (onboarding) -------------------------------------------------
    Dois cartões que mostram o que vão fazer, em vez de dois rótulos. */

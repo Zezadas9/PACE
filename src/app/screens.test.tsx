@@ -268,6 +268,31 @@ describe('uma playlist privada do Spotify', () => {
   });
 });
 
+describe('os blocos do dia', () => {
+  it('dizem o que há hoje, sem zeros para o que não foi registado', async () => {
+    await open('/hoje', week);
+    const tiles = document.querySelector('.day-tiles')!.textContent!;
+    expect(tiles).toContain('5,0km');
+    expect(tiles).toContain('O que comeste?');
+    expect(tiles).toContain('Como dormiste?');
+    expect(tiles).not.toMatch(/(^|[^\d,])0(ml|kcal|km)/);
+  });
+
+  it('a água regista-se ali mesmo', async () => {
+    await open('/hoje', week);
+    await tap('Juntar 250 ml de água');
+    expect(window.location.hash).toBe('#/hoje');
+    expect(document.querySelector('.day-tiles')!.textContent).toContain('250ml');
+  });
+
+  it('a cor do ecrã é a da área', async () => {
+    await open('/hoje', week);
+    expect(document.documentElement.dataset.area).toBe('hoje');
+    await go('/sono');
+    expect(document.documentElement.dataset.area).toBe('sono');
+  });
+});
+
 describe('os hábitos', () => {
   it('criam-se a partir do Hoje', async () => {
     await open('/hoje', (repos) => {

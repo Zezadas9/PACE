@@ -44,7 +44,7 @@ export function RewardsScreen(): ReactElement {
   return (
     <>
       <Screen>
-        <PageHeader eyebrow={`${format.number(model.points, 0)} pontos`} title="Conquistas" />
+        <PageHeader eyebrow={`${format.number(model.points, 0)} pontos`} title="Conquistas" art="melhor-sequencia" />
 
         <Card>
           <LevelBar level={model.level} />

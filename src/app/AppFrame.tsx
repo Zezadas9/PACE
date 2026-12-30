@@ -5,7 +5,7 @@
  * hardware back button and the flush-on-background rule.
  */
 
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, type ReactElement } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import {
   ACTIVITY_SESSION_PATH, ONBOARDING_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
@@ -15,6 +15,7 @@ import { useNowPlaying } from '../features/music/player';
 import { DoneHost } from '../features/rewards/DoneSheet';
 import { RewardWatcher } from '../features/rewards/RewardWatcher';
 import { FLAME_PALETTES, flameVars } from '../ui/art';
+import { areaOf } from './area';
 import { TabBar } from './navigation/TabBar';
 import { useHardwareBack } from './navigation/useHardwareBack';
 import {
@@ -42,6 +43,7 @@ export function AppFrame(): ReactElement {
 
   useHardwareBack();
   useTheme();
+  useAreaColor(location.pathname);
   useFlameColor();
   useAudioUnlock();
   useFlushOnBackground();
@@ -105,6 +107,12 @@ function useTheme(): void {
     void platform.device.setStatusBarStyle(preferences.theme === 'dark' ? 'dark' : 'light');
     return () => window.clearTimeout(timer);
   }, [platform, preferences.theme]);
+}
+
+/** A cor da área, na raiz: as folhas que sobem de baixo vivem fora da moldura. */
+function useAreaColor(pathname: string): void {
+  const area = areaOf(pathname);
+  useLayoutEffect(() => { document.documentElement.setAttribute('data-area', area); }, [area]);
 }
 
 /**
