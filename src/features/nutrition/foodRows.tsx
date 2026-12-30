@@ -17,12 +17,15 @@ export function toQuantity(raw: string): number {
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
+export function unitText(quantity: number, unit: Portion['unit']): string {
+  if (unit === 'portion') return quantity === 1 ? 'porção' : 'porções';
+  if (unit === 'unit') return quantity === 1 ? 'unidade' : 'unidades';
+  return FOOD_UNIT_LABELS[unit];
+}
+
 /** "1 unidade", "150 g", "2 porções". */
 export function portionText({ quantity, unit }: Portion): string {
-  const amount = format.number(quantity, Number.isInteger(quantity) ? 0 : 1);
-  if (unit === 'portion') return `${amount} ${quantity === 1 ? 'porção' : 'porções'}`;
-  if (unit === 'unit') return `${amount} ${quantity === 1 ? 'unidade' : 'unidades'}`;
-  return `${amount} ${FOOD_UNIT_LABELS[unit]}`;
+  return `${format.number(quantity, Number.isInteger(quantity) ? 0 : 1)} ${unitText(quantity, unit)}`;
 }
 
 export function itemKcal(item: { food: Food } & Portion): number | null {

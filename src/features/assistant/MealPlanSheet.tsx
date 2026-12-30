@@ -7,7 +7,7 @@
  */
 
 import { useMemo, useState, type ReactElement } from 'react';
-import { FOOD_UNIT_LABELS, MEAL_LABELS } from '../../core/constants';
+import { MEAL_LABELS } from '../../core/constants';
 import * as format from '../../core/utils/format';
 import type { MealDraft } from '../../domain/coach/types';
 import { proposedFood } from '../../services/coach';
@@ -15,7 +15,7 @@ import { useApp } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button, IconButton } from '../../ui/primitives';
 import { Input } from '../../ui/form';
-import { asText, itemKcal, toQuantity } from '../nutrition/foodRows';
+import { asText, itemKcal, toQuantity, unitText } from '../nutrition/foodRows';
 
 export function MealPlanSheet({
   draft, onConfirm, onClose,
@@ -78,7 +78,10 @@ export function MealPlanSheet({
             return (
               <div className="plan-row" key={`${item.foodName}-${index}`}>
                 <div className="row row-between">
-                  <span className="title">{item.foodName}</span>
+                  <div className="grow">
+                    <p className="title">{item.foodName}</p>
+                    <p className="t-sm muted">{kcal == null ? 'Sem calorias conhecidas' : format.kcal(kcal)}</p>
+                  </div>
                   <IconButton
                     icon="trash"
                     label={`Tirar ${item.foodName}`}
@@ -92,12 +95,11 @@ export function MealPlanSheet({
                     inputMode="decimal"
                     value={rows[index]!.raw}
                     maxLength={6}
-                    unit={FOOD_UNIT_LABELS[item.unit]}
                     ariaLabel={`Quantidade de ${item.foodName}`}
                     onChange={(value) => write(index, value.replace(/[^\d.,]/g, ''))}
                   />
                   <IconButton icon="plus" label={`Mais ${item.foodName}`} onClick={() => bump(step)} />
-                  <span className="t-sm muted grow">{format.kcal(kcal)}</span>
+                  <span className="t-sm muted">{unitText(item.quantity, item.unit)}</span>
                 </div>
               </div>
             );

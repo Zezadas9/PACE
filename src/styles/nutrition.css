@@ -132,8 +132,10 @@
   align-items: center;
   gap: var(--s-2);
 }
-.meal-amount .input { width: 5.5rem; }
-.meal-amount .grow { text-align: right; white-space: nowrap; }
+.meal-amount .input {
+  width: 5.5rem;
+  text-align: center;
+}
 .chips.center { justify-content: center; }
 .macro-line {
   display: grid;
