@@ -21,6 +21,7 @@ import './styles/rewards.css';
 import './styles/art.css';
 import './styles/hues.css';
 import './styles/player.css';
+import './styles/month.css';
 import './styles/areas.css';
 
 const container = document.getElementById('root');

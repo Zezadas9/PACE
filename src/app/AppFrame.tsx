@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, type ReactElement } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import {
-  ACTIVITY_SESSION_PATH, ONBOARDING_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
+  ACTIVITY_SESSION_PATH, MONTH_PATH, ONBOARDING_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
 } from '../core/constants';
 import { MusicPlayer } from '../features/music/MusicPlayer';
 import { useNowPlaying } from '../features/music/player';
@@ -37,6 +37,7 @@ export function AppFrame(): ReactElement {
   const bare = location.pathname === ONBOARDING_PATH
     || location.pathname === SESSION_PATH
     || location.pathname === ACTIVITY_SESSION_PATH
+    || location.pathname.startsWith(`${MONTH_PATH}/`)
     || location.pathname === SUBSCRIPTION_PATH;
 
   const music = useNowPlaying() !== null;

@@ -6,8 +6,10 @@
  * ali devia ser uma surpresa para quem a publicou.
  */
 
-import type { FlameColor } from '../../core/types';
+import type { DistanceUnit, FlameColor } from '../../core/types';
 import * as format from '../../core/utils/format';
+import { MONTHS_LONG, monthOf } from '../../core/utils/date';
+import type { MonthRecap } from '../../domain/month';
 import type { Badge, Level } from '../../domain/rewards';
 import type { SportId } from '../../domain/sport';
 import type { StreakDay, StreakDetail } from '../../domain/streak';
@@ -28,6 +30,8 @@ export interface ShareCard {
   line?: string;
   stats?: ReadonlyArray<{ value: string; label: string }>;
   week?: ReadonlyArray<Pick<StreakDay, 'weekday' | 'kept' | 'rested'>>;
+  /** Os dias de um mês, no lugar do desenho. */
+  month?: MonthRecap['days'];
   /** As duas cores da imagem, clara e escura. */
   tint: readonly [string, string];
   /** A cor escolhida para a chama, quando o desenho é uma. */
@@ -106,5 +110,26 @@ export function levelCard(level: Level, points: number): ShareCard {
     big: level.name,
     line: `${format.number(points, 0)} pontos`,
     tint: ['#FFC83D', '#C2410C'],
+  };
+}
+
+/** O mês numa imagem: os dias em que se fez alguma coisa, e os números maiores. */
+export function monthCard(recap: MonthRecap, unit: DistanceUnit): ShareCard {
+  const name = MONTHS_LONG[monthOf(recap.month)] ?? '';
+  const { outings, workouts, sleep } = recap;
+  const stats = [
+    outings?.distanceM ? { value: format.distance(outings.distanceM, unit), label: 'distância' } : null,
+    workouts ? { value: String(workouts.count), label: workouts.count === 1 ? 'treino' : 'treinos' } : null,
+    recap.bestRun > 1 ? { value: String(recap.bestRun), label: 'dias seguidos' } : null,
+    sleep?.goodNights ? { value: String(sleep.goodNights), label: 'noites de 7 h' } : null,
+  ].filter((entry): entry is { value: string; label: string } => entry !== null);
+  return {
+    month: recap.days,
+    eyebrow: `O meu ${name}`,
+    ...(recap.activeDays > 0
+      ? { big: String(recap.activeDays), unit: recap.activeDays === 1 ? 'dia ativo' : 'dias ativos' }
+      : { big: name.charAt(0).toUpperCase() + name.slice(1) }),
+    stats,
+    tint: ['#FF9F45', '#BE2437'],
   };
 }

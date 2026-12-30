@@ -15,6 +15,7 @@ import { PageHeader } from '../../ui/page';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { badgeCard, levelCard, streakCard, type ShareCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
+import { MonthsSection } from '../month/MonthCards';
 import { MilestoneTrack, StreakStats } from '../today/StreakCard';
 import { FlamePicker } from './FlamePicker';
 import { LevelBar, MissionRow } from './MissionsCard';
@@ -86,6 +87,8 @@ export function RewardsScreen(): ReactElement {
             </p>
           </Card>
         </section>
+
+        <MonthsSection />
 
         <section>
           <SectionHeader title="Cor da chama" />

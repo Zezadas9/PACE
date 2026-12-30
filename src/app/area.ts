@@ -15,6 +15,7 @@ const PATHS: ReadonlyArray<[string, Area]> = [
   ['/alimentacao', 'alimentacao'],
   ['/sono', 'sono'],
   ['/conquistas', 'conquistas'],
+  ['/mes', 'conquistas'],
   ['/ia', 'ia'],
   ['/assinatura', 'ia'],
   ['/perfil', 'perfil'],

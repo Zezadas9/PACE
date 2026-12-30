@@ -7,7 +7,7 @@
  */
 
 import type { ShareCard } from './card';
-import { WEEKDAYS_SHORT } from '../../core/utils/date';
+import { fromKey, WEEKDAYS_SHORT } from '../../core/utils/date';
 
 export const SHARE_WIDTH = 1080;
 export const SHARE_HEIGHT = 1920;
@@ -105,6 +105,30 @@ function fitTitle(
   return { lines: [cut === text ? text : `${cut.trimEnd()}…`], size: 60 };
 }
 
+/** O mês em quadrados, de segunda a domingo: a cor é de um dia em que se fez alguma coisa. */
+function calendar(
+  ctx: CanvasRenderingContext2D, card: ShareCard, days: NonNullable<ShareCard['month']>, style: ShareStyle, ink: Ink,
+): void {
+  const cell = 68;
+  const step = 80;
+  const lead = ((fromKey(days[0]?.date)?.getDay() ?? 1) + 6) % 7;
+  const rows = Math.ceil((lead + days.length) / 7);
+  const left = 540 - (step * 6 + cell) / 2;
+  const top = 600 - (step * (rows - 1) + cell) / 2;
+  days.forEach((day, index) => {
+    const x = left + ((lead + index) % 7) * step;
+    const y = top + Math.floor((lead + index) / 7) * step;
+    const fill = ctx.createLinearGradient(x, y, x + cell, y + cell);
+    fill.addColorStop(0, card.tint[0]);
+    fill.addColorStop(1, card.tint[1]);
+    ctx.fillStyle = day.active ? (style === 'cor' ? '#FFFFFF' : fill) : ink.chip;
+    ctx.globalAlpha = day.active || day.counts ? 1 : 0.45;
+    pill(ctx, x, y, cell, cell, 22);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
 /** O desenho vetorial que está no ecrã, passado a imagem. */
 async function rasterize(svg: SVGSVGElement, size: number): Promise<HTMLImageElement> {
   const copy = svg.cloneNode(true) as SVGSVGElement;
@@ -146,7 +170,9 @@ export async function drawShareCard(
   ctx.font = `600 38px ${FONT}`;
   spaced(ctx, card.eyebrow.toLocaleUpperCase('pt-PT'), 540, 310, 9);
 
-  if (svg) {
+  if (card.month) {
+    calendar(ctx, card, card.month, style, ink);
+  } else if (svg) {
     const art = await rasterize(svg, 470);
     ctx.drawImage(art, 305, 365, 470, 470);
   } else if (card.emoji) {
@@ -230,7 +256,9 @@ export async function drawShareCard(
       while (ctx.measureText(stat.value).width > width - 40 && size > 28);
       ctx.fillText(stat.value, x + width / 2, y + 84);
       ctx.fillStyle = ink.faint;
-      ctx.font = `500 32px ${FONT}`;
+      size = 32;
+      do { ctx.font = `500 ${size}px ${FONT}`; size -= 1; }
+      while (ctx.measureText(stat.label).width > width - 24 && size > 20);
       ctx.fillText(stat.label, x + width / 2, y + 134);
     });
   }

@@ -1,0 +1,218 @@
+/* ============================================================================
+   PACE — O resumo do mês
+   Ecrã inteiro e às cores, como uma story. As cores são as fundas nos dois
+   temas: por cima delas o texto é sempre branco, e todas passam 4,5:1.
+   ========================================================================== */
+
+/* --- Os dias do mês ----------------------------------------------------------- */
+
+.month-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--dot-gap, 3px); }
+.month-dots i { aspect-ratio: 1; border-radius: 28%; background: color-mix(in srgb, currentColor 16%, transparent); }
+.month-dots i[data-counts='false'] { opacity: 0.45; }
+.month-dots i[data-on='true'] { background: var(--c-accent); opacity: 1; }
+
+/* --- O ecrã -------------------------------------------------------------------- */
+
+.story {
+  --story: #AD420A;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background:
+    radial-gradient(120% 75% at 85% 0%, var(--story), transparent 75%),
+    linear-gradient(170deg, color-mix(in srgb, var(--story) 88%, #08080B), color-mix(in srgb, var(--story) 40%, #08080B) 92%);
+  transition: background 320ms var(--ease);
+}
+.story[data-tone='coral']  { --story: #BE2437; }
+.story[data-tone='green']  { --story: #33700E; }
+.story[data-tone='teal']   { --story: #096E53; }
+.story[data-tone='blue']   { --story: #2058BA; }
+.story[data-tone='violet'] { --story: #5743D0; }
+.story[data-tone='rose']   { --story: #A81A5E; }
+.story[data-tone='pink']   { --story: #7A35D1; }
+
+.story-bars {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: calc(var(--safe-top) + var(--s-3)) var(--s-4) 0;
+  pointer-events: none;
+}
+.story-bars i { flex: 1; height: 3px; overflow: hidden; border-radius: var(--r-full); background: rgba(255, 255, 255, 0.3); }
+.story-bars i[data-state='done'] { background: #fff; }
+.story-bars b { display: block; height: 100%; background: #fff; transform-origin: 0 50%; animation: story-run 6s linear both; }
+.story[data-held='true'] .story-bars b { animation-play-state: paused; }
+@keyframes story-run { from { transform: scaleX(0); } }
+
+.story-close {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--safe-top) + var(--s-5));
+  right: var(--s-2);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.story-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* As zonas do toque ficam por cima do texto, e deixam livre o botão de fechar. */
+.story-back, .story-next {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.story-back { left: 0; width: 32%; }
+.story-next { right: 0; width: 68%; }
+.story :is(.story-back, .story-next):focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+
+.story-live { display: contents; }
+.story-page {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 0;
+  padding: var(--s-10) var(--s-6) calc(var(--safe-bottom) + var(--s-8));
+  text-align: center;
+}
+.story-page > * { animation: story-rise 520ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.story-page > *:nth-child(2) { animation-name: story-pop; animation-delay: 60ms; }
+.story-page > *:nth-child(3) { animation-delay: 140ms; }
+.story-page > *:nth-child(4) { animation-delay: 260ms; }
+.story-page > *:nth-child(5) { animation-delay: 420ms; }
+.story-page > *:nth-child(6) { animation-delay: 540ms; }
+@keyframes story-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes story-pop { from { opacity: 0; transform: scale(0.7); } }
+
+.story-eyebrow { font-size: var(--fs-body); font-weight: var(--fw-semi); }
+.story-art { display: grid; place-items: center; width: 100%; margin-block: var(--s-4); }
+.story-art .month-dots { width: min(17rem, 74%); --dot-gap: 7px; }
+.story .month-dots i { background: rgba(255, 255, 255, 0.2); }
+.story .month-dots i[data-on='true'] {
+  background: #fff;
+  animation: story-dot 420ms cubic-bezier(0.34, 1.5, 0.5, 1) both;
+  animation-delay: calc(260ms + var(--i) * 26ms);
+}
+@keyframes story-dot { from { opacity: 0; transform: scale(0.3); } }
+
+.story-big {
+  max-width: 100%;
+  font-family: var(--font-num);
+  font-size: clamp(4.5rem, 27vw, 7rem);
+  font-weight: var(--fw-semi);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+.story-big small { display: block; margin-top: var(--s-2); font-size: 1.375rem; font-weight: var(--fw-semi); letter-spacing: -0.02em; line-height: 1.2; }
+.story-big[data-words='true'] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  padding-block: 0.08em;
+  font-size: clamp(2.25rem, 12vw, 3.25rem);
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.story-line { font-size: 1.125rem; font-weight: var(--fw-medium); line-height: 1.4; text-wrap: balance; }
+.story-extra { max-width: 19rem; font-size: var(--fs-body); line-height: 1.45; color: rgba(255, 255, 255, 0.9); text-wrap: balance; }
+.story-line + .story-extra { margin-top: var(--s-4); }
+
+.story-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); width: 100%; max-width: 21rem; margin: var(--s-5) 0; }
+.story-totals > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: var(--s-4) var(--s-3);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.12);
+}
+.story-totals > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.story-totals dt { font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.92); }
+.story-totals dd { margin: 0; font-family: var(--font-num); font-size: 1.625rem; font-weight: var(--fw-semi); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+.story-actions { width: 100%; max-width: 21rem; }
+.story-actions .btn-primary { background: #fff; color: #131418; box-shadow: none; }
+.story-actions .btn-ghost { flex: 1; color: #fff; background: transparent; }
+.story-actions > div { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+.story-actions > div .btn { padding-inline: var(--s-2); white-space: nowrap; }
+
+/* --- Por onde se entra ----------------------------------------------------------- */
+
+.month-invite {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  padding: var(--s-4);
+  border-radius: var(--r-xl);
+  text-align: left;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--area) var(--field), var(--c-surface)),
+    color-mix(in srgb, var(--area-2) var(--field-2), var(--c-surface))
+  );
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.month-invite:active, .month-tile:active { transform: scale(0.98); }
+.month-invite > .month-dots { flex: none; width: 4.25rem; }
+.month-invite > span:nth-child(2) { flex: 1; min-width: 0; }
+.month-invite .title { display: block; font-size: var(--fs-h2); font-weight: var(--fw-semi); letter-spacing: -0.01em; line-height: 1.25; }
+.month-invite .sub { display: block; margin-top: 0.2rem; font-size: var(--fs-sm); line-height: 1.4; color: var(--c-ink-tint); }
+
+.months {
+  display: flex;
+  gap: var(--s-3);
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+.months::-webkit-scrollbar { display: none; }
+.month-tile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  width: 8.75rem;
+  padding: var(--s-4);
+  border-radius: var(--r-lg);
+  text-align: left;
+  scroll-snap-align: start;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--area) var(--field), var(--c-surface)),
+    color-mix(in srgb, var(--area) var(--field-2), var(--c-surface))
+  );
+  transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.month-tile .title { font-weight: var(--fw-semi); }
+.month-tile .title::first-letter { text-transform: uppercase; }
+.month-tile .sub { margin-top: auto; font-size: var(--fs-sm); color: var(--c-ink-tint); }
+
+@media (max-height: 640px) {
+  .story-page { padding-top: var(--s-6); }
+  .story-art .brand-icon { transform: scale(0.75); margin-block: -1rem; }
+  .story-totals { margin-block: var(--s-3); }
+  .story-totals > div { padding-block: var(--s-3); }
+}

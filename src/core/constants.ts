@@ -299,6 +299,8 @@ export const ONBOARDING_PATH = '/onboarding';
 export const DEFAULT_PATH = '/hoje';
 export const SESSION_PATH = '/treino/sessao';
 export const ACTIVITY_SESSION_PATH = '/atividade/sessao';
+/** O resumo de um mês: `/mes/2026-12`. */
+export const MONTH_PATH = '/mes';
 
 /* --- Agenda --------------------------------------------------------------- */
 

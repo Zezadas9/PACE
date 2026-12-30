@@ -185,7 +185,7 @@ function walk(
   from: DayKey,
   today: DayKey,
   span: number,
-  onDay?: (day: DayVerdict) => void,
+  onDay?: (day: DayVerdict, date: DayKey, run: number) => void,
 ): Walk {
   let run = 0;
   let best = 0;
@@ -195,7 +195,6 @@ function walk(
   let cursor = from;
   for (let i = 0; i <= span; i += 1) {
     const day = verdict(cursor);
-    onDay?.(day);
     if (day.kept) {
       run += 1;
       if (run > best) best = run;
@@ -210,6 +209,7 @@ function walk(
         covered = new Set();
       }
     }
+    onDay?.(day, cursor, run);
     cursor = addDaysToKey(cursor, 1);
   }
   return { current: run, best, restDays: rest, covered };
@@ -253,6 +253,32 @@ export function streakStats(
     qualifyingDays,
     restDays,
   };
+}
+
+/**
+ * Até onde chegou a sequência entre dois dias.
+ *
+ * Uma que venha de trás traz os dias que já tinha: é o número que a chama
+ * mostrava nessa altura.
+ */
+export function bestRunBetween(
+  data: ProgressDataset,
+  accountStart: DayKey | null,
+  from: DayKey,
+  to: DayKey,
+  today: DayKey = todayKey(),
+): number {
+  const start = historyStart(accountStart, today);
+  const end = to < today ? to : today;
+  const span = daysBetween(start, end);
+  if (span == null || span < 0) return 0;
+  let best = 0;
+  walk(createDayEvaluator(data), start, today, span, (day, date, run) => {
+    // Só num dia em que se fez alguma coisa: num dia neutro a sequência está
+    // parada, e um mês sem nada feito não chegou a lado nenhum.
+    if (day.kept && date >= from && run > best) best = run;
+  });
+  return best;
 }
 
 /* --- A sequência, vista de perto -------------------------------------------- */

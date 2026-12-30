@@ -38,6 +38,7 @@ import { StreakCard } from './StreakCard';
 import { TrialNotice } from '../subscription/TrialNotice';
 import { AskPace } from '../assistant/AskPace';
 import { BackupNudge } from './BackupNudge';
+import { MonthInvite } from '../month/MonthCards';
 import { WeekCard } from './WeekCard';
 import { FirstRunCard } from './FirstRunCard';
 
@@ -96,6 +97,7 @@ export function TodayScreen(): ReactElement {
     <Screen>
       <Hero model={model} />
       <TrialNotice />
+      <MonthInvite />
       {celebration.perfectDay ? (
         <PerfectDayCard
           essentials={model.essentials}

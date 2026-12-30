@@ -141,6 +141,28 @@ describe('os ecrãs', () => {
     expect(consoleError.mock.calls).toEqual([]);
   });
 
+  it('o resumo do mês passa as páginas, partilha-se e fecha', async () => {
+    const month = todayKey().slice(0, 7);
+    await open(`/mes/${month}`, week);
+    expect(text()).toContain('O teu mês até hoje');
+    const total = document.querySelectorAll('.story-bars i').length;
+    expect(total).toBeGreaterThan(2);
+    for (let page = 1; page < total; page += 1) await tap('Página seguinte');
+    expect(text()).toContain('Até agora');
+    await tap('Ver outra vez');
+    await tap('Fechar');
+    expect(window.location.hash).toBe('#/conquistas');
+    expect(text()).toContain('Os teus meses');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('um mês que não existe ou sem nada volta às conquistas', async () => {
+    await open('/mes/2026-13', week);
+    expect(window.location.hash).toBe('#/conquistas');
+    await go('/mes/2019-01');
+    expect(window.location.hash).toBe('#/conquistas');
+  });
+
   it('o detalhe de uma corrida abre', async () => {
     let id = '';
     await open('/hoje', (repos) => { week(repos); id = repos.activitySessions.all()[0]!.id; });

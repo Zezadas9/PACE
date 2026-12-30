@@ -695,6 +695,8 @@ export interface CelebrationState {
    */
   level: number | null;
   badges: string[];
+  /** O último mês cujo resumo já foi aberto, pelo seu primeiro dia. */
+  month: DayKey | null;
 }
 
 export interface BackupSettings {
