@@ -47,7 +47,7 @@ export interface TripPlace {
 
 export function placeOn(trip: Trip, metres: number): TripPlace {
   const done = Math.min(Math.max(0, metres), trip.metres);
-  const at = trip.stops.findLastIndex((stop) => stop.at <= done);
+  const at = trip.stops.filter((stop) => stop.at <= done).length - 1;
   const last = trip.stops[at]!;
   const next = trip.stops[at + 1] ?? null;
   const part = next ? (done - last.at) / (next.at - last.at) : 0;
