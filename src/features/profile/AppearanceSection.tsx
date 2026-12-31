@@ -24,7 +24,9 @@ export function AppearanceSection(): ReactElement {
     <section>
       <SectionHeader title={t('Língua e aspeto')} />
       <Card>
-        <Field label={t('Língua')}><LanguagePicker /></Field>
+        <div style={{ marginBottom: 'var(--s-5)' }}>
+          <Field label={t('Língua')}><LanguagePicker /></Field>
+        </div>
         <Field label={t('Tema')}>
           <Segmented
             ariaLabel={t('Tema')}
