@@ -1,5 +1,8 @@
 /**
- * Perguntar ao Spotify se uma playlist toca fora da app dele.
+ * Perguntar o nome de uma playlist, e se ela toca fora da app de onde vem.
+ *
+ * Um link não diz o nome. O Spotify e o YouTube dizem-no num endereço público;
+ * a Apple Music e o SoundCloud escrevem-no no próprio link.
  *
  * O leitor vive numa moldura de outro site, e a PACE não pode ver o que lá
  * aparece: uma playlist privada dava um "Page not found" em inglês, e mais nada.
@@ -17,26 +20,56 @@ import type { PlaylistCheck, PlaylistCheckPort } from '../types';
 
 const TIMEOUT_MS = 6000;
 
-export class SpotifyPlaylistCheck implements PlaylistCheckPort {
+const SPOTIFY = 'https://open.spotify.com/oembed?url=';
+const YOUTUBE = 'https://www.youtube.com/oembed?format=json&url=';
+
+export class WebPlaylistCheck implements PlaylistCheckPort {
   async check(url: string): Promise<PlaylistCheck> {
     const embed = embedOf(url);
-    if (!embed || appOfLink(url) !== 'Spotify') return { state: 'unknown' };
-    // O endereço vai sem o que vinha colado ao link: o `si` identifica quem partilhou.
-    const answer = await ask(embed.src.replace('/embed/', '/'));
+    if (!embed) return { state: 'unknown', title: titleInLink(url) };
+    // Os endereços vão sem o que vinha colado ao link: o `si` identifica quem partilhou.
+    if (appOfLink(url) !== 'Spotify') {
+      const answer = await ask(YOUTUBE, youtubePage(embed.src));
+      return answer ? { state: 'ok', title: answer.title } : { state: 'unknown' };
+    }
+    const answer = await ask(SPOTIFY, embed.src.replace('/embed/', '/'));
     if (answer) return { state: 'ok', title: answer.title };
 
     const control = READY_PLAYLISTS.map(readyLink).find((link) => embedOf(link)?.src !== embed.src);
-    return control && await ask(control) ? { state: 'blocked' } : { state: 'unknown' };
+    return control && await ask(SPOTIFY, control) ? { state: 'blocked' } : { state: 'unknown' };
+  }
+}
+
+function youtubePage(src: string): string {
+  const embed = new URL(src);
+  const list = embed.searchParams.get('list');
+  return list
+    ? `https://www.youtube.com/playlist?list=${list}`
+    : `https://www.youtube.com/watch?v=${embed.pathname.split('/').pop()}`;
+}
+
+/** "…/pt/playlist/para-correr/pl.u-abc" traz o nome escrito: "Para correr". */
+function titleInLink(url: string): string | null {
+  const { hostname, pathname } = new URL(url);
+  const slug = hostname === 'music.apple.com'
+    ? /\/(?:playlist|album)\/([^/]+)\/[^/]+/.exec(pathname)?.[1]
+    : hostname.endsWith('soundcloud.com') ? /^\/[^/]+\/sets\/([^/]+)/.exec(pathname)?.[1] : null;
+  if (!slug) return null;
+  try {
+    const words = decodeURIComponent(slug).replace(/-+/g, ' ').trim();
+    return words === '' ? null : words.charAt(0).toUpperCase() + words.slice(1);
+  } catch {
+    return null;
   }
 }
 
 /** `null` quando não houve uma resposta boa, seja qual for a razão. */
-async function ask(link: string): Promise<{ title: string | null } | null> {
+async function ask(service: string, link: string): Promise<{ title: string | null } | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const response = await fetch(
-      `https://open.spotify.com/oembed?url=${encodeURIComponent(link)}`,
+      `${service}${encodeURIComponent(link)}`,
       { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' },
     );
     if (!response.ok) return null;

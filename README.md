@@ -663,6 +663,12 @@ ler. Por isso pergunta-se antes ao endereço público de oEmbed
 toca numa playlist: se for recusada, o ecrã explica porquê e o botão passa a
 abrir a app do Spotify. A mesma pergunta traz o nome da playlist.
 
+**Os nomes.** Um link não diz como se chama a playlist. O Spotify e o YouTube
+dizem-no nesse endereço de oEmbed, e a Apple Music e o SoundCloud escrevem-no no
+próprio link. As que ficam sem nome mostram-se pela app e por um número
+("Playlist do Spotify 2"), e volta a perguntar-se por elas quando se abre a lista.
+O nome muda-se em "Editar", e é lá que se apagam.
+
 **Porque não uma ligação à conta do Spotify.** Desde 2026, uma app nova no
 Spotify só se pode ligar à conta de 5 pessoas, e o acesso alargado é só para
 empresas registadas com 250 000 utilizadores por mês. Um botão "ligar ao

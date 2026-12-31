@@ -3,8 +3,8 @@ import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
 import type { PlaylistCheck, StoragePort } from '../platform/types';
 import {
-  checkPlaylist, createPlaylistFromDraft, deletePlaylist, playlistFromLink, playsHere, runPlaylist,
-  setPlaylistLink,
+  checkPlaylist, createPlaylistFromDraft, deletePlaylist, findNames, playlistFromLink, playlistName, playsHere,
+  renamePlaylist, runPlaylist, setPlaylistLink,
   setWorkoutPlaylist,
 } from './music';
 
@@ -85,6 +85,46 @@ describe('links colados', () => {
     const resultado = playlistFromLink(repos, 'https://example.com/x');
     expect(resultado.ok).toBe(false);
     if (!resultado.ok) expect(resultado.error).toContain('música');
+  });
+});
+
+describe('os nomes', () => {
+  const add = (link: string) => {
+    const result = playlistFromLink(repos, link);
+    if (!result.ok) throw new Error(result.error);
+    return result.playlist.id;
+  };
+  const name = (id: string) => playlistName(repos, repos.playlists.byId(id)!);
+
+  it('duas sem nome distinguem-se, e uma sozinha não leva número', () => {
+    const first = add('https://open.spotify.com/playlist/1');
+    expect(name(first)).toBe('Playlist do Spotify');
+    const second = add('https://open.spotify.com/playlist/2');
+    const other = add('https://www.deezer.com/pt/playlist/3');
+    expect([name(first), name(second)].sort()).toEqual(['Playlist do Spotify 1', 'Playlist do Spotify 2']);
+    expect(name(other)).toBe('Playlist do Deezer');
+  });
+
+  it('dá-se um à mão, e sem ele volta a ser uma por batizar', () => {
+    const id = add('https://open.spotify.com/playlist/1');
+    renamePlaylist(repos, id, '  Pernas ');
+    expect(name(id)).toBe('Pernas');
+    renamePlaylist(repos, id, ' ');
+    expect(name(id)).toBe('Playlist do Spotify');
+  });
+
+  it('volta a procurar-se o das que ficaram sem ele, e só o dessas', async () => {
+    const id = add('https://music.apple.com/pt/playlist/para-correr/pl.u-1');
+    renamePlaylist(repos, add('https://open.spotify.com/playlist/9'), 'A minha');
+    const asked: string[] = [];
+    const port = { check: async (url: string): Promise<PlaylistCheck> => { asked.push(url); return { state: 'unknown', title: 'Para correr' }; } };
+    findNames(repos, port);
+    findNames(repos, port);
+    await Promise.resolve();
+    expect(asked).toEqual(['https://music.apple.com/pt/playlist/para-correr/pl.u-1']);
+    expect(name(id)).toBe('Para correr');
+    // Não se saber se toca aqui não quer dizer que não toque.
+    expect(repos.playlists.byId(id)?.playsHere).not.toBe(false);
   });
 });
 

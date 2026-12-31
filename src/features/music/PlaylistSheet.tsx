@@ -11,7 +11,8 @@ import { useMemo, useState, type ReactElement } from 'react';
 import type { MusicApp } from '../../core/types';
 import { MUSIC_APPS, appOfLink, trackSearchLink } from '../../domain/music';
 import {
-  checkPlaylist, deletePlaylist, musicApp, playlistOf, playsHere, setMusicApp, setPlaylistLink,
+  checkPlaylist, deletePlaylist, isUnnamed, musicApp, playlistName, playlistOf, playsHere, renamePlaylist,
+  setMusicApp, setPlaylistLink,
 } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -43,10 +44,12 @@ export function PlaylistSheet({
 
   const playlist = useMemo(() => playlistOf(repos, playlistId), [repos, playlistId, version]);
   const app = useMemo(() => musicApp(repos), [repos, version]);
+  const [name, setName] = useState(playlist && !isUnnamed(playlist) ? playlist.title : '');
   const [link, setLink] = useState(playlist?.url ?? '');
   const [error, setError] = useState<string | null>(null);
 
   if (!playlist) return null;
+  const title = playlistName(repos, playlist);
 
   const saveLink = (): void => {
     const result = setPlaylistLink(repos, playlist.id, link);
@@ -62,7 +65,7 @@ export function PlaylistSheet({
   const remove = (): void => {
     void (async () => {
       const ok = await confirm({
-        title: 'Apagar a playlist?',
+        title: `Apagar “${title}”?`,
         body: 'Sai também dos treinos onde estava. A playlist na tua app de música fica.',
         confirmLabel: 'Apagar',
         danger: true,
@@ -77,7 +80,7 @@ export function PlaylistSheet({
 
   return (
     <Sheet
-      title={playlist.title}
+      title={title}
       subtitle={[
         count > 0 ? `${count} ${count === 1 ? 'música' : 'músicas'}` : null,
         playlist.source === 'ai' ? 'sugerida pela IA' : null,
@@ -90,7 +93,7 @@ export function PlaylistSheet({
           {playlist.url && playsHere(playlist) ? (
             <Button
               variant="primary" icon="play" label="Ouvir aqui"
-              onClick={() => { playHere(playlist.url as string, playlist.title); onClose(); }}
+              onClick={() => { playHere(playlist.url as string, title); onClose(); }}
             />
           ) : playlist.url ? (
             <Button
@@ -146,6 +149,13 @@ export function PlaylistSheet({
             </ol>
           </>
         ) : null}
+
+        <Field label="Nome">
+          <Input
+            value={name} placeholder={title} maxLength={80}
+            onChange={(next) => { setName(next); renamePlaylist(repos, playlist.id, next); }}
+          />
+        </Field>
 
         <Field
           label="Link da playlist"

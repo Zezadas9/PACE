@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SpotifyPlaylistCheck } from './playlistCheck';
+import { WebPlaylistCheck } from './playlistCheck';
 
 const MINE = 'https://open.spotify.com/playlist/1aBcDeFgHiJkLmNoPqRsTu?si=quem-partilhou';
-const port = new SpotifyPlaylistCheck();
+const port = new WebPlaylistCheck();
 
 /** O Spotify, a responder a umas e a recusar outras como o browser o vê. */
 function spotify(answer: (id: string) => Response | null): string[] {
@@ -36,9 +36,24 @@ describe('perguntar se uma playlist toca fora do Spotify', () => {
     expect(await port.check(MINE)).toEqual({ state: 'unknown' });
   });
 
-  it('não pergunta nada por links de outras apps', async () => {
+  it('pergunta o nome ao YouTube, sem levar o que vinha colado ao link', async () => {
+    const asked = spotify(() => Response.json({ title: 'Corrida' }));
+    expect(await port.check('https://music.youtube.com/playlist?list=PLabcdef123&si=quem')).toEqual({ state: 'ok', title: 'Corrida' });
+    expect(await port.check('https://youtu.be/dQw4w9WgXcQ?si=quem')).toEqual({ state: 'ok', title: 'Corrida' });
+    expect(asked).toEqual([
+      'https://www.youtube.com/playlist?list=PLabcdef123', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    ]);
+  });
+
+  it('nas outras apps lê o nome no próprio link, e não pergunta nada', async () => {
     const asked = spotify(() => Response.json({}));
-    expect(await port.check('https://youtu.be/dQw4w9WgXcQ')).toEqual({ state: 'unknown' });
+    const names: Array<[string, string | null]> = [
+      ['https://music.apple.com/pt/playlist/para-correr-%C3%A0-chuva/pl.u-abc', 'Para correr à chuva'],
+      ['https://music.apple.com/pt/playlist/pl.u-abc', null],
+      ['https://soundcloud.com/alguem/sets/treino-de-pernas', 'Treino de pernas'],
+      ['https://www.deezer.com/pt/playlist/123', null],
+    ];
+    for (const [link, title] of names) expect(await port.check(link)).toEqual({ state: 'unknown', title });
     expect(asked).toEqual([]);
   });
 });

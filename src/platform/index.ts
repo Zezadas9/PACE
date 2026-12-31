@@ -36,7 +36,7 @@ import { WebChatFilesPort } from './web/chatFiles';
 import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
 import type { Platform } from './types';
 import { WebScannerPort } from './web/scanner';
-import { SpotifyPlaylistCheck } from './web/playlistCheck';
+import { WebPlaylistCheck } from './web/playlistCheck';
 import { RemoteFoodDatabase, UnavailableFoodDatabase } from './web/foodDatabase';
 
 export async function createWebPlatform(): Promise<Platform> {
@@ -59,7 +59,7 @@ export async function createWebPlatform(): Promise<Platform> {
     assistant: createAssistant(),
     foodDatabase: createFoodDatabase(),
     scanner: new WebScannerPort(),
-    playlistCheck: new SpotifyPlaylistCheck(),
+    playlistCheck: new WebPlaylistCheck(),
     push: createPush(),
     licence: createLicence(),
     voice: new WebVoicePort(),

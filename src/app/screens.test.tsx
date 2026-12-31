@@ -280,6 +280,31 @@ describe('um treino com exercícios', () => {
   });
 });
 
+describe('as playlists guardadas', () => {
+  it('distinguem-se na folha do treino, e ali mesmo se lhes muda o nome e se apagam', async () => {
+    await open('/treino/sessao', (repos) => {
+      week(repos);
+      const legs = repos.workouts.where((workout) => workout.blocks.length > 0)[0]!;
+      for (const id of ['1', '2']) playlistFromLink(repos, `https://www.deezer.com/pt/playlist/${id}`);
+      startSession(repos, legs.id, todayKey());
+    });
+    await act(async () => { document.querySelector<HTMLElement>('.music-pill')!.click(); });
+    const names = (): string[] => [...document.querySelectorAll('.own-list-row .music-title')]
+      .map((item) => item.textContent!).sort();
+    expect(names()).toEqual(['Playlist do Deezer 1', 'Playlist do Deezer 2']);
+
+    await tap('Editar ou apagar Playlist do Deezer 1');
+    await type('input[placeholder="Playlist do Deezer 1"]', 'Pernas');
+    expect(names()).toEqual(['Pernas', 'Playlist do Deezer']);
+
+    await tap('Apagar');
+    expect(text()).toContain('Apagar “Pernas”?');
+    await act(async () => { document.querySelector<HTMLElement>('[role=alertdialog] .btn-danger, [role=alertdialog] button:last-child')!.click(); });
+    await settle(20);
+    expect(names()).toEqual(['Playlist do Deezer']);
+  });
+});
+
 describe('uma playlist privada do Spotify', () => {
   it('diz porque não toca, em vez de mostrar um erro em inglês, e passa a abrir lá', async () => {
     const link = 'https://open.spotify.com/playlist/1aBcDeFgHiJkLmNoPqRsTu';
@@ -879,7 +904,7 @@ describe('registar uma refeição', () => {
     await tap('Ler código de barras');
     await type('#barcode-number', '96385074');
     await tap('Procurar');
-    expect(document.querySelector('#sheet-title')?.textContent).toBe('Bolachas da avó');
+    expect(document.querySelector('.sheet-head h2')?.textContent).toBe('Bolachas da avó');
     expect(asked).toHaveLength(before);
   });
 

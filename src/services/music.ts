@@ -11,7 +11,7 @@
 
 import type { MusicApp, Playlist, PlaylistTrack } from '../core/types';
 import type { PlaylistDraft } from '../domain/coach/types';
-import { cleanMusicLink, embedOf, normalizeTracks } from '../domain/music';
+import { appOfLink, cleanMusicLink, embedOf, normalizeTracks } from '../domain/music';
 import type { Repositories } from '../data/repositories';
 import type { PlaylistCheck, PlaylistCheckPort } from '../platform/types';
 
@@ -109,11 +109,10 @@ export async function checkPlaylist(
   repos: Repositories, port: PlaylistCheckPort, url: string,
 ): Promise<PlaylistCheck> {
   const result = await port.check(url);
-  if (result.state === 'unknown') return result;
+  const found = result.state === 'blocked' ? null : result.title;
   for (const playlist of repos.playlists.where((item) => item.url === url)) {
-    const plays = result.state === 'ok';
-    const title = result.state === 'ok' && result.title && playlist.title === UNNAMED
-      ? result.title.slice(0, 80) : playlist.title;
+    const plays = result.state === 'unknown' ? playlist.playsHere : result.state === 'ok';
+    const title = found && isUnnamed(playlist) ? found.slice(0, 80) : playlist.title;
     if (playlist.playsHere !== plays || playlist.title !== title) {
       repos.playlists.update(playlist.id, { playsHere: plays, title });
     }
@@ -121,9 +120,39 @@ export async function checkPlaylist(
   return result;
 }
 
+export const isUnnamed = (playlist: Playlist): boolean => playlist.title === UNNAMED;
+
+/**
+ * O nome de uma playlist, tal como se mostra.
+ *
+ * As que ainda não têm nome distinguem-se pela app e por um número: três
+ * "Playlist" seguidas não se distinguem de maneira nenhuma.
+ */
+export function playlistName(repos: Repositories, playlist: Playlist): string {
+  if (!isUnnamed(playlist) || !playlist.url) return playlist.title;
+  const app = appOfLink(playlist.url);
+  const same = repos.playlists
+    .where((item) => isUnnamed(item) && item.url !== null && appOfLink(item.url) === app)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const name = `Playlist do ${app}`;
+  return same.length > 1 ? `${name} ${same.findIndex((item) => item.id === playlist.id) + 1}` : name;
+}
+
+/** Os links já perguntados desde que a PACE abriu. */
+const asked = new Set<string>();
+
+/** Volta a perguntar o nome das que ficaram sem ele, uma vez por cada abertura. */
+export function findNames(repos: Repositories, port: PlaylistCheckPort): void {
+  for (const { url } of repos.playlists.where(isUnnamed)) {
+    if (!url || asked.has(url)) continue;
+    asked.add(url);
+    void checkPlaylist(repos, port, url);
+  }
+}
+
+/** Sem nome nenhum, volta a ser uma por batizar. */
 export function renamePlaylist(repos: Repositories, playlistId: string, title: string): void {
-  const clean = title.trim();
-  if (clean) repos.playlists.update(playlistId, { title: clean.slice(0, 80) });
+  repos.playlists.update(playlistId, { title: title.trim().slice(0, 80) || UNNAMED });
 }
 
 export function deletePlaylist(repos: Repositories, playlistId: string): void {

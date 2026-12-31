@@ -1,17 +1,22 @@
 /**
  * Escolher a música de um treino (ou das corridas).
  *
- * Há umas prontas, para quem não quer procurar; as guardadas aparecem como
- * opções; e uma nova entra colando o link que a app de música dá em "Partilhar". Não há ligação à conta de ninguém —
- * ver `domain/music.ts` —, por isso o link é a ponte.
+ * Há umas prontas, para quem não quer procurar; as guardadas aparecem numa
+ * lista, e é ali mesmo que se lhes muda o nome ou se apagam; e uma nova entra
+ * colando o link que a app de música dá em "Partilhar". Não há ligação à conta
+ * de ninguém — ver `domain/music.ts` —, por isso o link é a ponte.
  */
 
-import { useMemo, useState, type ReactElement } from 'react';
-import { READY_PLAYLISTS, readyLink } from '../../domain/music';
-import { checkPlaylist, playlistFromLink, playlists } from '../../services/music';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { READY_PLAYLISTS, appOfLink, readyLink } from '../../domain/music';
+import {
+  checkPlaylist, findNames, playlistFromLink, playlistName, playlists,
+} from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
-import { Button, Chip } from '../../ui/primitives';
+import { Button } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
+import { Icon } from '../../ui/Icon';
+import { PlaylistSheet } from './PlaylistSheet';
 import { ReadyPlaylists } from './ReadyPlaylists';
 
 const READY = new Set(READY_PLAYLISTS.map(readyLink));
@@ -28,6 +33,9 @@ export function PlaylistField({
   const list = useMemo(() => playlists(repos), [repos, version]);
   const [link, setLink] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+
+  useEffect(() => { findNames(repos, platform.playlistCheck); }, [repos, platform]);
 
   const current = list.find((playlist) => playlist.id === value) ?? null;
   const selected = current?.url ?? null;
@@ -53,20 +61,42 @@ export function PlaylistField({
   return (
     <Field label={label}>
       <div className="stack stack-3">
-        <div className="chips">
-          <Chip label="Sem música" pressed={value == null} onClick={() => onChange(null)} />
-          {own.map((playlist) => (
-            <Chip
-              key={playlist.id}
-              label={playlist.title}
-              pressed={value === playlist.id}
-              onClick={() => onChange(playlist.id)}
-            />
-          ))}
+        <div className="own-lists" role="group" aria-label="As tuas playlists">
+          <button
+            type="button" className="own-list" aria-pressed={value == null} onClick={() => onChange(null)}
+          >
+            <span className="music-title grow">Sem música</span>
+            {value == null ? <Icon name="check" size={18} /> : null}
+          </button>
+          {own.map((playlist) => {
+            const name = playlistName(repos, playlist);
+            return (
+              <div className="own-list-row" key={playlist.id}>
+                <button
+                  type="button" className="own-list" aria-pressed={value === playlist.id}
+                  onClick={() => onChange(playlist.id)}
+                >
+                  <span className="grow">
+                    <span className="music-title">{name}</span>
+                    <span className="music-sub">
+                      {playlist.url ? appOfLink(playlist.url) : `${playlist.tracks.length} músicas, da IA`}
+                    </span>
+                  </span>
+                  {value === playlist.id ? <Icon name="check" size={18} /> : null}
+                </button>
+                <button
+                  type="button" className="music-change link t-sm" aria-label={`Editar ou apagar ${name}`}
+                  onClick={() => setEditing(playlist.id)}
+                >
+                  Editar
+                </button>
+              </div>
+            );
+          })}
         </div>
         {current?.url && current.playsHere === false ? (
           <p className="t-sm muted" role="status">
-            O Spotify não deixa ouvir “{current.title}” fora da app dele. Costuma ser por
+            O Spotify não deixa ouvir “{playlistName(repos, current)}” fora da app dele. Costuma ser por
             estar privada: torna-a pública lá, ou ouve-a na app do Spotify.
           </p>
         ) : null}
@@ -89,6 +119,7 @@ export function PlaylistField({
           </div>
         </Field>
       </div>
+      {editing ? <PlaylistSheet playlistId={editing} onClose={() => setEditing(null)} /> : null}
     </Field>
   );
 }

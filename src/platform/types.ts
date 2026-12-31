@@ -410,7 +410,8 @@ export interface FoodDatabasePort extends Capability {
 export type PlaylistCheck =
   | { state: 'ok'; title: string | null }
   | { state: 'blocked' }
-  | { state: 'unknown' };
+  /** Não se sabe se toca aqui. O nome pode saber-se à mesma, quando vem no link. */
+  | { state: 'unknown'; title?: string | null };
 
 export interface PlaylistCheckPort {
   check(url: string): Promise<PlaylistCheck>;
