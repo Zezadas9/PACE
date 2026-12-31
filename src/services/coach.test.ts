@@ -7,11 +7,11 @@ import { todayKey } from '../core/utils/date';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
 import type { AssistantPort, AssistantRequest, Platform, StoragePort } from '../platform/types';
 import {
-  aiSettings, applyAction, buildContext, compactHistory, grantAll, grantedCount, history, pendingWeek,
+  aiSettings, applyAction, ask, buildContext, compactHistory, grantAll, grantedCount, history, pendingWeek,
   proposedFood, replacedBy, setCategory, setEnabled, summarizeWeek,
 } from './coach';
 import { activePlan, previousPlan, switchPlan } from './nutrition';
-import type { CoachAction } from '../domain/coach/types';
+import type { CoachAction, CoachTurn } from '../domain/coach/types';
 
 function memoryStorage(): StoragePort {
   const map = new Map<string, unknown>();
@@ -419,6 +419,58 @@ describe('guardar um plano alimentar proposto', () => {
     expect(applyAction(repos, vazio).ok).toBe(false);
     expect(repos.mealPlans.all()).toEqual([]);
     expect(repos.foods.all()).toEqual([]);
+  });
+});
+
+describe('tirar o que já lá está', () => {
+  const pede = async (draft: object): Promise<CoachTurn> => {
+    const turn = {
+      blocks: [{ kind: 'text', text: 'Posso tirar estes.' }], followUps: [],
+      actions: [{ kind: 'remove', label: 'Tirar treinos antigos', draft: { workouts: [], habits: [], runPlan: false, ...draft } }],
+    } as unknown as CoachTurn;
+    const platform = {
+      assistant: { respond: async () => ({ turn, elapsedMs: 1 }) },
+      chatFiles: { list: async () => [], save: async () => {}, remove: async () => {}, clear: async () => {} },
+    } as unknown as Platform;
+    return ask(repos, platform, PREFERENCES, 'Tira os outros treinos');
+  };
+  const nomes = (): string[] => repos.workouts.where((workout) => !workout.archived).map((workout) => workout.title);
+
+  it('tira só os que foram ditos, e o histórico fica', async () => {
+    const peito = repos.workouts.create({ title: 'Peito + Tríceps', weekdays: [1] });
+    repos.workouts.create({ title: 'Costas + Bíceps' });
+    repos.habits.create({ title: 'Beber água' });
+    const feito = repos.workoutSessions.create({ workoutId: peito.id, date: '2026-01-05', completed: true });
+    const marcado = repos.workoutSessions.create({ workoutId: peito.id, date: todayKey() });
+
+    const turn = await pede({ workouts: ['peito + triceps '], habits: ['Beber água'] });
+    expect(nomes()).toHaveLength(2);
+    expect(replacedBy(repos, turn.actions[0]!)).toContain('Peito + Tríceps, Beber água');
+
+    expect(applyAction(repos, turn.actions[0]!).ok).toBe(true);
+    expect(nomes()).toEqual(['Costas + Bíceps']);
+    expect(repos.habits.all()[0]?.archived).toBe(true);
+    expect(repos.workoutSessions.byId(feito.id)).toBeTruthy();
+    expect(repos.workoutSessions.byId(marcado.id)).toBeFalsy();
+  });
+
+  it('não leva o treino novo que ficou com o nome do antigo', async () => {
+    const antigo = repos.workouts.create({ title: 'Pernas' });
+    const { actions } = await pede({ workouts: ['Pernas'] });
+    const novo = repos.workouts.create({ title: 'Pernas' });
+    applyAction(repos, actions[0]!);
+    expect(repos.workouts.byId(antigo.id)?.archived).toBe(true);
+    expect(repos.workouts.byId(novo.id)?.archived).toBe(false);
+  });
+
+  it('desliga o plano de corrida, e diz quando não encontra nada', async () => {
+    const plan = repos.runPlans.create({ title: '10 km', active: true });
+    applyAction(repos, (await pede({ runPlan: true })).actions[0]!);
+    expect(repos.runPlans.byId(plan.id)?.active).toBe(false);
+
+    const turn = await pede({ workouts: ['Isto não existe'] });
+    expect(turn.actions).toEqual([]);
+    expect(turn.blocks.at(-1)).toMatchObject({ kind: 'notice' });
   });
 });
 

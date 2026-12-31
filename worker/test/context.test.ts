@@ -72,3 +72,16 @@ describe('o sono que o modelo lê', () => {
     expect(read({})).toContain('Sono, por noite (escrito à mão, não é uma medição): sem dados.');
   });
 });
+
+describe('o calendário e o que a pessoa pode tirar', () => {
+  it('diz em que dia da semana caem hoje e os dias a seguir', () => {
+    const text = read({ today: '2026-12-31' });
+    expect(text).toContain('Data de hoje: quinta 2026-12-31.');
+    expect(text).toContain('sexta 2027-01-01, sábado 2027-01-02, domingo 2027-01-03, segunda 2027-01-04');
+  });
+
+  it('mostra os treinos todos, e não só oito', () => {
+    const workouts = Array.from({ length: 12 }, (_, i) => ({ title: `Treino ${i}`, weekdays: [], blocks: [] }));
+    expect(read({ workouts })).toContain('Treino 11');
+  });
+});

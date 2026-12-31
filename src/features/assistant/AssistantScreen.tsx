@@ -14,7 +14,8 @@ import type {
 import { STARTER_PATH, SUBSCRIPTION_PATH } from '../../core/constants';
 import { linksIn, MAX_LINKS } from '../../core/utils/links';
 import {
-  aiSettings, applyAction, ask, clearHistory, history, pendingWeek, replacedBy, runPlanView, summarizeWeek,
+  aiSettings, applyAction, ask, clearHistory, history, isDirect, markApplied, pendingWeek, replacedBy,
+  runPlanView, summarizeWeek,
 } from '../../services/coach';
 import { hasMax, questionsText } from '../../services/subscription';
 import {
@@ -217,7 +218,7 @@ export function AssistantScreen(): ReactElement {
     })();
   }, [toast, attach]);
 
-  const apply = useCallback((action: CoachAction) => {
+  const apply = useCallback((action: CoachAction, messageId: string, index: number) => {
     void (async () => {
       if (action.kind === 'open') {
         navigate(action.path);
@@ -244,6 +245,7 @@ export function AssistantScreen(): ReactElement {
         body: replacedBy(repos, action)
           ?? 'Confirmas? Isto escreve na tua aplicação — e nada mais é alterado.',
         confirmLabel: 'Confirmar',
+        danger: action.kind === 'remove',
       });
       if (!ok) return;
 
@@ -252,11 +254,35 @@ export function AssistantScreen(): ReactElement {
         toast(result.message || 'Não consegui aplicar isso.');
         return;
       }
+      markApplied(repos, messageId, index);
       feedback.play('complete');
       toast(result.message);
       if (action.kind === 'create_playlist' && result.ref) setOpenPlaylist(result.ref);
     })();
   }, [repos, confirm, feedback, toast, navigate]);
+
+  /** Um plano novo são cinco botões. Isto aceita-os de uma vez, e primeiro sai o que é para sair. */
+  const applyAll = useCallback((waiting: Array<{ action: CoachAction; index: number }>, messageId: string) => {
+    void (async () => {
+      const order = [...waiting].sort((a, b) => (
+        Number(b.action.kind === 'remove') - Number(a.action.kind === 'remove')));
+      const warnings = order.flatMap(({ action }) => replacedBy(repos, action) ?? []);
+      const ok = await confirm({
+        title: `Confirmar as ${order.length} propostas?`,
+        body: [`${order.map(({ action }) => action.label).join(' · ')}.`, ...warnings].join(' '),
+        confirmLabel: 'Aceitar tudo',
+      });
+      if (!ok) return;
+      let failed = 0;
+      for (const { action, index } of order) {
+        if (applyAction(repos, action).ok) markApplied(repos, messageId, index);
+        else failed += 1;
+      }
+      if (failed < order.length) feedback.play('complete');
+      toast(failed === 0 ? 'Está tudo na PACE.'
+        : `${failed === 1 ? 'Uma proposta veio incompleta' : `${failed} propostas vieram incompletas`}. Pede outra vez.`);
+    })();
+  }, [repos, confirm, feedback, toast]);
 
   return (
     <Screen>
@@ -321,9 +347,12 @@ export function AssistantScreen(): ReactElement {
           ) : (
             <div key={message.id} className="coach-turn">
               <Blocks blocks={(message.turn as CoachTurn | null)?.blocks ?? []} />
-              {((message.turn as CoachTurn | null)?.actions ?? []).map((action, index) => (
-                <ActionCard key={index} action={action} onRun={apply} busy={busy} />
-              ))}
+              <Proposals
+                turn={message.turn as CoachTurn | null}
+                busy={busy}
+                onRun={(action, index) => apply(action, message.id, index)}
+                onRunAll={(waiting) => applyAll(waiting, message.id)}
+              />
             </div>
           )
         ))}
@@ -554,5 +583,37 @@ export function AssistantScreen(): ReactElement {
         />
       ) : null}
     </Screen>
+  );
+}
+
+/** As propostas de uma resposta e, quando são várias por aceitar, um botão para todas. */
+function Proposals({ turn, busy, onRun, onRunAll }: {
+  turn: CoachTurn | null;
+  busy: boolean;
+  onRun: (action: CoachAction, index: number) => void;
+  onRunAll: (waiting: Array<{ action: CoachAction; index: number }>) => void;
+}): ReactElement {
+  const actions = turn?.actions ?? [];
+  const isDone = (index: number): boolean => turn?.applied?.includes(index) ?? false;
+  const waiting = actions
+    .map((action, index) => ({ action, index }))
+    .filter(({ action, index }) => isDirect(action) && !isDone(index));
+
+  return (
+    <>
+      {actions.map((action, index) => (
+        <ActionCard
+          key={index} action={action} busy={busy} done={isDone(index)}
+          onRun={() => onRun(action, index)}
+        />
+      ))}
+      {waiting.length > 1 ? (
+        <Button
+          variant="outline" block disabled={busy}
+          label={`Confirmar as ${waiting.length} propostas`}
+          onClick={() => onRunAll(waiting)}
+        />
+      ) : null}
+    </>
   );
 }

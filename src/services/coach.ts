@@ -23,8 +23,9 @@ import type {
 } from '../core/types';
 import type {
   CoachBlock, CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
-  RunPlanDraft, ScheduleDraft, WorkoutDraft,
+  RemoveDraft, RemoveTarget, RunPlanDraft, ScheduleDraft, WorkoutDraft,
 } from '../domain/coach/types';
+import { archiveHabit } from './agenda';
 import { createPlaylistFromDraft } from './music';
 import { activePlan as activeMealPlan, nutritionDigest, switchPlan } from './nutrition';
 import { tableFoodNamed } from '../domain/foodTable';
@@ -33,6 +34,7 @@ import type { CoachAction } from '../domain/coach/types';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
 import { carry, goneNote } from './chatFiles';
 import { hasPremium, rememberQuestions, syncLicence } from './subscription';
+import { archiveWorkout } from './training';
 import { adapt, applyAdaptation } from '../domain/coach/running';
 import type {
   AssistantAttachment, AssistantRequest, ChatFiles, LinkFailure, LinkOutcome, Platform, WeekDigest,
@@ -253,6 +255,8 @@ function describeAction(action: CoachAction): string {
         .map((entry) => `${entry.type} (dias ${entry.weekdays.join(',')}) ${entry.items
           .map((item) => `${item.foodName} ${item.quantity} ${item.unit}`).join(' + ')}`)
         .join('; ')}`;
+    case 'remove':
+      return `tirar ${(action.draft.targets ?? []).map((target) => target.title).join(', ')}`;
     case 'log_meal':
       // Com as quantidades: "o arroz eram 200" muda uma e deixa as outras.
       return action.draft.items
@@ -264,10 +268,11 @@ function describeAction(action: CoachAction): string {
 
 function textOf(turn: CoachTurn | null): string {
   if (!turn) return '';
-  const proposals = (turn.actions ?? []).map((action) => {
+  const proposals = (turn.actions ?? []).map((action, index) => {
+    const word = turn.applied?.includes(index) ? 'Proposta já aceite' : 'Proposta';
     // Uma conversa antiga pode ter uma proposta incompleta, e isso não pode
     // impedir a pergunta seguinte.
-    try { return `[Proposta: ${describeAction(action)}]`; } catch { return `[Proposta: ${action.label}]`; }
+    try { return `[${word}: ${describeAction(action)}]`; } catch { return `[${word}: ${action.label}]`; }
   });
   return [...proposals, blocksText(turn)].join('\n').trim();
 }
@@ -388,8 +393,8 @@ async function converse(
     const notices = linkNotices(
       fresh.links, reply.links?.filter(({ url }) => !again.includes(url)),
     );
-    const turn = notices.length > 0
-      ? { ...reply.turn, blocks: [...notices, ...reply.turn.blocks] } : reply.turn;
+    const turn = pinRemovals(repos, notices.length > 0
+      ? { ...reply.turn, blocks: [...notices, ...reply.turn.blocks] } : reply.turn);
     repos.coachMessages.create({ role: 'coach', text: '', turn });
     const opened = fresh.links.filter((link) => (
       reply.links?.some(({ url, failure }) => url === link && failure === null)));
@@ -526,6 +531,8 @@ function usable(action: CoachAction): boolean {
           && entry.items.every((item) => !!item?.foodName?.trim() && item.quantity > 0));
     case 'create_foods':
       return (action.drafts?.length ?? 0) > 0 && action.drafts.every((draft) => !!draft?.name);
+    case 'remove':
+      return (action.draft?.targets?.length ?? 0) > 0;
     case 'open':
       return action.path.startsWith('/');
     default:
@@ -549,6 +556,7 @@ export function applyAction(repos: Repositories, action: CoachAction): ApplyResu
     case 'create_foods': return createFoods(repos, action.drafts);
     case 'create_events': return createEvents(repos, action.draft);
     case 'create_playlist': return createPlaylist(repos, action.draft);
+    case 'remove': return removeItems(repos, action.draft);
     case 'open': return { ok: true, message: '', path: action.path };
     default: return { ok: false, message: 'Ação desconhecida.', path: null };
   }
@@ -701,8 +709,86 @@ function createWeekOfMeals(repos: Repositories, draft: MealPlanDraft): ApplyResu
   return { ok: true, message: `"${plan.title}" está na Alimentação.`, path: '/alimentacao' };
 }
 
+/* --- Tirar ------------------------------------------------------------------------ */
+
+/** O mesmo nome, sem ligar a maiúsculas, acentos nem espaços a mais. */
+const plain = (title: string): string => title
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+function targetsOf(repos: Repositories, draft: RemoveDraft): RemoveTarget[] {
+  const named = <T extends { id: string; title: string; archived: boolean }>(
+    kind: RemoveTarget['kind'], records: T[], titles: string[] | undefined,
+  ): RemoveTarget[] => {
+    const wanted = new Set((titles ?? []).map(plain));
+    return records
+      .filter((record) => !record.archived && wanted.has(plain(record.title)))
+      .map(({ id, title }) => ({ kind, id, title }));
+  };
+  const plan = draft.runPlan ? activePlan(repos) : null;
+  return [
+    ...named('workout', repos.workouts.all(), draft.workouts),
+    ...named('habit', repos.habits.all(), draft.habits),
+    ...(plan ? [{ kind: 'run_plan' as const, id: plan.id, title: plan.title }] : []),
+  ];
+}
+
+/**
+ * Liga cada nome ao registo que ele tem agora, mal a resposta chega.
+ *
+ * Um nome que não existe não vira botão: diz-se que não se encontrou.
+ */
+function pinRemovals(repos: Repositories, turn: CoachTurn): CoachTurn {
+  let missed = false;
+  const actions = turn.actions.flatMap((action): CoachAction[] => {
+    if (action.kind !== 'remove') return [action];
+    const targets = targetsOf(repos, action.draft);
+    if (targets.length > 0) return [{ ...action, draft: { ...action.draft, targets } }];
+    missed = true;
+    return [];
+  });
+  if (!missed) return { ...turn, actions };
+  return {
+    ...turn,
+    actions,
+    blocks: [...turn.blocks, {
+      kind: 'notice', tone: 'info',
+      text: 'Não encontrei na PACE o que era para tirar. Diz-me o nome como aparece no ecrã.',
+    }],
+  };
+}
+
+function removeItems(repos: Repositories, draft: RemoveDraft): ApplyResult {
+  const targets = draft.targets ?? [];
+  for (const { kind, id } of targets) {
+    if (kind === 'workout') archiveWorkout(repos, id);
+    else if (kind === 'habit') archiveHabit(repos, id);
+    else repos.runPlans.update(id, { active: false });
+  }
+  return {
+    ok: true,
+    message: targets.length === 1 ? `"${targets[0]!.title}" já não está na lista.`
+      : `${targets.length} coisas tiradas da lista.`,
+    path: '/treino',
+  };
+}
+
+/** Guarda que uma proposta já foi aceite, para o botão não a repetir. */
+export function markApplied(repos: Repositories, messageId: string, index: number): void {
+  const turn = repos.coachMessages.byId(messageId)?.turn as CoachTurn | null | undefined;
+  if (!turn || turn.applied?.includes(index)) return;
+  repos.coachMessages.update(messageId, { turn: { ...turn, applied: [...turn.applied ?? [], index] } });
+}
+
+/** As que se aceitam com um toque. As outras abrem para se rever antes. */
+export function isDirect(action: CoachAction): boolean {
+  return !['open', 'apply_schedule', 'create_events', 'log_meal'].includes(action.kind);
+}
+
 /** O que uma proposta deixa de lado, para se dizer antes de confirmar. */
 export function replacedBy(repos: Repositories, action: CoachAction): string | null {
+  if (action.kind === 'remove') {
+    return `Sai: ${(action.draft.targets ?? []).map((target) => target.title).join(', ')}. O histórico do que já fizeste fica guardado.`;
+  }
   if (action.kind === 'create_meal_plan' && (activeMealPlan(repos)?.entries.length ?? 0) > 0) {
     return 'O plano alimentar que tens agora fica guardado, e podes voltar a ele na Alimentação.';
   }

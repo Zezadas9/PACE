@@ -20,6 +20,7 @@ describe('as ações que o modelo pode propor', () => {
   it('são todas as que o schema conhece — playlists e horários incluídos', () => {
     expect(ACTION_KINDS).toContain('create_playlist');
     expect(ACTION_KINDS).toContain('create_events');
+    expect(ACTION_KINDS).toContain('remove');
     expect(ACTION_KINDS).toHaveLength(actionSchema.options.length);
     // O telemovel tem a sua copia da lista, e uma acao que ele nao conheca nao
     // aparece. Le-se o ficheiro em vez de o importar: sao pacotes separados, e o
@@ -136,5 +137,12 @@ describe('respostas demoradas', () => {
     const response = await respondWhenReady(failing, {}, 10);
     expect(await response.json()).toEqual({ error: 'unavailable' });
     vi.useRealTimers();
+  });
+
+  it('uma proposta para tirar tem de dizer o quê', () => {
+    const remove = (draft: unknown): unknown => ({ kind: 'remove', label: 'Tirar', draft });
+    expect(repairTurn({ blocks: [text], actions: [remove({ workouts: ['Peito + Tríceps'] })] })?.turn.actions[0])
+      .toMatchObject({ draft: { workouts: ['Peito + Tríceps'], habits: [], runPlan: false } });
+    expect(repairTurn({ blocks: [text], actions: [remove({})] })?.turn.actions).toEqual([]);
   });
 });

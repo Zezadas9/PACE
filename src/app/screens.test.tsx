@@ -468,6 +468,42 @@ describe('a IA', () => {
     expect(asked.some(({ path, body }) => path === '/api/coach' && body.message === 'O que faço hoje?')).toBe(true);
   });
 
+  it('troca os treinos antigos pelos novos com uma confirmação só, e não os cria duas vezes', async () => {
+    const treino = (title: string): object => ({
+      kind: 'create_workout', label: `Criar ${title}`,
+      draft: {
+        title, type: 'strength', estimatedMin: 45, weekdays: [1],
+        blocks: [{ section: 'main', exerciseName: 'Agachamento', muscleGroups: [], isBodyweight: false, sets: 3, reps: 10, durationSec: null, restSec: null, note: null }],
+      },
+    });
+    await open('/ia', (repos) => {
+      week(repos);
+      repos.workouts.create({ title: 'Cardio antigo' });
+    });
+    answers['/api/coach'] = () => Response.json({
+      turn: {
+        blocks: [{ kind: 'text', text: 'Posso trocar.' }], followUps: [],
+        actions: [treino('Pernas novo'), treino('Peito novo'), {
+          kind: 'remove', label: 'Tirar o antigo', draft: { workouts: ['Cardio antigo'], habits: [], runPlan: false },
+        }],
+      },
+    });
+    await ask('Troca os meus treinos');
+    expect(text()).toContain('Treino: Cardio antigo');
+
+    await tap('Confirmar as 3 propostas');
+    expect(text()).toContain('Sai: Cardio antigo.');
+    await tap('Aceitar tudo');
+    await settle(400);
+    const workouts = Object.values({ ...localStorage }).flatMap((value) => (
+      (JSON.parse(value) as { workouts?: { title: string; archived: boolean }[] })?.workouts ?? []));
+    const lista = workouts.filter((workout) => !workout.archived).map((workout) => workout.title);
+    expect(lista).toEqual(expect.arrayContaining(['Pernas novo', 'Peito novo']));
+    expect(lista).not.toContain('Cardio antigo');
+    expect(document.querySelectorAll('.coach-action-card .btn[disabled]')).toHaveLength(3);
+    expect(text()).not.toContain('Confirmar as');
+  });
+
   it('quando falha diz que falhou, sem inventar uma resposta, e deixa tentar outra vez', async () => {
     answers['/api/coach'] = () => new Response('{"error":"not_configured"}', { status: 503 });
     await open('/ia', week);

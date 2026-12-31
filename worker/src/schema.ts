@@ -427,6 +427,23 @@ const eventsDraft = z.object({
 });
 
 /**
+ * O que tirar: treinos, hábitos, ou o plano de corrida.
+ *
+ * Pelo nome, e não por um id: um id vindo de texto gerado não é um id. Quem
+ * procura o nome é a aplicação, no momento em que a resposta chega, e o que não
+ * encontrar não aparece no botão.
+ */
+const titles = z.array(z.string().min(1).max(120)).max(30).default([]);
+const removeDraft = z.object({
+  workouts: titles,
+  habits: titles,
+  runPlan: z.boolean().default(false),
+}).refine(
+  (draft) => draft.workouts.length + draft.habits.length > 0 || draft.runPlan,
+  { message: 'nada para tirar' },
+);
+
+/**
  * Uma playlist para um treino ou para correr.
  *
  * So titulos e artistas. Um campo de link nao existe aqui de proposito: um
@@ -505,6 +522,11 @@ export const actionSchema = z.discriminatedUnion('kind', [
     draft: eventsDraft,
   }),
   z.object({
+    kind: z.literal('remove'),
+    label: z.string().min(1).max(MAX_LABEL),
+    draft: removeDraft,
+  }),
+  z.object({
     kind: z.literal('open'),
     label: z.string().min(1).max(MAX_LABEL),
     path: z.enum(OPEN_PATHS),
@@ -520,7 +542,8 @@ export const actionSchema = z.discriminatedUnion('kind', [
  */
 export const ACTION_KINDS = actionSchema.options.map((option) => option.shape.kind.value);
 
-export const MAX_ACTIONS = 3;
+/** Um plano com quatro treinos, a corrida, e tirar o que havia antes. */
+export const MAX_ACTIONS = 6;
 
 /**
  * A resposta do modelo.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REFERENCE_IDS } from '../src/references';
 import {
-  MAX_BLOCK_CHARS, MAX_HISTORY_MESSAGES, requestSchema, sanitizeTurn, turnSchema,
+  MAX_ACTIONS, MAX_BLOCK_CHARS, MAX_HISTORY_MESSAGES, requestSchema, sanitizeTurn, turnSchema,
 } from '../src/schema';
 
 const context = {
@@ -358,7 +358,7 @@ describe('resposta do modelo', () => {
 
   it('recusa mais ações do que o limite', () => {
     const uma = { kind: 'open', label: 'Ver', path: '/treino' };
-    const parsed = turnSchema.safeParse({ ...turn, actions: [uma, uma, uma, uma] });
+    const parsed = turnSchema.safeParse({ ...turn, actions: Array(MAX_ACTIONS + 1).fill(uma) });
     expect(parsed.success).toBe(false);
   });
 

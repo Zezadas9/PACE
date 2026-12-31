@@ -150,8 +150,17 @@ export function saveWorkout(repos: Repositories, draft: WorkoutDraft): Workout {
   return repos.workouts.create(payload);
 }
 
+/**
+ * Tira um treino da lista. O que já se fez com ele fica no histórico; o que
+ * estava marcado e por começar sai com ele, senão continuava no dia de hoje.
+ */
 export function archiveWorkout(repos: Repositories, workoutId: string): void {
   repos.workouts.update(workoutId, { archived: true });
+  for (const session of repos.workoutSessions.where((entry) => (
+    entry.workoutId === workoutId && !entry.completed && entry.startedAt === null
+    && entry.date >= todayKey()))) {
+    repos.workoutSessions.remove(session.id);
+  }
 }
 
 export function describeWorkout(workout: Workout): string {

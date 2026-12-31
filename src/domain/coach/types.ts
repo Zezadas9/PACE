@@ -221,6 +221,27 @@ export interface MealPlanDraft {
   }>;
 }
 
+/** O que sai: treinos, hábitos e o plano de corrida. */
+export interface RemoveDraft {
+  /** Os títulos, como a IA os escreveu. */
+  workouts: string[];
+  habits: string[];
+  runPlan: boolean;
+  /**
+   * Os registos a que esses títulos correspondiam quando a resposta chegou.
+   *
+   * Presos aí de propósito: quem aceita primeiro o treino novo, com o mesmo nome
+   * do antigo, não o pode perder ao tirar o antigo.
+   */
+  targets?: RemoveTarget[];
+}
+
+export interface RemoveTarget {
+  kind: 'workout' | 'habit' | 'run_plan';
+  id: string;
+  title: string;
+}
+
 export type CoachAction =
   | { kind: 'create_workout'; label: string; draft: WorkoutDraft }
   | { kind: 'create_habits'; label: string; drafts: HabitDraft[] }
@@ -232,6 +253,7 @@ export type CoachAction =
   | { kind: 'create_foods'; label: string; drafts: FoodDraft[] }
   | { kind: 'create_events'; label: string; draft: EventsDraft }
   | { kind: 'create_playlist'; label: string; draft: PlaylistDraft }
+  | { kind: 'remove'; label: string; draft: RemoveDraft }
   | { kind: 'open'; label: string; path: string };
 
 export interface CoachTurn {
@@ -239,6 +261,8 @@ export interface CoachTurn {
   actions: CoachAction[];
   /** Perguntas de seguimento, oferecidas como atalhos. */
   followUps: string[];
+  /** As propostas já aceites, pela posição: não se fazem duas vezes. */
+  applied?: number[];
 }
 
 export type { Reference, SessionDifficulty };

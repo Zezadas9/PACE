@@ -108,6 +108,10 @@ const TOOL_DESCRIPTION = [
   'forRun: true|false, tracks: [{ title, artist }], note|null } — musicas que',
   'existem, com o titulo e o artista como aparecem nas apps. Nunca links.',
   '',
+  'remove — draft: { workouts: ["titulo exato"], habits: ["titulo exato"], runPlan:',
+  'true|false } — tira da aplicacao treinos, habitos ou o plano de corrida que existem.',
+  'Os titulos copiam-se do contexto, letra por letra.',
+  '',
   'open — path: um dos ecrãs autorizados.',
 ].join('\n');
 
@@ -175,7 +179,7 @@ const TOOL: Anthropic.Tool = {
         maxItems: MAX_ACTIONS,
         description:
           'Propostas para o utilizador confirmar. Nenhuma corre sozinha: cada uma '
-          + 'aparece como um botão. Só as inclui quando o pedido é para criar ou '
+          + 'aparece como um botão. Só as inclui quando o pedido é para criar, tirar ou '
           + 'organizar alguma coisa — uma pergunta respondida por texto não leva '
           + 'ações. Nunca digas que já fizeste: diz que propões.',
         items: {

@@ -15,6 +15,11 @@
 import type { CoachContextInput } from './schema';
 
 const MAX_LINES_PER_SECTION = 8;
+/** Os treinos e os hábitos vão todos: a pessoa pode pedir para tirar qualquer um. */
+const MAX_ITEMS = 30;
+/** Duas semanas chegam para "na próxima segunda" e para o começo de um plano. */
+const DAYS_AHEAD = 14;
+const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 /** Uma semana de refeições. Mais do que isto é histórico, e está nos totais. */
 const MAX_MEALS = 40;
 const MAX_FOODS_PER_MEAL = 25;
@@ -43,9 +48,26 @@ function recent<T>(items: T[], dateOf: (item: T) => string | null, limit: number
     .slice(0, limit);
 }
 
-function section(title: string, lines: string[]): string {
+/**
+ * Hoje e os dias a seguir, cada um com o seu dia da semana.
+ *
+ * Só com a data, o modelo fazia as contas de cabeça e errava: marcava "segunda,
+ * 5 de janeiro" num ano em que é terça.
+ */
+function calendar(today: string): string {
+  const start = Date.parse(`${today}T12:00:00Z`);
+  const day = (ahead: number): string => {
+    const date = new Date(start + ahead * 86_400_000);
+    return `${WEEKDAYS[date.getUTCDay()]} ${date.toISOString().slice(0, 10)}`;
+  };
+  if (Number.isNaN(start)) return `Data de hoje: ${today}.`;
+  return `Data de hoje: ${day(0)}.\nOs dias a seguir: ${
+    Array.from({ length: DAYS_AHEAD }, (_, index) => day(index + 1)).join(', ')}.`;
+}
+
+function section(title: string, lines: string[], max = MAX_LINES_PER_SECTION): string {
   if (lines.length === 0) return `${title}: sem dados.`;
-  return `${title}:\n${lines.slice(0, MAX_LINES_PER_SECTION).map((line) => `- ${line}`).join('\n')}`;
+  return `${title}:\n${lines.slice(0, max).map((line) => `- ${line}`).join('\n')}`;
 }
 
 const MEALS: Record<string, string> = {
@@ -92,7 +114,7 @@ function mealLine(meal: Record<string, unknown> & { items: unknown[] }): string 
 }
 
 export function summarizeContext(context: CoachContextInput): string {
-  const parts: string[] = [`Data de hoje: ${context.today}.`];
+  const parts: string[] = [calendar(context.today)];
 
   const profile = context.profile;
   parts.push(profile
@@ -133,7 +155,7 @@ export function summarizeContext(context: CoachContextInput): string {
       return `${str(field(workout, 'title')) ?? 'Plano'} (${str(field(workout, 'type')) ?? 'treino'}`
         + `${dayLabels ? `, ${dayLabels}` : ''}): ${list.length} blocos`
         + `${names.length > 0 ? ` — ${names.join(', ')}` : ''}`;
-    })));
+    }), MAX_ITEMS));
 
   parts.push(section('Sessões de treino recentes', recent(
     context.sessions.filter((session) => bool(field(session, 'completed'))),
@@ -164,7 +186,7 @@ export function summarizeContext(context: CoachContextInput): string {
     .filter((habit) => !bool(field(habit, 'archived')))
     .map((habit) => `${str(field(habit, 'title')) ?? 'Hábito'}`
       + ` (${str(field(habit, 'frequency')) ?? 'diário'}`
-      + `${bool(field(habit, 'essential')) ? ', essencial' : ''})`)));
+      + `${bool(field(habit, 'essential')) ? ', essencial' : ''})`), MAX_ITEMS));
 
   const nights = recent(context.sleep, (night) => str(field(night, 'date')), 7);
   parts.push(section('Sono, por noite (escrito à mão, não é uma medição)', nights.map((night) => {

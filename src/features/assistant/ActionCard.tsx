@@ -9,6 +9,7 @@
 
 import type { ReactElement } from 'react';
 import { MEAL_LABELS } from '../../core/constants';
+import { fromKey } from '../../core/utils/date';
 import type { CoachAction } from '../../domain/coach/types';
 import { groupEventItems, weeklyCount } from '../../domain/timetable';
 import { portionText } from '../nutrition/foodRows';
@@ -28,6 +29,15 @@ import { Button } from '../../ui/primitives';
 const WEEKDAY_NAMES = [
   'domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado',
 ];
+
+const REMOVED = { workout: 'Treino', habit: 'Hábito', run_plan: 'Plano de corrida' } as const;
+
+/** "segunda, 04/01/2027": com o dia da semana, vê-se logo se a data está trocada. */
+function startLabel(date: string): string {
+  const day = fromKey(date);
+  const written = date.split('-').reverse().join('/');
+  return day ? `${WEEKDAY_NAMES[day.getDay()]}, ${written}` : `a ${written}`;
+}
 
 /** Quantas linhas de um plano se mostram antes de "e mais". */
 const FEW_LINES = 6;
@@ -54,7 +64,7 @@ function summary(action: CoachAction): string[] {
     case 'create_run_plan':
       return [
         `${action.draft.weeks} semanas · ${action.draft.sessions.length} sessões`,
-        `Começa a ${action.draft.startDate.split('-').reverse().join('/')}`,
+        `Começa ${startLabel(action.draft.startDate)}`,
         'Sobe no máximo 10% por semana.',
       ];
     case 'apply_schedule': {
@@ -116,6 +126,11 @@ function summary(action: CoachAction): string[] {
         'Confirmas as quantidades antes de registar.',
       ].filter(Boolean);
     }
+    case 'remove':
+      return [
+        ...(action.draft.targets ?? []).map(({ kind, title }) => `${REMOVED[kind]}: ${title}`),
+        'O histórico do que já fizeste fica guardado.',
+      ];
     case 'move_workout':
       return [
         `De ${WEEKDAY_NAMES[action.from]} para ${WEEKDAY_NAMES[action.to]}`,
@@ -168,9 +183,9 @@ export function ActionCard({
         {lines.map((line, index) => <li key={index}>{line}</li>)}
       </ul>
       <Button
-        variant="primary"
+        variant={action.kind === 'remove' ? 'danger' : 'primary'}
         block
-        label={done ? 'Guardado' : action.label}
+        label={!done ? action.label : action.kind === 'remove' ? 'Feito' : 'Guardado'}
         disabled={busy || done}
         onClick={() => onRun(action)}
       />

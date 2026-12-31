@@ -140,7 +140,8 @@ const BLOCK_KINDS = ['text', 'list', 'metrics', 'notice', 'references', 'caveat'
 /** As mesmas do servidor. Um teste do Worker le esta lista e compara-as. */
 const ACTION_KINDS = [
   'create_workout', 'create_habits', 'create_run_plan', 'apply_schedule',
-  'log_meal', 'create_meal_plan', 'create_foods', 'create_events', 'create_playlist', 'open',
+  'log_meal', 'create_meal_plan', 'create_foods', 'create_events', 'create_playlist',
+  'remove', 'open',
 ];
 
 /**
@@ -155,7 +156,7 @@ const OPEN_PATHS = new Set([
   '/alimentacao', '/sono', '/ia', '/ia/corrida', '/atividade/plano', '/ia/dados', '/perfil',
 ]);
 
-const MAX_ACTIONS = 3;
+const MAX_ACTIONS = 6;
 
 /**
  * Uma ação bem formada.

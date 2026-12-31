@@ -608,6 +608,25 @@ propostas continuam a precisar de um toque. Quando uma página não abre, é a
 aplicação que o diz, com o motivo, por cima da resposta. Com um servidor por
 atualizar, diz que a resposta foi escrita sem ver a página.
 
+### Tirar o que já lá está
+
+A IA também pode propor tirar treinos, hábitos e o plano de corrida (`remove`),
+quando a pessoa o pede. O botão é vermelho, diz o nome de cada coisa que sai, e só
+faz alguma coisa depois de confirmado. Tirar é arquivar: o histórico do que já foi
+feito fica.
+
+A IA só escreve títulos. Quem os procura é a aplicação, no momento em que a
+resposta chega, e guarda os registos encontrados: aceitar primeiro um treino novo
+com o nome do antigo não faz perder o novo. Um título que não existe não vira botão.
+
+Uma resposta pode trazer até 6 propostas, e "Confirmar as N propostas" aceita-as de
+uma vez, a começar pelo que sai. Ficam de fora as que se reveem numa folha própria
+(horários, semana, refeições). Uma proposta aceite fica marcada na conversa, para
+não se repetir depois de fechar a aplicação.
+
+A data de hoje segue com o dia da semana, e com as duas semanas seguintes
+escritas da mesma maneira: só com a data, o modelo trocava os dias.
+
 ### Horários na agenda
 
 Um horário escolar ou de trabalho — fotografia, PDF, CSV ou escrito — vira uma
