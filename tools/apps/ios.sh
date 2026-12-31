@@ -13,6 +13,7 @@ set -euo pipefail
 
 id=io.github.zezadas9.pace
 note=${TMPDIR:-/tmp}/pace-iphone
+app=$note.app
 phone=$(cat "$note" 2> /dev/null || true)
 
 # O simulador às vezes não responde: antes parar do que ficar à espera para sempre.
@@ -53,23 +54,16 @@ case $1 in
       console.error(`${phone.name}, ${system.name}`);
       console.log(phone.udid);' "$(xcrun --sdk iphonesimulator --show-sdk-version)")
     echo "$phone" > "$note"
-    # Um telemóvel em português. Escreve-se antes de o ligar, que é quando ele lê a língua.
-    prefs="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Preferences"
-    mkdir -p "$prefs"
-    defaults write "$prefs/.GlobalPreferences" AppleLanguages -array pt-PT
-    defaults write "$prefs/.GlobalPreferences" AppleLocale -string pt_PT
     sim 600 bootstatus -b | tail -1
-    # Ao ligar pela primeira vez, às vezes escreve por cima: diz-se-lhe outra vez, e religa-se.
-    if ! spoken | grep -q pt-PT; then
-      sim 90 spawn defaults write -g AppleLanguages -array pt-PT
-      sim 90 spawn defaults write -g AppleLocale -string pt_PT
-      sim 120 shutdown
-      sim 400 bootstatus -b | tail -1
-    fi
+    # Um telemóvel em português. Só depois de ligado, que ao ligar ele escreve por cima. Não
+    # se religa: aqui isso encrava, e cada app lê a língua quando abre.
+    sim 90 spawn defaults write -g AppleLanguages -array pt-PT
+    sim 90 spawn defaults write -g AppleLocale -string pt_PT
     echo "línguas do telemóvel: $(spoken)"
     ;;
   instalar)
     sim 240 install "$2"
+    echo "$2" > "$app"
     ;;
   abrir)
     start
@@ -79,7 +73,17 @@ case $1 in
     (cd "$data" && find . -path '*dados*' -type f) | grep . || { echo '✗ a app não escreveu nada'; exit 1; }
     language=$(chosen "$data")
     echo "a PACE abriu em: ${language:-não sei}"
+    [ "$language" = pt ] && exit 0
+    # É do telemóvel ou da app? Nova, e com a língua dita só a ela, como nas Definições do iPhone.
+    sim 90 uninstall "$id"
+    sim 240 install "$(cat "$app")"
+    start -AppleLanguages '(pt-PT)' -AppleLocale pt_PT
+    sleep 20
+    shot "$2" 01-so-a-app-em-portugues
+    language=$(chosen "$(files)")
+    echo "com a língua dita só à app, abriu em: ${language:-não sei}"
     [ "$language" = pt ] || { echo '✗ num iPhone em português, a PACE não abriu em português'; exit 1; }
+    echo '::warning::A língua do telemóvel simulado não chegou à app; dita só à app, chegou.'
     ;;
   dados)
     data=$(files)

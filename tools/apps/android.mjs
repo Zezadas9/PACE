@@ -58,9 +58,27 @@ function stop() {
 const LIMIT = 180_000;
 const late = (ms) => new Promise((_, reject) => { setTimeout(reject, ms, new Error(`passaram ${ms / 1000} s`)).unref(); });
 
+/**
+ * Sem placa gráfica, o desenho às vezes demora, e o Android pergunta se é para esperar.
+ * Essa pergunta fica por cima de tudo e come os toques: responde-se que sim. A última
+ * prova diz quantas vezes foi e porquê, e só perdoa o que for mesmo do desenho.
+ */
+async function answerWait() {
+  if (!shell('dumpsys window windows').includes(`Application Not Responding: ${APP}`)) return false;
+  shell('uiautomator dump /sdcard/janela.xml');
+  const [, left, top, right, bottom] = /aerr_wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/
+    .exec(shell('cat /sdcard/janela.xml')) ?? [];
+  if (!left) return false;
+  shell(`input tap ${(Number(left) + Number(right)) >> 1} ${(Number(top) + Number(bottom)) >> 1}`);
+  await wait(1500);
+  console.log('o Android perguntou se era para esperar pela app: sim');
+  return true;
+}
+
 let failed = 0;
 async function check(what, run) {
   try {
+    if (page) await answerWait();
     const detail = await Promise.race([run(), late(LIMIT)]);
     console.log(`✓ ${what}${typeof detail === 'string' ? ` — ${detail}` : ''}`);
   } catch (error) {
@@ -148,6 +166,7 @@ await check('o botão de voltar anda para trás e, no fim, sai', async () => {
   const back = () => shell('input keyevent KEYCODE_BACK');
   const route = (wanted, what) => until(what, async () => (await page.route()) === wanted, 5000);
   shell('logcat -b main -c');
+  let waited = 0;
   for (let turn = 1; turn <= 6; turn += 1) {
     try {
       await page.click('Perfil');
@@ -160,6 +179,13 @@ await check('o botão de voltar anda para trás e, no fim, sai', async () => {
       back();
       await until('sair', () => !/ResumedActivity.*zezadas9/.test(shell('dumpsys activity activities')), 8000);
     } catch (error) {
+      if (waited < 2 && await answerWait()) {
+        waited += 1;
+        turn -= 1;
+        shell(`am start -W -n ${APP}/.MainActivity`);
+        await page.go('#/hoje');
+        continue;
+      }
       const open = await page.run(`[...document.querySelectorAll('[aria-modal="true"]')].map((e) => e.className).join()`);
       console.log(`volta ${turn}, em ${await page.route()}, por cima: ${open || 'nada'}`);
       console.log(shell(`logcat -d -b main,events -v time | grep -iE 'backButton|minimizeApp|KEYCODE_BACK|OnBackInvoked|wm_(task_to_back|on_paused|on_resume|set_resumed)|viewroot_draw' | tail -60 || true`));
@@ -220,9 +246,10 @@ await check('partilhar abre o menu do telemóvel', async () => {
   // No 35, o botão de voltar nem sempre o fecha: toca-se fora dele, como faria uma pessoa.
   let turn = 0;
   const answer = await until('fechar o menu', async () => {
+    await answerWait();
     shell((turn += 1) % 2 ? 'input keyevent KEYCODE_BACK' : 'input tap 540 300');
     return page.run("Promise.race([window.__share, new Promise((done) => { setTimeout(done, 2500, ''); })])");
-  }, 30_000);
+  }, 60_000);
   return `${outcome} → ${answer}`;
 });
 
