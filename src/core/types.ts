@@ -720,7 +720,7 @@ export interface BackupSettings {
 
 /** A conta, tal como este telemóvel a conhece. Ver `services/account.ts`. */
 export interface AccountSettings {
-  /** O código. É a única chave dos dados, e nunca é enviado. */
+  /** O código. É a única chave dos dados, e só sai daqui se se ligar um email para o recuperar. */
   code: string | null;
   /** A marca da última versão que os dois lados tiveram em comum. */
   version: string | null;

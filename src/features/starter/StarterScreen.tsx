@@ -112,7 +112,7 @@ export function StarterScreen(): ReactElement {
               {failure && !failure.retry ? null : (
                 <Button variant="primary" block label={failure ? t('Tentar outra vez') : t('Montar a minha semana')} onClick={() => void send()} />
               )}
-              <p className="t-sm muted-2 center">{t('Conta como uma pergunta. Nada é guardado sem tu confirmares.')}</p>
+              <p className="t-sm muted-2 center">{t('Conta como uma pergunta. O pedido vai para a Anthropic, a empresa que faz a IA, e nada é guardado sem tu confirmares.')}</p>
             </>
           ) : step === 0 || answered(step, answers) ? (
             // Nas perguntas de uma resposta só, escolher já segue.

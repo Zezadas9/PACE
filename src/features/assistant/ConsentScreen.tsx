@@ -7,7 +7,8 @@
  */
 
 import { useCallback, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { PRIVACY_PATH } from '../../core/constants';
 import type { AiDataCategory } from '../../core/types';
 import { aiSettings, grantAll, grantedCount, setCategory, setEnabled } from '../../services/coach';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
@@ -72,7 +73,7 @@ export function ConsentScreen(): ReactElement {
     void (async () => {
       const ok = await confirm({
         title: t('Dar acesso a tudo?'),
-        body: t('O assistente passa a ler perfil, objetivos, treinos, atividade, alimentação, hábitos, sono e feedback. Podes desligar qualquer um a seguir.'),
+        body: t('O assistente passa a ler perfil, objetivos, treinos, atividade, alimentação, hábitos, sono e feedback. Quando perguntas algo, isso vai para a Anthropic, a empresa que faz a IA. Podes desligar qualquer um a seguir.'),
         confirmLabel: t('Dar acesso'),
       });
       if (!ok) return;
@@ -133,8 +134,11 @@ export function ConsentScreen(): ReactElement {
             ao Worker seria falso, e e exatamente aqui que nao pode ser. */}
         <p className="t-sm muted">
           {platform.assistant.isRemote()
-            ? t('Para responder, as categorias que ligares acima são enviadas ao servidor da PACE, que fala com o modelo. Nada disto é guardado lá: o servidor responde e esquece.')
+            ? t('Quando perguntas algo, o que escreves ou juntas e as categorias que ligares acima vão para a Anthropic, a empresa que faz a IA. Passam pelo servidor da PACE, que não guarda nada.')
             : t('Esta cópia da aplicação não tem a IA ligada, por isso nada é enviado.')}
+        </p>
+        <p className="t-sm legal-links" style={{ marginTop: 'var(--s-2)' }}>
+          <Link to={PRIVACY_PATH}>{t('Ler a política de privacidade')}</Link>
         </p>
       </Card>
 

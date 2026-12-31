@@ -18,7 +18,9 @@
     "pagamentos:setup": "node tools/setup-pagamentos.mjs",
     "secret:codigo": "wrangler secret put ACCESS_CODE",
     "secret:codigo-max": "wrangler secret put ACCESS_CODE_MAX",
-    "comparar": "node tools/comparar.mjs"
+    "comparar": "node tools/comparar.mjs",
+    "email:setup": "node tools/setup-email.mjs",
+    "mensagens": "node tools/mensagens.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",

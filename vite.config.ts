@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { execSync } from 'node:child_process';
+import { legalPages } from './src/legal/pages';
 
 /**
  * Que build e esta, em oito caracteres.
@@ -24,8 +26,19 @@ function buildId(): string {
   }
 }
 
+/** A privacidade, os termos e como apagar a conta, em páginas que se abrem sem a aplicação. */
+function legalFiles(): Plugin {
+  return {
+    name: 'pace-legal',
+    apply: 'build',
+    generateBundle() {
+      for (const page of legalPages()) this.emitFile({ type: 'asset', ...page });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), legalFiles()],
 
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),

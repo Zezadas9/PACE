@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createRepositories } from '../data/repositories';
 import { Store } from '../data/store';
 import { MemoryStoragePort } from '../platform/web/storage';
-import type { AccountCredentials, AccountPort, Platform } from '../platform/types';
+import type { AccountCredentials, AccountPort, MailProof, Platform } from '../platform/types';
 import {
-  accountOf, createAccount, deleteAccount, joinAccount, leaveAccount, newCode, readCode,
-  reviveAccount, syncAccount, type AccountContext,
+  accountOf, askLink, confirmLink, createAccount, deleteAccount, joinAccount, leaveAccount, linkedEmail,
+  newCode, readCode, recoverAccount, reviveAccount, syncAccount, unlinkEmail, type AccountContext,
 } from './account';
 import { completeOnboarding } from './profile';
 
@@ -39,6 +39,39 @@ class FakeServer implements AccountPort {
 
   async remove({ id }: AccountCredentials): Promise<boolean> {
     return !this.down && this.records.delete(id);
+  }
+
+  /** O código que cada email recupera, e o que se mandou por correio. */
+  linked = new Map<string, { id: string; account: string }>();
+  readonly mailed = 'ABCD-1234';
+
+  async recovery(): Promise<boolean> { return true; }
+
+  async linkedEmail({ id }: AccountCredentials) {
+    if (this.down) return { state: 'failed' as const };
+    const found = [...this.linked].find(([, link]) => link.id === id);
+    return { state: 'ok' as const, email: found ? found[0] : null };
+  }
+
+  async askLink() { return this.down ? { state: 'failed' as const } : { state: 'sent' as const, ticket: 'bilhete' }; }
+  async askRecovery() { return this.askLink(); }
+
+  async confirmLink({ id }: AccountCredentials, { email, code }: MailProof, account: string) {
+    if (code !== this.mailed) return { state: 'code' as const };
+    this.linked.set(email, { id, account });
+    return { state: 'ok' as const, email };
+  }
+
+  async unlinkEmail({ id }: AccountCredentials): Promise<boolean> {
+    for (const [email, link] of this.linked) if (link.id === id) this.linked.delete(email);
+    return !this.down;
+  }
+
+  async openRecovery({ email, code }: MailProof) {
+    if (this.down) return { state: 'failed' as const };
+    if (code !== this.mailed) return { state: 'code' as const };
+    const link = this.linked.get(email);
+    return link ? { state: 'ok' as const, account: link.account } : { state: 'unknown' as const };
   }
 }
 
@@ -219,5 +252,52 @@ describe('dois telemóveis', () => {
     expect(await syncAccount(a)).toBe('off');
     expect(titles(a)).toEqual(['Pernas']);
     expect(server.records.size).toBe(1);
+  });
+});
+
+describe('recuperar pelo email', () => {
+  const email = 'rita@exemplo.pt';
+  const proof = (code = server.mailed): MailProof => ({ email, ticket: 'bilhete', code });
+
+  async function linked(): Promise<AccountContext> {
+    const mine = await phone('Rita');
+    mine.repos.habits.create({ title: 'Ler' });
+    expect(await createAccount(mine, newCode())).toBe(true);
+    expect(await askLink(mine, email)).toEqual({ state: 'sent', ticket: 'bilhete' });
+    expect(await confirmLink(mine, proof())).toEqual({ state: 'ok', email });
+    return mine;
+  }
+
+  it('quem perdeu o código entra na mesma conta, com os dados dela', async () => {
+    const mine = await linked();
+    const other = await phone();
+    expect(await recoverAccount(other, proof())).toBe('ok');
+    expect(accountOf(other.repos).code).toBe(accountOf(mine.repos).code);
+    expect(other.repos.habits.all().map((habit) => habit.title)).toEqual(['Ler']);
+  });
+
+  it('com o código errado, com outro email ou sem rede, nada muda', async () => {
+    await linked();
+    const other = await phone();
+    expect(await recoverAccount(other, proof('ZZZZ-9999'))).toBe('code');
+    expect(await recoverAccount(other, { ...proof(), email: 'rui@exemplo.pt' })).toBe('unknown');
+    server.down = true;
+    expect(await recoverAccount(other, proof())).toBe('offline');
+    expect(accountOf(other.repos).code).toBeNull();
+  });
+
+  it('tirar o email fecha essa porta', async () => {
+    const mine = await linked();
+    expect(await linkedEmail(mine)).toEqual({ state: 'ok', email });
+    expect(await unlinkEmail(mine)).toBe(true);
+    expect(await linkedEmail(mine)).toEqual({ state: 'ok', email: null });
+    expect(await recoverAccount(await phone(), proof())).toBe('unknown');
+  });
+
+  it('sem conta não há o que ligar', async () => {
+    const mine = await phone('Rita');
+    expect(await askLink(mine, email)).toEqual({ state: 'failed' });
+    expect(await confirmLink(mine, proof())).toEqual({ state: 'failed' });
+    expect(server.linked.size).toBe(0);
   });
 });

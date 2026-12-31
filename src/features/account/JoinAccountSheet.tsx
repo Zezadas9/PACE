@@ -6,6 +6,8 @@ import { useApp, useFeedback } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
+import { EmailSheet } from './EmailSheet';
+import { useRecovery } from './useRecovery';
 import { t } from '../../i18n';
 
 const PROBLEMS: Record<Exclude<JoinOutcome, 'ok'>, string> = {
@@ -28,6 +30,8 @@ export function JoinAccountSheet({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [lost, setLost] = useState(false);
+  const recovery = useRecovery();
 
   const join = (): void => {
     void (async () => {
@@ -41,15 +45,22 @@ export function JoinAccountSheet({
     })();
   };
 
+  if (lost) return <EmailSheet key="email" mode="recover" hasData={hasData} onClose={() => setLost(false)} onDone={onDone} />;
+
   return (
     <Sheet
       title={t('Entrar na conta')}
       onClose={onClose}
       footer={(
-        <Button
-          variant="primary" block disabled={busy || code.trim() === ''}
-          label={busy ? t('A entrar…') : t('Entrar')} onClick={join}
-        />
+        <div className="stack stack-2">
+          <Button
+            variant="primary" block disabled={busy || code.trim() === ''}
+            label={busy ? t('A entrar…') : t('Entrar')} onClick={join}
+          />
+          {recovery ? (
+            <Button variant="ghost" block disabled={busy} label={t('Perdi o código')} onClick={() => setLost(true)} />
+          ) : null}
+        </div>
       )}
     >
       <div className="stack stack-5">

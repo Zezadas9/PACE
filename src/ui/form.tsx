@@ -37,14 +37,14 @@ export function Field({
  */
 export interface InputProps {
   id?: string;
-  type?: 'text' | 'number' | 'date';
+  type?: 'text' | 'number' | 'date' | 'email';
   value?: string | number;
   defaultValue?: string | number;
   onChange?: (value: string) => void;
   onBlur?: (value: string) => void;
   placeholder?: string;
   unit?: string;
-  inputMode?: 'text' | 'numeric' | 'decimal';
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'email';
   min?: number | string;
   max?: number | string;
   step?: number;
@@ -122,3 +122,21 @@ export function Segmented<T extends string>({
   );
 }
 
+/** Texto de várias linhas. Usa o rótulo do campo à volta, como o `Input`. */
+export function TextArea({
+  value, onChange, rows = 4, maxLength, placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  rows?: number;
+  maxLength?: number;
+  placeholder?: string;
+}): ReactElement {
+  const fieldLabel = useContext(FieldLabel);
+  return (
+    <textarea
+      className="input" value={value} rows={rows} maxLength={maxLength} placeholder={placeholder}
+      aria-labelledby={fieldLabel} onChange={(event) => onChange(event.target.value)}
+    />
+  );
+}

@@ -7,8 +7,8 @@
  */
 
 import { useCallback, useState, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DEFAULT_PATH } from '../../core/constants';
+import { Link, useNavigate } from 'react-router-dom';
+import { DEFAULT_PATH, PRIVACY_PATH, TERMS_PATH } from '../../core/constants';
 import { completeOnboarding } from '../../services/profile';
 import { useApp, useFeedback } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -18,7 +18,7 @@ import {
   AboutStep, BodyStep, GoalsStep, NameStep, SummaryStep, ThemeStep, UnitsStep, WelcomeStep,
 } from './steps';
 import { STEP_COUNT, useOnboardingForm, type OnboardingForm } from './useOnboardingForm';
-import { t } from '../../i18n';
+import { t, tx } from '../../i18n';
 
 interface StepCopy {
   eyebrow?: string;
@@ -129,6 +129,15 @@ export function OnboardingScreen(): ReactElement {
           {copy.hint ? <p className="t-sm muted-2 center">{copy.hint}</p> : null}
           {form.step === 0 && platform.account.available() ? (
             <Button variant="ghost" block label={t('Já tenho uma conta')} onClick={() => setJoining(true)} />
+          ) : null}
+          {form.step === 0 ? (
+            <p className="t-sm muted-2 center legal-links">
+              {tx(
+                'Ao continuar, aceitas os {0} e a {1}.',
+                <Link to={TERMS_PATH}>{t('termos')}</Link>,
+                <Link to={PRIVACY_PATH}>{t('política de privacidade')}</Link>,
+              )}
+            </p>
           ) : null}
         </div>
       </div>

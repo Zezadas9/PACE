@@ -9,8 +9,9 @@
 
 import type { LicencaEnv } from './licenca';
 import type { PushEnv } from './push';
+import type { RecuperarEnv } from './recuperar';
 
-export interface Env extends PushEnv, LicencaEnv {
+export interface Env extends PushEnv, LicencaEnv, RecuperarEnv {
   ANTHROPIC_API_KEY?: string;
   ANTHROPIC_MODEL?: string;
   /** A IA mais simples, que responde na Max depois de gastas as perguntas do mês. */

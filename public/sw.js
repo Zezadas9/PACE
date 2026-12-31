@@ -20,7 +20,7 @@
  * Bump CACHE_VERSION when the precached list below changes.
  */
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE = `pace-${CACHE_VERSION}`;
 
 /**
@@ -98,11 +98,17 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    // So a aplicacao se guarda como a aplicacao. As paginas de legal/ tambem sao
+    // navegacoes, e guardadas aqui apareciam em vez dela quando faltasse a rede.
+    const root = new URL('./', self.location.href).pathname;
+    const isApp = url.pathname === root || url.pathname === `${root}index.html`;
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          void caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          if (isApp && response.ok) {
+            const copy = response.clone();
+            void caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html').then((hit) => hit ?? Response.error())),

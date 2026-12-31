@@ -1,3 +1,4 @@
+import { showStartFailure } from './app/startFailure';
 import { startLanguage } from './i18n';
 
 import './styles/tokens.css';
@@ -23,7 +24,13 @@ import './styles/body.css';
 import './styles/starter.css';
 import './styles/tour.css';
 import './styles/team.css';
+import './styles/help.css';
 import './styles/areas.css';
 
 // A língua primeiro: há textos em constantes, que se leem ao carregar cada módulo.
-void startLanguage().then(() => import('./app/start'));
+void startLanguage()
+  .then(() => import('./app/start'))
+  .catch(() => {
+    const root = document.getElementById('root');
+    if (root) showStartFailure(root);
+  });

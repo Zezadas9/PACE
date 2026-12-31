@@ -8,7 +8,10 @@
 
 import { type ReactElement, type ReactNode } from 'react';
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { BODY_PATH, DEFAULT_PATH, MONTH_PATH, ONBOARDING_PATH, STARTER_PATH, SUBSCRIPTION_PATH, TEAM_PATH } from '../core/constants';
+import {
+  BODY_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, PRIVACY_PATH, STARTER_PATH,
+  SUBSCRIPTION_PATH, TEAM_PATH, TERMS_PATH,
+} from '../core/constants';
 import { AppFrame } from './AppFrame';
 import { useUser } from './providers/appContext';
 import { SubscriptionScreen } from '../features/subscription/SubscriptionScreen';
@@ -34,6 +37,8 @@ import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { AssistantScreen } from '../features/assistant/AssistantScreen';
 import { ConsentScreen } from '../features/assistant/ConsentScreen';
 import { RunPlanScreen } from '../features/assistant/RunPlanScreen';
+import { HelpScreen } from '../features/help/HelpScreen';
+import { LegalScreen } from '../features/help/LegalScreen';
 
 /** Nobody reaches the app before the profile exists. */
 function RequireOnboarding({ children }: { children: ReactNode }): ReactElement {
@@ -64,6 +69,11 @@ export function AppRoutes(): ReactElement {
           />
           {/* Um convite chega a quem ainda não tem perfil: é o ecrã que decide. */}
           <Route path={`${TEAM_PATH}/:code`} element={<InviteScreen />} />
+          {/* Leem-se antes de haver perfil, e por quem já não consegue entrar. */}
+          <Route path={HELP_PATH} element={<HelpScreen />} />
+          <Route path={PRIVACY_PATH} element={<LegalScreen key="privacidade" id="privacidade" />} />
+          <Route path={TERMS_PATH} element={<LegalScreen key="termos" id="termos" />} />
+          <Route path={DELETE_PATH} element={<LegalScreen key="apagar" id="apagar" />} />
           <Route
             element={
               <RequireOnboarding>

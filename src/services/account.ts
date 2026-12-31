@@ -1,14 +1,15 @@
 /**
  * PACE — a conta.
  *
- * Uma conta é um código, e mais nada: sem email e sem palavra-passe. Do código
- * saem três coisas — o nome da conta, a senha para a abrir, e a chave que cifra
- * os dados — e só as duas primeiras saem do telemóvel. O servidor guarda um
- * bloco que não sabe ler.
+ * Uma conta é um código, e mais nada: sem palavra-passe, e sem email para quem
+ * não quiser. Do código saem três coisas — o nome da conta, a senha para a abrir,
+ * e a chave que cifra os dados — e só as duas primeiras saem do telemóvel. O
+ * servidor guarda um bloco que não sabe ler.
  *
  * Isto resolve o ponto mais fraco da aplicação, que era ter tudo num telemóvel
  * só. E tem um preço que os ecrãs têm de dizer: sem o código, ninguém recupera
- * a conta.
+ * a conta. Quem não quiser esse risco liga um email, e aí o servidor passa a ter
+ * uma cópia cifrada do código, para o poder devolver. É a pessoa que escolhe.
  *
  * Do que vai para a conta ficam de fora as coisas deste aparelho: a licença, os
  * avisos — que cada telemóvel autoriza por si — e o próprio código.
@@ -20,7 +21,7 @@ import { mergeSnapshots } from '../data/merge';
 import { emptySnapshot, type Snapshot } from '../data/snapshot';
 import type { Store } from '../data/store';
 import type { Repositories } from '../data/repositories';
-import type { AccountCredentials, Platform } from '../platform/types';
+import type { AccountCredentials, LinkAnswer, LinkedEmail, MailCode, MailProof, Platform } from '../platform/types';
 import { setAccountCredentials } from '../platform/web/account';
 
 export interface AccountContext {
@@ -319,6 +320,40 @@ export async function deleteAccount({ repos, platform }: AccountContext): Promis
   if (!await platform.account.remove(credentials)) return false;
   leaveAccount(repos);
   return true;
+}
+
+/* --- Recuperar pelo email --------------------------------------------------------------- */
+
+export async function linkedEmail({ repos, platform }: AccountContext): Promise<LinkedEmail> {
+  const credentials = await credentialsOf(repos);
+  return credentials ? platform.account.linkedEmail(credentials) : { state: 'failed' };
+}
+
+export async function askLink({ repos, platform }: AccountContext, email: string): Promise<MailCode> {
+  const credentials = await credentialsOf(repos);
+  return credentials ? platform.account.askLink(credentials, email) : { state: 'failed' };
+}
+
+/** É aqui, e só aqui, que o código da conta sai do telemóvel. */
+export async function confirmLink({ repos, platform }: AccountContext, proof: MailProof): Promise<LinkAnswer> {
+  const { code } = accountOf(repos);
+  const credentials = await credentialsOf(repos);
+  return code && credentials ? platform.account.confirmLink(credentials, proof, code) : { state: 'failed' };
+}
+
+export async function unlinkEmail({ repos, platform }: AccountContext): Promise<boolean> {
+  const credentials = await credentialsOf(repos);
+  return credentials !== null && platform.account.unlinkEmail(credentials);
+}
+
+/** Troca o código que veio por email pelo da conta, e entra nela. */
+export async function recoverAccount(
+  context: AccountContext, proof: MailProof,
+): Promise<JoinOutcome | 'code' | 'limit'> {
+  const answer = await context.platform.account.openRecovery(proof);
+  if (answer.state === 'failed') return 'offline';
+  if (answer.state !== 'ok') return answer.state;
+  return joinAccount(context, answer.account);
 }
 
 /** Volta a guardar uma conta que foi apagada noutro telemóvel. */

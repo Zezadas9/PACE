@@ -6,10 +6,10 @@
  */
 
 import { useEffect, useLayoutEffect, type ReactElement } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ACTIVITY_SESSION_PATH, MONTH_PATH, ONBOARDING_PATH, STARTER_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
-  TEAM_PATH,
+  ACTIVITY_SESSION_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, PRIVACY_PATH,
+  SESSION_PATH, STARTER_PATH, SUBSCRIPTION_PATH, TEAM_PATH, TERMS_PATH,
 } from '../core/constants';
 import { MusicPlayer } from '../features/music/MusicPlayer';
 import { useNowPlaying } from '../features/music/player';
@@ -18,6 +18,7 @@ import { RewardWatcher } from '../features/rewards/RewardWatcher';
 import { Tour } from '../features/tour/Tour';
 import { FLAME_PALETTES, flameVars } from '../ui/art';
 import { areaOf } from './area';
+import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './navigation/TabBar';
 import { useHardwareBack } from './navigation/useHardwareBack';
 import {
@@ -30,22 +31,25 @@ import { useReminderSync } from './useReminderSync';
 import { useTeamSync } from './useTeamSync';
 import { t } from '../i18n';
 
+/** Ecrãs que ficam com o espaço todo, sem a barra de baixo. */
+const BARE: readonly string[] = [
+  ONBOARDING_PATH, SESSION_PATH, ACTIVITY_SESSION_PATH, STARTER_PATH, SUBSCRIPTION_PATH,
+  HELP_PATH, PRIVACY_PATH, TERMS_PATH, DELETE_PATH,
+];
+
 export function AppFrame(): ReactElement {
   const location = useLocation();
+  const navigate = useNavigate();
   /*
    * Onboarding and a running session both own the whole screen.
    *
    * A assinatura tambem: um pagamento nao se perde por um toque a mais nos
    * separadores. Sai-se pelo botao "Voltar".
    */
-  const bare = location.pathname === ONBOARDING_PATH
-    || location.pathname === SESSION_PATH
-    || location.pathname === ACTIVITY_SESSION_PATH
+  const bare = BARE.includes(location.pathname)
     || location.pathname.startsWith(`${MONTH_PATH}/`)
-    || location.pathname === STARTER_PATH
     // Um convite, antes de haver perfil.
-    || location.pathname.startsWith(`${TEAM_PATH}/`)
-    || location.pathname === SUBSCRIPTION_PATH;
+    || location.pathname.startsWith(`${TEAM_PATH}/`);
 
   const music = useNowPlaying() !== null;
   const { repos } = useApp();
@@ -72,7 +76,12 @@ export function AppFrame(): ReactElement {
     >
       {/* Durante o tutorial vê-se tudo e não se toca em nada: quem manda é o cartão. */}
       <main className="screens" inert={touring}>
-        <Outlet />
+        <ErrorBoundary
+          resetKey={location.pathname}
+          onHome={location.pathname === DEFAULT_PATH ? undefined : () => void navigate(DEFAULT_PATH)}
+        >
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <MusicPlayer />
       <TabBar inert={touring} />

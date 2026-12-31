@@ -12,3 +12,8 @@ ALLOWED_ORIGINS=http://localhost:5173,http://localhost:4173
 # STRIPE_PRICE_ID_MAX=price_COLOCA-O-PRECO-DE-TESTE-DA-MAX
 # LICENCE_SECRET=qualquer-texto-comprido-so-para-testar
 # APP_URL=http://localhost:4173
+
+# Para experimentar a recuperacao da conta por email neste computador.
+# EMAIL_FROM=O-EMAIL-DA-PACE
+# EMAIL_API_KEY=xkeysib-COLOCA-A-TUA-CHAVE-DA-BREVO
+# RECOVERY_SECRET=qualquer-texto-comprido-so-para-testar

@@ -27,7 +27,9 @@
     "worker:pagamentos-setup": "npm --prefix worker run pagamentos:setup",
     "worker:codigo": "npm --prefix worker run secret:codigo",
     "worker:codigo-max": "npm --prefix worker run secret:codigo-max",
-    "worker:comparar": "npm --prefix worker run comparar --"
+    "worker:comparar": "npm --prefix worker run comparar --",
+    "worker:email-setup": "npm --prefix worker run email:setup",
+    "worker:mensagens": "npm --prefix worker run mensagens"
   },
   "dependencies": {
     "react": "^19.2.0",

@@ -1,0 +1,29 @@
+/* ============================================================================
+   PACE — A ajuda, as páginas legais e o ecrã de erro
+   ========================================================================== */
+
+.help-head { display: grid; justify-items: start; gap: var(--s-2); }
+.help-head .btn-icon { margin-left: calc(var(--s-3) * -1); }
+
+textarea.input { display: block; min-height: 0; padding-block: var(--s-3); line-height: var(--lh-body); resize: vertical; }
+
+.legal { display: grid; gap: var(--s-6); }
+.legal section { display: grid; gap: var(--s-3); }
+.legal :is(p, li) { color: var(--c-ink-2); line-height: 1.55; overflow-wrap: anywhere; }
+.legal .legal-intro { color: var(--c-ink); font-size: var(--fs-h2); }
+.legal ul { display: grid; gap: var(--s-3); margin: 0; padding-left: 1.1rem; list-style: disc; }
+.legal li::marker { color: var(--c-ink-4); }
+.legal strong { color: var(--c-ink); font-weight: var(--fw-semi); }
+.legal a, .legal-links a { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
+
+.problem { display: grid; align-content: center; gap: var(--s-4); min-height: 100%; padding-block: var(--s-8); }
+.problem .stack { margin-top: var(--s-2); }
+.problem label.field > span { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--c-ink-2); }
+
+/* O que vai com a mensagem, para se poder ler antes de enviar. */
+:is(.problem, .report-details) summary { cursor: pointer; min-height: 2.75rem; padding-block: var(--s-3); }
+:is(.problem details, .report-details) pre {
+  max-height: 14rem; overflow: auto; margin: 0; padding: var(--s-3);
+  border-radius: var(--r-md); background: var(--c-surface);
+  font-size: var(--fs-xs); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
+}

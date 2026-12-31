@@ -16,8 +16,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DEFAULT_PATH } from '../../core/constants';
+import { Link, useNavigate } from 'react-router-dom';
+import { DEFAULT_PATH, PRIVACY_PATH, TERMS_PATH } from '../../core/constants';
 import type { LicenceSettings } from '../../core/types';
 import { longDate } from '../../core/utils/date';
 import { exportBackup } from '../../services/backup';
@@ -336,6 +336,10 @@ export function SubscriptionScreen(): ReactElement {
           </div>
         </Card>
       </section>
+
+      <p className="t-sm muted-2 center legal-links">
+        <Link to={TERMS_PATH}>{t('Termos de utilização')}</Link> · <Link to={PRIVACY_PATH}>{t('Privacidade')}</Link>
+      </p>
 
       <Button variant="ghost" block label={t('Voltar')} onClick={() => navigate(DEFAULT_PATH)} />
 

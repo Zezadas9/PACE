@@ -26,6 +26,8 @@ import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
 import { handleEquipa } from './equipa';
+import { handleMensagem } from './mensagens';
+import { handleRecuperar, recoveryConfigured } from './recuperar';
 import { languageOf } from './linguas';
 import { respondWhenReady } from './slow';
 import { openLinks, type OpenedLink } from './links';
@@ -39,7 +41,7 @@ import {
 } from './licenca';
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const origin = request.headers.get('origin');
     const cors = corsHeaders(origin, env);
     const url = new URL(request.url);
@@ -56,6 +58,7 @@ export default {
         configured: Boolean(env.ANTHROPIC_API_KEY),
         push: pushConfigured(env),
         payments: paymentsConfigured(env),
+        recovery: recoveryConfigured(env),
       }, 200, cors);
     }
 
@@ -109,7 +112,18 @@ export default {
     if (url.pathname.startsWith('/api/conta/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
+      // Recuperá-la pelo email. Ver src/recuperar.ts.
+      if (/^\/api\/conta\/(email|recuperar)\//.test(url.pathname)) {
+        return handleRecuperar(request, url, env, cors, (work) => ctx?.waitUntil(work));
+      }
       return handleConta(request, url, env, cors);
+    }
+
+    // Uma mensagem ou um problema, de quem usa a aplicação. Ver src/mensagens.ts.
+    if (url.pathname === '/api/mensagem') {
+      if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
+      if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
+      return handleMensagem(request, env, cors);
     }
 
     // A equipa. Ver src/equipa.ts. Sem licenca: um convite que pedisse cartao a

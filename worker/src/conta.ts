@@ -5,8 +5,9 @@
  * conta. O código nunca chega aqui. O que se guarda é um bloco que este
  * servidor não sabe abrir, a marca da versão, e um resumo da senha de acesso.
  *
- * Não há email nem palavra-passe, e por isso também não há recuperação: quem
- * perder o código perde a conta. É o preço de não sabermos de quem é.
+ * Não há palavra-passe, e o email é opcional. Sem ele não há recuperação: quem
+ * perder o código perde a conta. É o preço de não sabermos de quem é. Quem quiser
+ * poder recuperá-la liga um email; ver `recuperar.ts`.
  *
  * Usa o KV do lembrete, com prefixos próprios. Um armazenamento novo pedia mais
  * um passo de configuração a quem publica, por nada.
@@ -32,6 +33,19 @@ export const SUBSCRIPTION_OF = 'assinatura-da-conta:';
 /** O selo prova quem é. É pequeno, para se confirmar sem ler os dados todos. */
 const SEAL = 'selo:';
 const DATA = 'conta:';
+
+/** O código da conta, cifrado, pelo resumo do email. Ver `recuperar.ts`. */
+export const RECOVERY = 'recuperar:';
+/** Que email tem esta conta: o resumo, e uma pista para a pessoa. */
+export const EMAIL_OF = 'email-da-conta:';
+
+/** Esquece o email de uma conta, dos dois lados. */
+export async function forgetEmail(store: KvStore, id: string): Promise<void> {
+  const linked = await readJson<{ hash: string }>(store, EMAIL_OF + id);
+  if (!linked) return;
+  await store.delete(RECOVERY + linked.hash);
+  await store.delete(EMAIL_OF + id);
+}
 
 export const MAX_DATA_CHARS = 8 * 1024 * 1024;
 /** Contas novas por dia, por rede. Chega para uma casa e trava um script. */
@@ -136,6 +150,7 @@ export async function handleConta(
     }
 
     case '/api/conta/apagar': {
+      await forgetEmail(store, id);
       await store.delete(DATA + id);
       await store.delete(SEAL + id);
       await env.LICENCAS?.delete(SUBSCRIPTION_OF + id);

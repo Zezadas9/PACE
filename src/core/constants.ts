@@ -308,6 +308,11 @@ export const BODY_PATH = '/corpo';
 export const STARTER_PATH = '/plano-inicial';
 /** A equipa. Com um código no fim, é um convite. */
 export const TEAM_PATH = '/equipa';
+/** Estas abrem-se sem perfil, e as páginas públicas apontam para a primeira. */
+export const HELP_PATH = '/ajuda';
+export const PRIVACY_PATH = '/privacidade';
+export const TERMS_PATH = '/termos';
+export const DELETE_PATH = '/apagar-conta';
 
 /* --- Agenda --------------------------------------------------------------- */
 

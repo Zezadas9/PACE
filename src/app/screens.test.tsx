@@ -91,6 +91,8 @@ async function go(path: string): Promise<void> {
 }
 
 const text = (): string => document.body.textContent ?? '';
+/** O último pedido a este caminho. */
+const last = (path: string): Record<string, unknown> => asked.filter((request) => request.path === path).at(-1)!.body;
 
 function button(label: string): HTMLElement {
   const found = [...document.querySelectorAll<HTMLElement>('button, a')].find(
@@ -800,6 +802,122 @@ describe('a conta', () => {
     await type('input[placeholder="PACE-…"]', 'PACE-123');
     await tap('Entrar');
     expect(text()).toContain('O código tem 20 letras e números');
+  });
+
+  const ACCOUNT = 'PACE-00000-11111-22222-33333';
+  const recoverable = (): void => { answers['/health'] = () => Response.json({ ok: true, recovery: true }); };
+  const withAccount = (repos: Repositories): void => {
+    week(repos);
+    repos.settings.updateAccount({ code: ACCOUNT, version: 'v1', savedAt: new Date().toISOString() });
+  };
+  const row = (label: string): HTMLElement | undefined =>
+    [...document.querySelectorAll<HTMLElement>('button')].find((item) => item.textContent?.includes(label));
+  const tapRow = async (label: string): Promise<void> => {
+    await act(async () => { row(label)!.click(); });
+    await settle(20);
+  };
+
+  it('liga-se um email, com o código que lá chega, e tira-se', async () => {
+    recoverable();
+    let hint: string | null = null;
+    answers['/api/conta/email/estado'] = () => Response.json({ email: hint });
+    answers['/api/conta/email/pedir'] = () => Response.json({ ticket: 'bilhete' });
+    answers['/api/conta/email/confirmar'] = () => new Response('{"error":"wrong_code"}', { status: 403 });
+    answers['/api/conta/email/tirar'] = () => { hint = null; return Response.json({ ok: true }); };
+    await open('/perfil', withAccount);
+    await settle(30);
+
+    await tapRow('Recuperar por email');
+    expect(text()).toContain('guardar uma cópia cifrada do teu código');
+    await type('.sheet input[type="email"]', 'rita@exemplo.pt');
+    await tap('Enviar código');
+    expect(asked.at(-1)).toMatchObject({ path: '/api/conta/email/pedir', body: { email: 'rita@exemplo.pt', language: 'pt' } });
+    // O código da conta só sai do telemóvel ao confirmar.
+    expect(JSON.stringify(asked)).not.toContain(ACCOUNT);
+
+    await type('.sheet input[autocomplete="one-time-code"]', 'ABCD-1234');
+    await tap('Ligar este email');
+    expect(text()).toContain('Esse código não serve');
+    answers['/api/conta/email/confirmar'] = () => { hint = 'r•••@exemplo.pt'; return Response.json({ email: hint }); };
+    await tap('Ligar este email');
+    await settle(20);
+    expect(last('/api/conta/email/confirmar'))
+      .toMatchObject({ ticket: 'bilhete', code: 'ABCD-1234', account: ACCOUNT });
+    expect(document.querySelector('.sheet')).toBeNull();
+    expect(row('Recuperar por email')!.textContent).toContain('r•••@exemplo.pt');
+
+    await tapRow('Recuperar por email');
+    await tap('Tirar o email');
+    await settle(20);
+    expect(row('Recuperar por email')!.textContent).toContain('Para voltares a entrar se perderes o código');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('quem perdeu o código pede outro pelo email', async () => {
+    recoverable();
+    answers['/api/conta/recuperar/pedir'] = () => Response.json({ ticket: 'bilhete' });
+    answers['/api/conta/recuperar/abrir'] = () => new Response('{"error":"no_account"}', { status: 404 });
+    await open('/onboarding');
+    await tap('Já tenho uma conta');
+    await settle(20);
+    await tap('Perdi o código');
+    await type('.sheet input[type="email"]', 'rita@exemplo.pt');
+    await tap('Enviar código');
+    expect(text()).toContain('Se rita@exemplo.pt estiver ligado a uma conta');
+    await type('.sheet input[autocomplete="one-time-code"]', 'ABCD-1234');
+    await tap('Entrar');
+    expect(text()).toContain('Não encontro nenhuma conta com este email.');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('com um servidor que não sabe recuperar, não se oferece', async () => {
+    await open('/perfil', withAccount);
+    await settle(30);
+    expect(row('Ver o código')).toBeDefined();
+    expect(row('Recuperar por email')).toBeUndefined();
+  });
+});
+
+describe('a ajuda e as páginas legais', () => {
+  it('leem-se antes de haver perfil, a partir do primeiro ecrã', async () => {
+    await open('/onboarding');
+    await tap('política de privacidade');
+    await settle(50);
+    expect(window.location.hash).toBe('#/privacidade');
+    expect(document.querySelector('h1')?.textContent).toBe('Privacidade');
+    expect(text()).toContain('Atualizado a 31 de dezembro de 2026');
+    expect(text()).toContain('Anthropic');
+    expect(document.querySelector('.app')?.getAttribute('data-chrome')).toBe('bare');
+    await go('/termos');
+    await settle(50);
+    expect(document.querySelector('h1')?.textContent).toBe('Termos de utilização');
+    await go('/apagar-conta');
+    await settle(50);
+    expect(document.querySelector('h1')?.textContent).toBe('Apagar a conta e os dados');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('uma mensagem vai com o email, se a pessoa o deixar, e sem os registos', async () => {
+    let reply = new Response('{"error":"invalid_email"}', { status: 400 });
+    answers['/api/mensagem'] = () => reply;
+    await open('/ajuda', week);
+    expect((button('Enviar') as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => {
+      const field = document.querySelector('textarea')!;
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(field, 'Gosto muito');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await type('input[type="email"]', 'rita@exemplo');
+    await tap('Enviar');
+    expect(text()).toContain('Este email não parece estar bem escrito.');
+    reply = Response.json({ ok: true });
+    await type('input[type="email"]', 'rita@exemplo.pt');
+    await tap('Enviar');
+    expect(text()).toContain('Se for preciso, respondemos para rita@exemplo.pt.');
+    const body = last('/api/mensagem');
+    expect(Object.keys(body).sort()).toEqual(['build', 'device', 'email', 'failure', 'kind', 'language', 'place', 'text']);
+    expect(body).toMatchObject({ kind: 'mensagem', text: 'Gosto muito', email: 'rita@exemplo.pt', failure: null, place: '/ajuda' });
+    expect(consoleError.mock.calls).toEqual([]);
   });
 });
 

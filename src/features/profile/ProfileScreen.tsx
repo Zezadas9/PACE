@@ -8,7 +8,7 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BODY_PATH, DISTANCE_UNIT_OPTIONS, GENDER_OPTIONS, GOAL_CATALOG, ONBOARDING_PATH, APP,
+  BODY_PATH, DISTANCE_UNIT_OPTIONS, GENDER_OPTIONS, GOAL_CATALOG, HELP_PATH, ONBOARDING_PATH, APP, PRIVACY_PATH, TERMS_PATH,
 } from '../../core/constants';
 import type { GoalType } from '../../core/types';
 import { todayKey } from '../../core/utils/date';
@@ -51,6 +51,7 @@ function toNumber(raw: string): number | null {
 
 export function ProfileScreen(): ReactElement {
   const { repos } = useApp();
+  const navigate = useNavigate();
   const version = useStoreVersion();
   const summary = useMemo(() => profileSummary(repos), [repos, version]);
 
@@ -97,6 +98,15 @@ export function ProfileScreen(): ReactElement {
               chevron
               onClick={() => repos.settings.updateCelebration({ tour: true })}
             />
+            <Row
+              brand="ia"
+              title={t('Escrever à PACE')}
+              sub={t('Dúvidas, ideias ou algo que não funcionou')}
+              chevron
+              onClick={() => void navigate(HELP_PATH)}
+            />
+            <Row brand="cadeado" title={t('Privacidade')} chevron onClick={() => void navigate(PRIVACY_PATH)} />
+            <Row brand="planos" title={t('Termos de utilização')} chevron onClick={() => void navigate(TERMS_PATH)} />
           </Rows>
         </Card>
       </section>

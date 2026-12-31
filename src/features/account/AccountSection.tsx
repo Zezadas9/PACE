@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  accountOf, deleteAccount, leaveAccount, reviveAccount, syncAccount, type SyncOutcome,
+  accountOf, deleteAccount, leaveAccount, linkedEmail, reviveAccount, syncAccount, unlinkEmail,
+  type SyncOutcome,
 } from '../../services/account';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -12,7 +13,9 @@ import { Row, Rows } from '../../ui/data';
 import { Sheet } from '../../ui/Sheet';
 import { CodeBox } from './CodeBox';
 import { CreateAccountSheet } from './CreateAccountSheet';
+import { EmailSheet } from './EmailSheet';
 import { JoinAccountSheet } from './JoinAccountSheet';
+import { useRecovery } from './useRecovery';
 import { t } from '../../i18n';
 
 const STATUS: Record<SyncOutcome | 'busy', string> = {
@@ -33,10 +36,20 @@ export function AccountSection(): ReactElement | null {
   useStoreVersion();
 
   const { code } = accountOf(repos);
-  const [sheet, setSheet] = useState<'create' | 'join' | 'code' | null>(
+  const [sheet, setSheet] = useState<'create' | 'join' | 'code' | 'email' | null>(
     (location.state as { conta?: boolean } | null)?.conta && !code ? 'create' : null,
   );
   const [status, setStatus] = useState<SyncOutcome | 'busy'>('busy');
+
+  const recovery = useRecovery();
+  /** Undefined enquanto não se sabe se há um email ligado. */
+  const [email, setEmail] = useState<string | null | undefined>(undefined);
+
+  // Volta a perguntar quando uma folha fecha: pode ter-se ligado um ao criar a conta.
+  useEffect(() => {
+    if (!code || !recovery || sheet !== null) return;
+    void linkedEmail(app).then((answer) => setEmail(answer.state === 'ok' ? answer.email : undefined));
+  }, [app, code, recovery, sheet]);
 
   const refresh = useCallback((work: Promise<SyncOutcome>) => {
     setStatus('busy');
@@ -52,10 +65,25 @@ export function AccountSection(): ReactElement | null {
   const leave = async (): Promise<void> => {
     const ok = await confirm({
       title: t('Sair da conta?'),
-      body: t('Os dados ficam neste telemóvel e na conta, mas deixam de se atualizar um ao outro. Para voltares a entrar precisas do código.'),
+      body: email
+        ? t('Os dados ficam neste telemóvel e na conta, mas deixam de se atualizar um ao outro. Para voltares a entrar precisas do código, ou do email que ligaste.')
+        : t('Os dados ficam neste telemóvel e na conta, mas deixam de se atualizar um ao outro. Para voltares a entrar precisas do código.'),
       confirmLabel: t('Sair'),
     });
     if (ok) leaveAccount(repos);
+  };
+
+  /** Com um email ligado, tocar é para o tirar. Trocar é tirar e voltar a ligar. */
+  const openEmail = async (): Promise<void> => {
+    if (!email) { setSheet('email'); return; }
+    const ok = await confirm({
+      title: t('Deixar de usar {0}?', email),
+      body: t('O servidor apaga a cópia do teu código. A partir daí só entras noutro telemóvel com ele: confirma que o tens. Podes ligar outro email a seguir.'),
+      confirmLabel: t('Tirar o email'),
+    });
+    if (!ok) return;
+    if (await unlinkEmail(app)) { setEmail(null); toast(t('Email tirado da conta.')); }
+    else toast(t('Não cheguei ao servidor. Tenta outra vez.'));
   };
 
   const remove = async (): Promise<void> => {
@@ -84,6 +112,13 @@ export function AccountSection(): ReactElement | null {
               brand="cadeado" title={t('Ver o código')} sub={t('Para entrares noutro telemóvel')} chevron
               onClick={() => setSheet('code')}
             />
+            {recovery && email !== undefined ? (
+              <Row
+                icon="mail" title={t('Recuperar por email')} chevron
+                sub={email ?? t('Para voltares a entrar se perderes o código')}
+                onClick={() => void openEmail()}
+              />
+            ) : null}
             <Row icon="close" title={t('Sair da conta')} sub={t('Só neste telemóvel')} onClick={() => void leave()} />
             <Row icon="trash" title={t('Apagar a conta')} sub={t('Apaga o que está no servidor')} onClick={() => void remove()} />
           </Rows>
@@ -107,6 +142,12 @@ export function AccountSection(): ReactElement | null {
         <JoinAccountSheet
           hasData onClose={() => setSheet(null)}
           onDone={() => { setSheet(null); toast(t('Entraste na conta.')); }}
+        />
+      ) : null}
+      {sheet === 'email' ? (
+        <EmailSheet
+          mode="link" onClose={() => setSheet(null)}
+          onDone={() => { setSheet(null); toast(t('Email ligado à conta.')); }}
         />
       ) : null}
       {sheet === 'code' && code ? (

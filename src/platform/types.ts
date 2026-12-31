@@ -214,7 +214,26 @@ export interface AccountPort {
   read(credentials: AccountCredentials, known: string | null): Promise<AccountRead>;
   save(credentials: AccountCredentials, base: string | null, data: string): Promise<AccountSave>;
   remove(credentials: AccountCredentials): Promise<boolean>;
+
+  /** Se este servidor consegue devolver uma conta a quem tem o email dela. */
+  recovery(): Promise<boolean>;
+  linkedEmail(credentials: AccountCredentials): Promise<LinkedEmail>;
+  /** Pede um código para provar que o email é de quem o escreveu. */
+  askLink(credentials: AccountCredentials, email: string): Promise<MailCode>;
+  confirmLink(credentials: AccountCredentials, proof: MailProof, account: string): Promise<LinkAnswer>;
+  unlinkEmail(credentials: AccountCredentials): Promise<boolean>;
+  /** O mesmo, de quem perdeu o código. Não diz se há conta com aquele email. */
+  askRecovery(email: string): Promise<MailCode>;
+  openRecovery(proof: MailProof): Promise<RecoveryAnswer>;
 }
+
+/** O email já vem disfarçado: "j•••@exemplo.pt". */
+export type LinkedEmail = { state: 'ok'; email: string | null } | { state: 'failed' };
+export type MailCode = { state: 'sent'; ticket: string } | { state: 'email' | 'limit' | 'failed' };
+/** O bilhete que o servidor deu, e o código que ele mandou por email. */
+export interface MailProof { email: string; ticket: string; code: string }
+export type LinkAnswer = { state: 'ok'; email: string } | { state: 'code' | 'taken' | 'limit' | 'failed' };
+export type RecoveryAnswer = { state: 'ok'; account: string } | { state: 'code' | 'unknown' | 'limit' | 'failed' };
 
 /* --- Equipa ------------------------------------------------------------------ */
 

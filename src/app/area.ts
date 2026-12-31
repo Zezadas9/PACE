@@ -22,6 +22,10 @@ const PATHS: ReadonlyArray<[string, Area]> = [
   ['/plano-inicial', 'ia'],
   ['/perfil', 'perfil'],
   ['/corpo', 'perfil'],
+  ['/ajuda', 'perfil'],
+  ['/privacidade', 'perfil'],
+  ['/termos', 'perfil'],
+  ['/apagar-conta', 'perfil'],
   ['/equipa', 'equipa'],
 ];
 

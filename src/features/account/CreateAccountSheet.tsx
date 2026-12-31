@@ -13,6 +13,8 @@ import { useUi } from '../../app/providers/uiContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
 import { CodeBox } from './CodeBox';
+import { EmailSheet } from './EmailSheet';
+import { useRecovery } from './useRecovery';
 import { t } from '../../i18n';
 
 export function CreateAccountSheet({ onClose }: { onClose: () => void }): ReactElement {
@@ -22,6 +24,8 @@ export function CreateAccountSheet({ onClose }: { onClose: () => void }): ReactE
   const [code] = useState(newCode);
   const [kept, setKept] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(false);
+  const recovery = useRecovery();
 
   const create = (): void => {
     void (async () => {
@@ -34,9 +38,19 @@ export function CreateAccountSheet({ onClose }: { onClose: () => void }): ReactE
       }
       feedback.play('success');
       toast(t('Conta criada. Os teus dados estão guardados.'));
-      onClose();
+      if (recovery) setCreated(true);
+      else onClose();
     })();
   };
+
+  if (created) {
+    return (
+      <EmailSheet
+        key="email" mode="link" offered onClose={onClose}
+        onDone={() => { toast(t('Email ligado à conta.')); onClose(); }}
+      />
+    );
+  }
 
   return (
     <Sheet
@@ -56,7 +70,12 @@ export function CreateAccountSheet({ onClose }: { onClose: () => void }): ReactE
           {t('Com ele entras noutro telemóvel e encontras tudo como deixaste. Não precisas de email nem de palavra-passe.')}
         </p>
         <p className="t-sm muted">
-          {t('Os teus dados saem daqui cifrados, e só este código os abre. Nem a PACE os consegue ler. Por isso,')}{' '}<strong>{t('se o perderes, ninguém o recupera')}</strong>.
+          {t('Os teus dados saem daqui cifrados, e só este código os abre. Nem a PACE os consegue ler.')}{' '}
+          <strong>
+            {recovery
+              ? t('Se o perderes, só o recuperas se tiveres ligado um email. Podes fazê-lo a seguir.')
+              : t('Se o perderes, ninguém o recupera.')}
+          </strong>
         </p>
         <Chip label={t('Já guardei o código')} pressed={kept} onClick={() => setKept(!kept)} />
       </div>
