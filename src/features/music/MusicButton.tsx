@@ -9,7 +9,7 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import { appOfLink } from '../../domain/music';
-import { checkPlaylist, playlistOf, playsHere } from '../../services/music';
+import { checkPlaylist, playlistName, playlistOf, playsHere } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
@@ -32,10 +32,11 @@ export function MusicButton({
   const [open, setOpen] = useState<'view' | 'pick' | null>(null);
 
   const here = playsHere(playlist);
+  const name = playlist ? playlistName(repos, playlist) : null;
 
   const tap = (): void => {
     if (playlist?.url) {
-      if (here && playHere(playlist.url, playlist.title)) return;
+      if (here && playHere(playlist.url, name ?? '')) return;
       openMusicLink(playlist.url);
       // Quem a tornou pública entretanto encontra-a a tocar aqui da próxima vez.
       void checkPlaylist(repos, platform.playlistCheck, playlist.url);
@@ -49,7 +50,7 @@ export function MusicButton({
       <button type="button" className="music-pill" onClick={tap}>
         <span className="music-glyph" aria-hidden="true"><Icon name="music" size={18} /></span>
         <span className="grow">
-          <span className="music-title">{playlist ? playlist.title : 'Pôr música'}</span>
+          <span className="music-title">{name ?? 'Pôr música'}</span>
           <span className="music-sub">
             {playlist?.url
               ? here

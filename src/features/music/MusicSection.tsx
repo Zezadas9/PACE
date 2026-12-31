@@ -5,10 +5,10 @@
  * playlist das corridas, e as playlists guardadas.
  */
 
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { appOfLink } from '../../domain/music';
 import {
-  musicApp, playlists, setMusicApp, setRunPlaylist,
+  findNames, musicApp, playlistName, playlists, setMusicApp, setRunPlaylist,
 } from '../../services/music';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card, SectionHeader } from '../../ui/primitives';
@@ -18,12 +18,14 @@ import { PlaylistField } from './PlaylistField';
 import { MUSIC_APP_OPTIONS, PlaylistSheet } from './PlaylistSheet';
 
 export function MusicSection(): ReactElement {
-  const { repos } = useApp();
+  const { repos, platform } = useApp();
   const version = useStoreVersion();
   const list = useMemo(() => playlists(repos), [repos, version]);
   const app = useMemo(() => musicApp(repos), [repos, version]);
   const runId = useMemo(() => repos.settings.get().music.runPlaylistId, [repos, version]);
   const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => { findNames(repos, platform.playlistCheck); }, [repos, platform]);
 
   return (
     <section>
@@ -54,7 +56,7 @@ export function MusicSection(): ReactElement {
                 <Row
                   key={playlist.id}
                   icon="music"
-                  title={playlist.title}
+                  title={playlistName(repos, playlist)}
                   sub={[
                     playlist.tracks.length > 0 ? `${playlist.tracks.length} músicas` : null,
                     playlist.url ? appOfLink(playlist.url) : null,

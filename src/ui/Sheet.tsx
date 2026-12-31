@@ -7,7 +7,7 @@
  * page around.
  */
 
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
@@ -21,6 +21,8 @@ export function Sheet({
   footer?: ReactNode;
 }): ReactElement {
   const panel = useRef<HTMLDivElement>(null);
+  // Uma folha pode abrir outra por cima: cada uma com o seu título.
+  const heading = useId();
 
   /*
    * O foco entra na folha uma vez, e uma vez so.
@@ -80,7 +82,7 @@ export function Sheet({
         className="sheet"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="sheet-title"
+        aria-labelledby={heading}
         tabIndex={-1}
         ref={panel}
         onClick={(event) => event.stopPropagation()}
@@ -88,7 +90,7 @@ export function Sheet({
         <div className="sheet-grip" aria-hidden="true" />
         <header className="sheet-head">
           <div className="grow">
-            <h2 className="t-h1" id="sheet-title">{title}</h2>
+            <h2 className="t-h1" id={heading}>{title}</h2>
             {subtitle ? <p className="t-sm muted-2">{subtitle}</p> : null}
           </div>
           <button type="button" className="btn-icon" onClick={onClose} aria-label="Fechar">
