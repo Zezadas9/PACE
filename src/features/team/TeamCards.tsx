@@ -14,6 +14,7 @@ import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Person } from './Person';
 import { useTeam } from './useTeam';
 import { daysTogether, flameLine, newsTitle, touchesLine } from './words';
+import { t } from '../../i18n';
 
 /** A equipa no Hoje, ou um convite por responder. Sem nenhum dos dois, nada. */
 export function TeamToday(): ReactElement | null {
@@ -30,10 +31,10 @@ export function TeamToday(): ReactElement | null {
       <button type="button" className="team-card" onClick={open}>
         <BrandIcon name="equipa" size={60} />
         <span className="grow">
-          <span className="title">Tens um convite para uma equipa</span>
-          <span className="sub">Uma chama em comum e os km de toda a gente a somar.</span>
+          <span className="title">{t('Tens um convite para uma equipa')}</span>
+          <span className="sub">{t('Uma chama em comum e os km de toda a gente a somar.')}</span>
         </span>
-        <span className="today-cta">Ver</span>
+        <span className="today-cta">{t('Ver')}</span>
       </button>
     );
   }
@@ -77,18 +78,18 @@ export function TeamPrompt(): ReactElement | null {
       <div className="row">
         <BrandIcon name="equipa" size={52} />
         <div className="grow">
-          <p className="t-h2">Faz equipa com alguém</p>
+          <p className="t-h2">{t('Faz equipa com alguém')}</p>
           <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>
-            Uma chama em comum e os km de cada pessoa a somar.
+            {t('Uma chama em comum e os km de cada pessoa a somar.')}
           </p>
         </div>
       </div>
       <div className="grid-2" style={{ marginTop: 'var(--s-4)' }}>
         <Button
-          variant="ghost" block label="Agora não"
+          variant="ghost" block label={t('Agora não')}
           onClick={() => repos.settings.updateTeam({ hidden: true })}
         />
-        <Button variant="primary" block label="Ver" onClick={() => void navigate(TEAM_PATH)} />
+        <Button variant="primary" block label={t('Ver')} onClick={() => void navigate(TEAM_PATH)} />
       </div>
     </Card>
   );
@@ -102,16 +103,15 @@ export function TeamSection(): ReactElement | null {
   if (!platform.team.available()) return null;
   return (
     <section>
-      <SectionHeader title="Equipa" />
+      <SectionHeader title={t('Equipa')} />
       <Card variant="flush">
         <Rows>
           <Row
             brand="equipa" chevron onClick={() => void navigate(TEAM_PATH)}
-            title={view?.name ?? (team.code ? 'A tua equipa' : 'Fazer equipa')}
+            title={view?.name ?? (team.code ? t('A tua equipa') : t('Fazer equipa'))}
             sub={view
-              ? `${view.flame.days > 0 ? `Chama de ${daysTogether(view.flame.days)}` : 'Chama por acender'}, ${
-                view.members.length} de ${MAX_MEMBERS} pessoas`
-              : team.code ? 'Ver a chama e os km' : `Uma chama em comum, até ${MAX_MEMBERS} pessoas`}
+              ? t('{0}, {1} de {2} pessoas', view.flame.days > 0 ? t('Chama de {0}', daysTogether(view.flame.days)) : t('Chama por acender'), view.members.length, MAX_MEMBERS)
+              : team.code ? t('Ver a chama e os km') : t('Uma chama em comum, até {0} pessoas', MAX_MEMBERS)}
           />
         </Rows>
       </Card>

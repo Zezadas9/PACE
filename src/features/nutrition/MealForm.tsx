@@ -20,6 +20,7 @@ import { Field, Input } from '../../ui/form';
 import { TimeField } from '../../ui/TimeField';
 import { BarcodeGlyph, itemKcal, portionText } from './foodRows';
 import { nutrientText, unknownNote } from './nutrients';
+import { t, tx } from '../../i18n';
 
 export function MealForm({
   draft, usual, onChange, onAddFood, onScan, onEditItem, onSave, onDelete, onClose,
@@ -40,16 +41,16 @@ export function MealForm({
 
   return (
     <Sheet
-      title={draft.id ? 'Editar refeição' : 'Nova refeição'}
+      title={draft.id ? t('Editar refeição') : t('Nova refeição')}
       onClose={onClose}
       footer={
         <>
           {onDelete
-            ? <Button variant="outline" label="Apagar" onClick={onDelete} />
-            : <Button variant="outline" label="Cancelar" onClick={onClose} />}
+            ? <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
+            : <Button variant="outline" label={t('Cancelar')} onClick={onClose} />}
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             disabled={empty}
             onClick={() => onSave(draft)}
           />
@@ -57,7 +58,7 @@ export function MealForm({
       }
     >
       <div className="stack stack-5">
-        <div className="chips" role="group" aria-label="Refeição">
+        <div className="chips" role="group" aria-label={t('Refeição')}>
           {MEAL_TYPE_OPTIONS.map((option) => (
             <Chip
               key={option.id}
@@ -76,8 +77,8 @@ export function MealForm({
         />
 
         {empty && usual.length > 0 ? (
-          <section className="stack stack-2" aria-label="Costumas comer">
-            <p className="t-eyebrow">Costumas comer</p>
+          <section className="stack stack-2" aria-label={t('Costumas comer')}>
+            <p className="t-eyebrow">{t('Costumas comer')}</p>
             <Card variant="flush">
               <Rows>
                 {usual.map((meal) => (
@@ -85,7 +86,7 @@ export function MealForm({
                     key={meal.key}
                     icon="repeat"
                     title={meal.names.join(', ')}
-                    sub={meal.times > 1 ? `${meal.times} vezes` : 'Uma vez'}
+                    sub={meal.times > 1 ? t('{0} vezes', meal.times) : t('Uma vez')}
                     trail={format.kcal(meal.kcal)}
                     onClick={() => patch({ items: meal.items })}
                   />
@@ -96,7 +97,7 @@ export function MealForm({
         ) : null}
 
         <div className="grid-2">
-          <Field label="Data" htmlFor="meal-date">
+          <Field label={t('Data')} htmlFor="meal-date">
             <Input
               id="meal-date"
               type="date"
@@ -105,21 +106,21 @@ export function MealForm({
               onChange={(date) => { if (date) patch({ date }); }}
             />
           </Field>
-          <Field label="Hora" htmlFor="meal-time">
+          <Field label={t('Hora')} htmlFor="meal-time">
             <TimeField
               id="meal-time"
               value={draft.time ?? ''}
-              placeholder="Opcional"
+              placeholder={t('Opcional')}
               onChange={(time) => patch({ time: time || null })}
             />
           </Field>
         </div>
 
-        <Field label="Notas" htmlFor="meal-notes">
+        <Field label={t('Notas')} htmlFor="meal-notes">
           <Input
             id="meal-notes"
             value={draft.notes ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={160}
             onChange={(notes) => patch({ notes: notes.trimStart() || null })}
           />
@@ -165,10 +166,10 @@ export function ItemsEditor({
         <Button
           variant={items.length === 0 ? 'accent' : 'outline'}
           icon="plus"
-          label="Adicionar alimento"
+          label={t('Adicionar alimento')}
           onClick={onAddFood}
         />
-        <button type="button" className="scan-button" onClick={onScan} aria-label="Ler código de barras">
+        <button type="button" className="scan-button" onClick={onScan} aria-label={t('Ler código de barras')}>
           <BarcodeGlyph />
         </button>
       </div>
@@ -181,15 +182,13 @@ function MealTotal({ totals }: { totals: NutritionTotals }): ReactElement {
   return (
     <div className="meal-total" aria-live="polite">
       <div className="row row-between">
-        <span>Total</span>
+        <span>{t('Total')}</span>
         <span className="t-num">{format.kcal(totals.values.kcal)}</span>
       </div>
       <p className="t-sm muted-2">
-        {`${nutrientText(totals.values.protein, 'protein')} proteína · `
-          + `${nutrientText(totals.values.carbs, 'carbs')} hidratos · `
-          + `${nutrientText(totals.values.fat, 'fat')} gordura`}
+        {t('{0} proteína · {1} hidratos · {2} gordura', nutrientText(totals.values.protein, 'protein'), nutrientText(totals.values.carbs, 'carbs'), nutrientText(totals.values.fat, 'fat'))}
       </p>
-      {missing ? <p className="t-sm muted-2">{missing}: o total real é maior.</p> : null}
+      {missing ? <p className="t-sm muted-2">{tx('{0}: o total real é maior.', missing)}</p> : null}
     </div>
   );
 }

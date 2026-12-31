@@ -13,14 +13,15 @@ import type { DailyTargetValues } from '../../services/nutrition';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
+import { t, tx } from '../../i18n';
 
 const FIELDS: Record<DailyMetric, { label: string; unit: string }> = {
-  calories: { label: 'Energia', unit: 'kcal' },
-  protein: { label: 'Proteína', unit: 'g' },
-  carbs: { label: 'Hidratos', unit: 'g' },
-  fat: { label: 'Gordura', unit: 'g' },
-  fiber: { label: 'Fibra', unit: 'g' },
-  water: { label: 'Água', unit: 'ml' },
+  calories: { label: t('Energia'), unit: 'kcal' },
+  protein: { label: t('Proteína'), unit: 'g' },
+  carbs: { label: t('Hidratos'), unit: 'g' },
+  fat: { label: t('Gordura'), unit: 'g' },
+  fiber: { label: t('Fibra'), unit: 'g' },
+  water: { label: t('Água'), unit: 'ml' },
 };
 
 function toTarget(raw: string): number | null {
@@ -47,13 +48,13 @@ export function TargetsForm({
 
   return (
     <Sheet
-      title="Metas do dia"
-      subtitle="Preenche só as que queres acompanhar."
+      title={t('Metas do dia')}
+      subtitle={t('Preenche só as que queres acompanhar.')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
-          <Button variant="primary" label="Guardar" onClick={() => onSave(parsed)} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
+          <Button variant="primary" label={t('Guardar')} onClick={() => onSave(parsed)} />
         </>
       }
     >
@@ -68,7 +69,7 @@ export function TargetsForm({
                 min={0}
                 unit={FIELDS[metric].unit}
                 value={raw[metric]}
-                placeholder="Sem meta"
+                placeholder={t('Sem meta')}
                 onChange={(value) => setRaw((current) => ({ ...current, [metric]: value }))}
               />
             </Field>
@@ -76,10 +77,9 @@ export function TargetsForm({
         </div>
         <MacroSum values={parsed} />
         <p className="t-sm muted-2">
-          A PACE não te diz quanto deves comer. Se tens dúvidas sobre os números certos
-          para ti, um nutricionista ajuda.
+          {t('A PACE não te diz quanto deves comer. Se tens dúvidas sobre os números certos para ti, um nutricionista ajuda.')}
         </p>
-        <Button variant="ghost" icon="target" label="Outro tipo de objetivo" onClick={onOther} />
+        <Button variant="ghost" icon="target" label={t('Outro tipo de objetivo')} onClick={onOther} />
       </div>
     </Sheet>
   );
@@ -93,10 +93,9 @@ function MacroSum({ values }: { values: DailyTargetValues }): ReactElement | nul
   const difference = calories == null ? 0 : sum - calories;
   return (
     <p className="t-sm muted" role="status">
-      Estes gramas dão {format.kcal(sum)}
-      {Math.abs(difference) >= 50
-        ? `, ${format.number(Math.abs(difference), 0)} ${difference > 0 ? 'acima' : 'abaixo'} da meta de energia.`
-        : '.'}
+      {tx('Estes gramas dão {0}{1}', format.kcal(sum), Math.abs(difference) >= 50
+        ? t(', {0} {1} da meta de energia.', format.number(Math.abs(difference), 0), difference > 0 ? t('acima') : t('abaixo'))
+        : '.')}
     </p>
   );
 }

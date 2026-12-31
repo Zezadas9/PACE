@@ -87,7 +87,7 @@ function place(what: string, before: number, count: number): string[] {
 }
 
 /** "(plano.docx)" ou "(2 fotos)" no fim de uma mensagem: levou alguma coisa. */
-const HAD_FILES = /\((?:.*\.(?:pdf|docx|docm|xlsx|xlsm|pptx|csv|tsv|txt|md|json|ics)\b|\d+ (?:fotos?|vídeos?)\b).*\)$/i;
+const HAD_FILES = /\((?:.*\.(?:pdf|docx|docm|xlsx|xlsm|pptx|csv|tsv|txt|md|json|ics)\b|\d+ (?:fotos?|photos?|v[ií]d[eé]os?)\b).*\)$/i;
 
 export const GONE = '[O que foi junto a esta mensagem já não vem. Se fizer falta, pede que o mande outra vez.]';
 

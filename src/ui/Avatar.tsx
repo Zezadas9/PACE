@@ -10,6 +10,7 @@
 import type { ReactElement } from 'react';
 import type { Avatar as AvatarChoice } from '../core/types';
 import { initials } from '../core/utils/format';
+import { t } from '../i18n';
 
 export interface AvatarPreset {
   id: string;
@@ -28,14 +29,14 @@ export interface AvatarPreset {
  * resto do ecrã.
  */
 export const AVATAR_PRESETS: ReadonlyArray<AvatarPreset> = [
-  { id: 'ink', label: 'Tinta', background: '#111114', ink: '#FFFFFF', shape: 'person' },
-  { id: 'paper', label: 'Papel', background: '#F1EFEA', ink: '#111114', shape: 'person' },
-  { id: 'ember', label: 'Brasa', background: '#C2410C', ink: '#FFF7ED', shape: 'spark' },
-  { id: 'ocean', label: 'Oceano', background: '#0E7490', ink: '#ECFEFF', shape: 'wave' },
-  { id: 'forest', label: 'Floresta', background: '#166534', ink: '#ECFDF5', shape: 'peak' },
-  { id: 'plum', label: 'Ameixa', background: '#6B21A8', ink: '#FAF5FF', shape: 'ring' },
-  { id: 'clay', label: 'Barro', background: '#9A3412', ink: '#FFF7ED', shape: 'bolt' },
-  { id: 'steel', label: 'Aço', background: '#334155', ink: '#F8FAFC', shape: 'ring' },
+  { id: 'ink', label: t('Tinta'), background: '#111114', ink: '#FFFFFF', shape: 'person' },
+  { id: 'paper', label: t('Papel'), background: '#F1EFEA', ink: '#111114', shape: 'person' },
+  { id: 'ember', label: t('Brasa'), background: '#C2410C', ink: '#FFF7ED', shape: 'spark' },
+  { id: 'ocean', label: t('Oceano'), background: '#0E7490', ink: '#ECFEFF', shape: 'wave' },
+  { id: 'forest', label: t('Floresta'), background: '#166534', ink: '#ECFDF5', shape: 'peak' },
+  { id: 'plum', label: t('Ameixa'), background: '#6B21A8', ink: '#FAF5FF', shape: 'ring' },
+  { id: 'clay', label: t('Barro'), background: '#9A3412', ink: '#FFF7ED', shape: 'bolt' },
+  { id: 'steel', label: t('Aço'), background: '#334155', ink: '#F8FAFC', shape: 'ring' },
 ];
 
 function shapePath(shape: AvatarPreset['shape']): ReactElement {
@@ -73,7 +74,7 @@ export function PresetAvatar({
       width={size}
       height={size}
       role="img"
-      aria-label={`Avatar ${preset.label}`}
+      aria-label={t('Avatar {0}', preset.label)}
       className="avatar-art"
     >
       <rect width="48" height="48" rx="24" fill={preset.background} />
@@ -100,7 +101,7 @@ export function Avatar({
   if (avatar?.kind === 'photo' && avatar.photo) {
     return (
       <span className={classes} style={style}>
-        <img src={avatar.photo} alt={name ? `Fotografia de ${name}` : 'Fotografia de perfil'} />
+        <img src={avatar.photo} alt={name ? t('Fotografia de {0}', name) : t('Fotografia de perfil')} />
       </span>
     );
   }

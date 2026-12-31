@@ -12,9 +12,11 @@
  * "every 31st" drift into "the end of every month".
  */
 
+import { calendar } from '../i18n/calendar';
 import type { Recurrence } from '../core/scheduling';
 import type { DayKey } from '../core/types';
 import { addDaysToKey, fromKey, toKey } from '../core/utils/date';
+import { t } from '../i18n';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -140,13 +142,13 @@ export function nextOccurrence(
 export function describeRecurrence(rule: Recurrence, anchor: DayKey): string {
   const interval = Math.max(1, Math.floor(rule.interval) || 1);
   const start = fromKey(anchor);
-  const NAMES = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const NAMES = calendar().weekdaysShort;
 
   switch (rule.kind) {
     case 'none':
-      return 'Não repete';
+      return t('Não repete');
     case 'daily':
-      return interval === 1 ? 'Todos os dias' : `De ${interval} em ${interval} dias`;
+      return interval === 1 ? t('Todos os dias') : t('De {0} em {1} dias', interval, interval);
     case 'weekly': {
       const days = rule.weekdays.length > 0 ? rule.weekdays : start ? [start.getDay()] : [];
       const list = days
@@ -154,17 +156,17 @@ export function describeRecurrence(rule: Recurrence, anchor: DayKey): string {
         .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
         .map((d) => NAMES[d])
         .join(', ');
-      const cadence = interval === 1 ? 'Todas as semanas' : `De ${interval} em ${interval} semanas`;
+      const cadence = interval === 1 ? t('Todas as semanas') : t('De {0} em {1} semanas', interval, interval);
       return list ? `${cadence} — ${list}` : cadence;
     }
     case 'monthly':
       return interval === 1
-        ? `Todos os meses, dia ${start?.getDate() ?? ''}`
-        : `De ${interval} em ${interval} meses`;
+        ? t('Todos os meses, dia {0}', start?.getDate() ?? '')
+        : t('De {0} em {1} meses', interval, interval);
     case 'yearly':
-      return interval === 1 ? 'Todos os anos' : `De ${interval} em ${interval} anos`;
+      return interval === 1 ? t('Todos os anos') : t('De {0} em {1} anos', interval, interval);
     default:
-      return 'Não repete';
+      return t('Não repete');
   }
 }
 

@@ -17,6 +17,7 @@ import { Field } from '../../ui/form';
 import { TimeField } from '../../ui/TimeField';
 import { Row, Rows } from '../../ui/data';
 import { Switch } from '../../ui/Switch';
+import { t } from '../../i18n';
 
 /**
  * O que dizer por baixo do lembrete da sequencia.
@@ -31,19 +32,19 @@ function streakSubtitle(
   time: string,
   state: StreakReminderStatus | null,
 ): string {
-  if (!enabled) return 'Liga os lembretes acima para este também poder sair.';
-  if (!on) return 'Desligado.';
+  if (!enabled) return t('Liga os lembretes acima para este também poder sair.');
+  if (!on) return t('Desligado.');
   switch (state) {
     case 'unsupported':
-      return 'No iPhone, só chega com a PACE no ecrã principal (iOS 16.4 ou mais recente).';
+      return t('No iPhone, só chega com a PACE no ecrã principal (iOS 16.4 ou mais recente).');
     case 'denied':
-      return 'Sem permissão para notificações. Tens de a dar nas definições do sistema.';
+      return t('Sem permissão para notificações. Tens de a dar nas definições do sistema.');
     case 'not-configured':
-      return 'O servidor ainda não tem os avisos configurados.';
+      return t('O servidor ainda não tem os avisos configurados.');
     case 'failed':
-      return 'Não consegui falar com o servidor. Tento outra vez quando abrires a aplicação.';
+      return t('Não consegui falar com o servidor. Tento outra vez quando abrires a aplicação.');
     default:
-      return `Todos os dias às ${time}, só se o dia ainda não estiver fechado.`;
+      return t('Todos os dias às {0}, só se o dia ainda não estiver fechado.', time);
   }
 }
 
@@ -92,18 +93,18 @@ export function NotificationsSection(): ReactElement {
     const state = await platform.notifications.requestPermission();
     setPermission(state);
     if (state !== 'granted') {
-      toast('Permissão de notificações não concedida.', 3600);
+      toast(t('Permissão de notificações não concedida.'), 3600);
       return;
     }
     await platform.notifications.schedule({
       id: 999_999,
       title: 'PACE',
-      body: 'As notificações estão a funcionar.',
+      body: t('As notificações estão a funcionar.'),
       at: new Date(Date.now() + 1000),
       repeats: null,
       route: '/hoje',
     });
-    toast('Aviso enviado.');
+    toast(t('Aviso enviado.'));
   };
 
   const toggle = async (enabled: boolean): Promise<void> => {
@@ -112,56 +113,56 @@ export function NotificationsSection(): ReactElement {
     if (enabled && state !== 'granted') {
       toast(
         state === 'unavailable'
-          ? 'Esta plataforma não suporta notificações locais.'
-          : 'Permissão de notificações recusada.',
+          ? t('Esta plataforma não suporta notificações locais.')
+          : t('Permissão de notificações recusada.'),
         3600,
       );
       return;
     }
     if (enabled) {
       const result = await syncReminders(repos, platform);
-      toast(`${result.scheduled} lembretes agendados.`);
+      toast(t('{0} lembretes agendados.', result.scheduled));
     }
   };
 
   return (
     <section>
-      <SectionHeader title="Notificações" />
+      <SectionHeader title={t('Notificações')} />
       <Card variant="flush">
         <Rows>
           <Switch
             checked={settings.enabled}
             disabled={available === false}
-            title="Lembretes locais"
+            title={t('Lembretes locais')}
             subtitle={
               available === false
-                ? 'Este browser não suporta notificações.'
+                ? t('Este browser não suporta notificações.')
                 : permission === 'denied'
-                  ? 'Permissão recusada. Tens de a repor nas definições do sistema.'
-                  : 'Avisos de hábitos, eventos e tarefas.'
+                  ? t('Permissão recusada. Tens de a repor nas definições do sistema.')
+                  : t('Avisos de hábitos, eventos e tarefas.')
             }
             onChange={(next) => void toggle(next)}
           />
           <Row
             brand="lembretes"
-            title="Agendados"
+            title={t('Agendados')}
             sub={
               settings.enabled
-                ? `${plan.reminders.length} nos próximos dias${plan.truncated ? ' (limitado)' : ''}`
-                : 'Nenhum — os lembretes estão desligados'
+                ? t('{0} nos próximos dias{1}', plan.reminders.length, plan.truncated ? t(' (limitado)') : '')
+                : t('Nenhum — os lembretes estão desligados')
             }
           />
           <Row
             brand="relogio"
-            title="Testar agora"
-            sub="Envia um aviso já, para confirmares que chegam"
+            title={t('Testar agora')}
+            sub={t('Envia um aviso já, para confirmares que chegam')}
             chevron
             onClick={() => void test()}
           />
           <Switch
             checked={settings.enabled && settings.streakReminder}
             disabled={!settings.enabled}
-            title="Não perder a sequência"
+            title={t('Não perder a sequência')}
             subtitle={streakSubtitle(
               settings.enabled, settings.streakReminder, settings.streakReminderTime, streakState,
             )}
@@ -174,22 +175,19 @@ export function NotificationsSection(): ReactElement {
       <Card>
         <div className="stack stack-4">
           <p className="t-sm muted">
-            Nenhum lembrete é enviado fora desta janela, mesmo que um hábito peça
-            outra coisa.
+            {t('Nenhum lembrete é enviado fora desta janela, mesmo que um hábito peça outra coisa.')}
           </p>
           <p className="t-sm muted-2">
-            Nesta versão web, os avisos dos hábitos chegam enquanto a aplicação
-            estiver aberta ou tiver sido aberta há pouco. O da sequência é
-            diferente: chega mesmo com a aplicação fechada.
+            {t('Nesta versão web, os avisos dos hábitos chegam enquanto a aplicação estiver aberta ou tiver sido aberta há pouco. O da sequência é diferente: chega mesmo com a aplicação fechada.')}
           </p>
           <div className="grid-2">
-            <Field label="A partir das">
+            <Field label={t('A partir das')}>
               <TimeField
                 value={settings.startTime}
                 onChange={(value) => repos.settings.update({ startTime: value })}
               />
             </Field>
-            <Field label="Até às">
+            <Field label={t('Até às')}>
               <TimeField
                 value={settings.endTime}
                 onChange={(value) => repos.settings.update({ endTime: value })}
@@ -198,12 +196,12 @@ export function NotificationsSection(): ReactElement {
           </div>
           {settings.enabled && settings.streakReminder ? (
             <Field
-              label="Lembrete da sequência às"
-              hint="Não segue a janela acima: é um aviso só, e só se o dia não fechou."
+              label={t('Lembrete da sequência às')}
+              hint={t('Não segue a janela acima: é um aviso só, e só se o dia não fechou.')}
             >
               <TimeField
                 value={settings.streakReminderTime}
-                ariaLabel="Hora do lembrete da sequência"
+                ariaLabel={t('Hora do lembrete da sequência')}
                 onChange={(value) => repos.settings.update({ streakReminderTime: value })}
               />
             </Field>

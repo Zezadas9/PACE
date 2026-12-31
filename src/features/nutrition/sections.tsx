@@ -3,6 +3,7 @@
  * goals, the meals themselves, and the history behind them.
  */
 
+import { calendar, capital } from '../../i18n/calendar';
 import type { ReactElement } from 'react';
 import { MEAL_LABELS, WATER_PRESETS } from '../../core/constants';
 import type { MealPlan, NutritionGoal } from '../../core/types';
@@ -20,6 +21,7 @@ import { BarChart, type ChartPoint } from '../../ui/charts';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { NUTRIENT_LABELS, NutrientLine, unknownNote } from './nutrients';
 import { describeNutritionGoal, unitFor } from './NutritionGoalForm';
+import { t } from '../../i18n';
 
 const MACROS: readonly Nutrient[] = ['protein', 'carbs', 'fat', 'fiber'];
 
@@ -54,9 +56,9 @@ export function DayCard({
   return (
     <Card>
       <div className="row row-between">
-        <p className="t-eyebrow">Energia e nutrientes</p>
+        <p className="t-eyebrow">{t('Energia e nutrientes')}</p>
         <button type="button" className="card-link" onClick={onTargets}>
-          {hasTargets ? 'Metas' : 'Definir metas'}
+          {hasTargets ? t('Metas') : t('Definir metas')}
         </button>
       </div>
       <div className="day-energy">
@@ -67,7 +69,7 @@ export function DayCard({
             stroke={9}
             label={kcal != null && missing ? `${value}*` : value}
             sublabel="kcal"
-            ariaLabel={`${value} de ${format.number(goal, 0)} kcal`}
+            ariaLabel={t('{0} de {1} kcal', value, format.number(goal, 0))}
           />
         ) : null}
         <div className="grow">
@@ -93,7 +95,7 @@ export function DayCard({
         /* Sem contagem de propósito: a cada nutriente pode faltar um número
            diferente de alimentos. */
         <p className="nutrient-note t-sm muted-2">
-          * Há alimentos sem este valor: o total real é maior.
+          {t('* Há alimentos sem este valor: o total real é maior.')}
         </p>
       ) : null}
     </Card>
@@ -101,12 +103,12 @@ export function DayCard({
 }
 
 function energyNote(kcal: number | null, goal: number | null, missing: boolean): string {
-  if (goal == null) return kcal == null ? 'sem valores nutricionais' : 'kcal';
+  if (goal == null) return kcal == null ? t('sem valores nutricionais') : 'kcal';
   const left = Math.round(goal - (kcal ?? 0));
-  const aim = `Meta de ${format.kcal(goal)}`;
-  if (left <= 0) return left === 0 ? `${aim}, cumprida.` : `${aim}. Passaste ${format.number(-left, 0)}.`;
+  const aim = t('Meta de {0}', format.kcal(goal));
+  if (left <= 0) return left === 0 ? t('{0}, cumprida.', aim) : t('{0}. Passaste {1}.', aim, format.number(-left, 0));
   // Com alimentos por contar já se comeu mais do que isto, e falta menos.
-  return `${aim}. Faltam ${missing ? 'no máximo ' : ''}${format.number(left, 0)}.`;
+  return t('{0}. Faltam {1}{2}.', aim, missing ? t('no máximo ') : '', format.number(left, 0));
 }
 
 export function WaterCard({
@@ -121,7 +123,7 @@ export function WaterCard({
     <Card tone="blue">
       <div className="row row-between">
         <div className="grow">
-          <p className="t-eyebrow">Água</p>
+          <p className="t-eyebrow">{t('Água')}</p>
           <p className="t-h1" style={{ marginTop: '0.25rem' }}>
             {/* A chave muda com o valor: é o que faz a animação repetir a cada
                 copo em vez de tocar uma só vez. */}
@@ -138,8 +140,8 @@ export function WaterCard({
           <ProgressBar ratio={goal.ratio} />
           <p className="t-sm muted">
             {goal.complete
-              ? 'Objetivo cumprido'
-              : `Faltam ${format.number(goal.target - ml, 0)} ml`}
+              ? t('Objetivo cumprido')
+              : t('Faltam {0} ml', format.number(goal.target - ml, 0))}
           </p>
         </div>
       ) : null}
@@ -156,9 +158,9 @@ export function WaterCard({
           className="water-undo"
           onClick={onUndo}
           disabled={ml === 0}
-          aria-label="Anular último registo"
+          aria-label={t('Anular último registo')}
         >
-          Anular
+          {t('Anular')}
         </button>
       </div>
     </Card>
@@ -176,7 +178,7 @@ export function GoalsSection({
   if (goals.length === 0) return null;
   return (
     <section>
-      <SectionHeader title="Outros objetivos" actionLabel="Novo" onAction={onAdd} />
+      <SectionHeader title={t('Outros objetivos')} actionLabel={t('Novo')} onAction={onAdd} />
       <div className="stack stack-3">
         {goals.map((progress) => (
           <button
@@ -205,14 +207,14 @@ export function GoalsSection({
 
 /** What is left, or why the app cannot say. */
 function goalNote(progress: NutritionProgress): string {
-  if (progress.goal.metric === 'custom') return 'Acompanhado por ti';
-  if (progress.current == null) return 'Sem dados suficientes';
-  if (progress.complete) return 'Concluído';
+  if (progress.goal.metric === 'custom') return t('Acompanhado por ti');
+  if (progress.current == null) return t('Sem dados suficientes');
+  if (progress.complete) return t('Concluído');
 
   const unit = unitFor(progress.goal);
   const left = Math.max(0, Math.round(progress.target - progress.current));
   const missing = unknownNote(progress.unknownItems);
-  return `Faltam ${format.number(left, 0)}${unit ? ` ${unit}` : ''}${missing ? ` · ${missing}` : ''}`;
+  return t('Faltam {0}{1}{2}', format.number(left, 0), unit ? ` ${unit}` : '', missing ? ` · ${missing}` : '');
 }
 
 export function MealsSection({
@@ -228,15 +230,15 @@ export function MealsSection({
   return (
     <section>
       <SectionHeader
-        title="Refeições"
-        actionLabel={planned > 0 ? `${planned} do plano` : undefined}
+        title={t('Refeições')}
+        actionLabel={planned > 0 ? t('{0} do plano', planned) : undefined}
       />
       {meals.length === 0 ? (
         <EmptyState
           brand="alimentacao"
-          title="Sem refeições"
-          body="Regista o que comeste, ou cria um plano para o dia aparecer feito."
-          actionLabel="Registar refeição"
+          title={t('Sem refeições')}
+          body={t('Regista o que comeste, ou cria um plano para o dia aparecer feito.')}
+          actionLabel={t('Registar refeição')}
           onAction={onAdd}
         />
       ) : (
@@ -252,7 +254,7 @@ export function MealsSection({
                 title={MEAL_LABELS[meal.type]}
                 sub={[
                   meal.time,
-                  meal.itemNames.join(', ') || 'Sem alimentos',
+                  meal.itemNames.join(', ') || t('Sem alimentos'),
                 ].filter(Boolean).join(' · ')}
                 trail={mealTrail(meal)}
                 onClick={() => (meal.planEntry ? onComplete(meal) : onOpen(meal))}
@@ -266,7 +268,7 @@ export function MealsSection({
 }
 
 function mealTrail(meal: DayMeal): string {
-  if (meal.planEntry) return 'Marcar';
+  if (meal.planEntry) return t('Marcar');
   const kcal = meal.totals.values.kcal;
   return kcal == null ? '—' : format.kcal(kcal);
 }
@@ -281,18 +283,18 @@ export function PlanSection({
   onEdit: (id: string) => void;
   onRestore: (plan: MealPlan) => void;
 }): ReactElement {
-  const names = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  const names = calendar().weekdaysPlain.map(capital);
   const order = [1, 2, 3, 4, 5, 6, 0];
 
   return (
     <section className="stack stack-4">
-      <SectionHeader title="Plano da semana" actionLabel="Nova" onAction={onAdd} />
+      <SectionHeader title={t('Plano da semana')} actionLabel={t('Nova')} onAction={onAdd} />
       {entries.length === 0 ? (
         <EmptyState
           brand="agenda"
-          title="Sem plano"
-          body="Define as refeições de cada dia. Depois é só marcar como feitas."
-          actionLabel="Criar refeição do plano"
+          title={t('Sem plano')}
+          body={t('Define as refeições de cada dia. Depois é só marcar como feitas.')}
+          actionLabel={t('Criar refeição do plano')}
           onAction={onAdd}
         />
       ) : (
@@ -324,8 +326,8 @@ export function PlanSection({
         <Card variant="flush">
           <Rows>
             <Row
-              icon="utensils" title="Voltar ao plano anterior"
-              sub={`${previous.title}, ${previous.entries.length === 1 ? '1 refeição' : `${previous.entries.length} refeições`}`}
+              icon="utensils" title={t('Voltar ao plano anterior')}
+              sub={`${previous.title}, ${previous.entries.length === 1 ? t('1 refeição') : t('{0} refeições', previous.entries.length)}`}
               chevron onClick={() => onRestore(previous)}
             />
           </Rows>
@@ -344,14 +346,14 @@ function AverageSection({
 }): ReactElement | null {
   if (average.days === 0) return null;
   const goal = targets.calories?.target;
-  const days = average.days === 1 ? 'o único dia registado' : `os ${average.days} dias registados`;
+  const days = average.days === 1 ? t('o único dia registado') : t('os {0} dias registados', average.days);
   return (
     <section>
-      <SectionHeader title="Média por dia" />
+      <SectionHeader title={t('Média por dia')} />
       <Card variant="quiet">
         <div className="grid-2">
           <Metric
-            label={goal == null ? 'Energia' : `Energia, meta ${format.number(goal, 0)}`}
+            label={goal == null ? t('Energia') : t('Energia, meta {0}', format.number(goal, 0))}
             value={average.values.kcal == null ? '—' : format.number(Math.round(average.values.kcal), 0)}
             suffix="kcal"
           />
@@ -361,7 +363,7 @@ function AverageSection({
             return (
               <Metric
                 key={nutrient}
-                label={NUTRIENT_LABELS[nutrient] + (target == null ? '' : `, meta ${format.number(target, 0)}`)}
+                label={NUTRIENT_LABELS[nutrient] + (target == null ? '' : t(', meta {0}', format.number(target, 0)))}
                 value={value == null ? '—' : format.number(Math.round(value), 0)}
                 suffix="g"
               />
@@ -369,9 +371,9 @@ function AverageSection({
           })}
         </div>
         <p className="t-sm muted-2" style={{ marginTop: '0.9rem' }}>
-          {`Conta ${days} nos 7 anteriores ao dia aberto.`}
+          {t('Conta {0} nos 7 anteriores ao dia aberto.', days)}
           {average.incompleteDays > 0
-            ? ` Em ${average.incompleteDays} ${average.incompleteDays === 1 ? 'faltavam' : 'deles faltavam'} valores de alguns alimentos: a média real é maior.`
+            ? t(' Em {0} {1} valores de alguns alimentos: a média real é maior.', average.incompleteDays, average.incompleteDays === 1 ? t('faltavam') : t('deles faltavam'))
             : ''}
         </p>
       </Card>
@@ -396,27 +398,27 @@ export function HistorySection({
   return (
     <div className="stack stack-6">
       <section>
-        <SectionHeader title="Consistência" />
+        <SectionHeader title={t('Consistência')} />
         <Card variant="quiet">
           <div className="grid-2">
             <Metric
-              label="Dias registados"
+              label={t('Dias registados')}
               value={String(day.consistency.daysLogged)}
               suffix={`/${day.consistency.daysTracked}`}
             />
             <Metric
-              label="Consistência"
+              label={t('Consistência')}
               value={format.percent(day.consistency.consistency)}
             />
-            <Metric label="Seguidos" value={String(day.consistency.current)} suffix="dias" />
+            <Metric label={t('Seguidos')} value={String(day.consistency.current)} suffix={t('dias')} />
             <Metric
-              label="Refeições no dia"
+              label={t('Refeições no dia')}
               value={String(day.meals.filter((meal) => meal.meal).length)}
             />
           </div>
           {/* Consistency here is about logging, not about what was eaten. */}
           <p className="t-sm muted-2" style={{ marginTop: '0.9rem' }}>
-            Mede o hábito de registar, não a qualidade da alimentação.
+            {t('Mede o hábito de registar, não a qualidade da alimentação.')}
           </p>
         </Card>
       </section>
@@ -424,20 +426,20 @@ export function HistorySection({
       <AverageSection average={day.average} targets={day.targets} />
 
       <section>
-        <SectionHeader title="Energia (14 dias)" />
+        <SectionHeader title={t('Energia (14 dias)')} />
         <Card variant="quiet">
           <BarChart
             points={points}
             format={(value) => `${Math.round(value)} kcal`}
-            emptyLabel="Sem valores nutricionais registados"
+            emptyLabel={t('Sem valores nutricionais registados')}
           />
         </Card>
       </section>
 
       <section>
-        <SectionHeader title="Últimas refeições" />
+        <SectionHeader title={t('Últimas refeições')} />
         {recent.length === 0 ? (
-          <EmptyState brand="estatisticas" title="Sem histórico" />
+          <EmptyState brand="estatisticas" title={t('Sem histórico')} />
         ) : (
           <Card variant="flush">
             <Rows>

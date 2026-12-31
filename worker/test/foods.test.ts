@@ -30,6 +30,12 @@ describe('mapear um produto do Open Food Facts', () => {
     expect(food?.name).toBe('Arroz agulha');
   });
 
+  it('noutra língua, prefere o nome nessa língua', () => {
+    const product = { ...base, product_name: 'Arroz', product_name_pt: 'Arroz agulha', product_name_fr: 'Riz long' };
+    expect(toFood(product, { language: 'fr' })?.name).toBe('Riz long');
+    expect(toFood(product, { language: 'es' })?.name).toBe('Arroz');
+  });
+
   it('fica com a primeira marca quando vêm várias', () => {
     expect(toFood({ ...base, brands: 'Cigala, Continente' })?.brand).toBe('Cigala');
   });

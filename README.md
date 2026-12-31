@@ -67,6 +67,22 @@ src/
   styles/            tokens · base · layout · components · screens
 ```
 
+**As línguas**
+
+A aplicação fala português, inglês, espanhol e francês. Escolhe-se no primeiro
+ecrã e em Perfil → Língua e aspeto; sem escolha vale a do telemóvel.
+
+- Os textos escrevem-se em português, no sítio onde são usados: `t('Guardar')`,
+  ou `t('{0} de {1}', feitos, total)`. O texto é a chave.
+- As traduções estão em `src/i18n/{en,es,fr}.json`, e os nomes dos alimentos da
+  tabela em `src/i18n/foods.{en,es,fr}.json`.
+- `src/i18n/dictionaries.test.ts` lê o código e falha se faltar uma tradução, se
+  sobrar uma antiga ou se um valor `{0}` se perder. Um texto novo só passa com as
+  três traduções.
+- O que o Worker diz por sua conta está em `worker/src/linguas.ts` e
+  `worker/src/licenca.ts`. A IA recebe a língua à parte das instruções.
+- Em todas as línguas, os textos servem a qualquer pessoa: sem supor o género.
+
 **Regras que mantêm isto escalável**
 
 - Um ecrã nunca faz contas nem toca numa coleção: pede um view-model a um serviço.

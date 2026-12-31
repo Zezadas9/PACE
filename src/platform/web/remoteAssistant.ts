@@ -22,6 +22,7 @@ import type { CoachBlock, CoachTurn } from '../../domain/coach/types';
 import type {
   AssistantAttachment, AssistantPort, AssistantReply, AssistantRequest, LinkOutcome, Questions,
 } from '../types';
+import { language, t } from '../../i18n';
 
 /**
  * Quanto tempo esperar pelo modelo.
@@ -219,7 +220,7 @@ function passing(error: unknown): boolean {
 }
 
 export class RemoteAssistantPort implements AssistantPort {
-  readonly engine = 'Claude, através do backend da PACE';
+  readonly engine = t('Claude, através do backend da PACE');
 
   constructor(private readonly baseUrl: string) {}
 
@@ -265,13 +266,14 @@ export class RemoteAssistantPort implements AssistantPort {
         body: fit({
           // Uma fotografia sem texto é um pedido inteiro, mas o servidor recusa
           // uma mensagem vazia. Isto é a pergunta que ficou por escrever.
-          message: request.message.trim() || 'Vê o que enviei e diz-me o que faço com isto.',
+          message: request.message.trim() || t('Vê o que enviei e diz-me o que faço com isto.'),
           context: request.context,
           history: request.history ?? [],
           week: request.week,
           links: request.links ?? [],
           carried: request.carried ?? 0,
           account: accountCredentials(),
+          language: language(),
         }, request.attachments ?? []),
       });
 

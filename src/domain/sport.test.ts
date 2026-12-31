@@ -72,3 +72,14 @@ describe('o que se diz de um treino', () => {
     expect(workoutFacts(8, 45)).toEqual(['8 exercícios', '45 min']);
   });
 });
+
+describe('os desportos noutras línguas', () => {
+  it.each([
+    ['Table tennis', 'tabletennis'], ['Tennis de table', 'tabletennis'], ['Fútbol con amigos', 'football'], ['Baloncesto', 'basketball'],
+    ['Swimming', 'swimming'], ['Natation', 'swimming'], ['Sortie à vélo', 'cycling'], ['Treino de velocidade', 'strength'],
+    ['Escalade', 'climbing'], ['Mountain climbers', 'strength'], ['Morning run', 'running'], ['Course à pied', 'running'],
+    ['Evening walk', 'walking'], ['Boxeo', 'boxing'], ['Skipping rope', 'strength'],
+  ])('%s é %s', (title, id) => {
+    expect(sportOf({ title, type: 'strength' })).toBe(id);
+  });
+});

@@ -11,6 +11,7 @@ import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appCon
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Rows } from '../../ui/data';
 import { Switch } from '../../ui/Switch';
+import { t } from '../../i18n';
 
 export function FeedbackSection(): ReactElement {
   const { repos, platform } = useApp();
@@ -29,14 +30,14 @@ export function FeedbackSection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Som, vibração e voz" />
+      <SectionHeader title={t('Som, vibração e voz')} />
       <Card variant="flush">
         <Rows>
           <Switch
             brand="som"
             checked={settings.sound}
-            title="Som"
-            subtitle="Confirmações curtas ao concluir algo. Toca uma vez para ouvires."
+            title={t('Som')}
+            subtitle={t('Confirmações curtas ao concluir algo. Toca uma vez para ouvires.')}
             onChange={(sound) => {
               repos.settings.updateFeedback({ sound });
               feedback.setPreferences(sound, settings.haptics);
@@ -48,11 +49,11 @@ export function FeedbackSection(): ReactElement {
             brand="vibracao"
             checked={settings.haptics && canVibrate}
             disabled={!canVibrate}
-            title="Vibração"
+            title={t('Vibração')}
             subtitle={
               canVibrate
-                ? 'Resposta tátil nos toques.'
-                : 'O iPhone não permite vibração a aplicações web. Fica ativa na versão nativa.'
+                ? t('Resposta tátil nos toques.')
+                : t('O iPhone não permite vibração a aplicações web. Fica ativa na versão nativa.')
             }
             onChange={(haptics) => {
               repos.settings.updateFeedback({ haptics });
@@ -63,17 +64,17 @@ export function FeedbackSection(): ReactElement {
             brand="som"
             checked={settings.voice && canSpeak}
             disabled={!canSpeak}
-            title="Voz nas sessões"
+            title={t('Voz nas sessões')}
             subtitle={
               canSpeak
-                ? 'Diz o que fazer durante as corridas do plano e os treinos.'
-                : 'Este aparelho não tem síntese de voz.'
+                ? t('Diz o que fazer durante as corridas do plano e os treinos.')
+                : t('Este aparelho não tem síntese de voz.')
             }
             onChange={(voice) => {
               repos.settings.updateFeedback({ voice });
               if (voice) {
                 platform.voice.unlock();
-                platform.voice.speak('A voz está ligada.', { interrupt: true });
+                platform.voice.speak(t('A voz está ligada.'), { interrupt: true });
               } else {
                 platform.voice.cancel();
               }

@@ -16,6 +16,7 @@ import { Field, Segmented } from '../../ui/form';
 import { Row, Rows } from '../../ui/data';
 import { PlaylistField } from './PlaylistField';
 import { MUSIC_APP_OPTIONS, PlaylistSheet } from './PlaylistSheet';
+import { t } from '../../i18n';
 
 export function MusicSection(): ReactElement {
   const { repos, platform } = useApp();
@@ -29,19 +30,19 @@ export function MusicSection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Música" />
+      <SectionHeader title={t('Música')} />
       <Card>
         <div className="stack stack-5">
-          <Field label="Onde ouves música" hint="As músicas sugeridas pela IA abrem aqui.">
+          <Field label={t('Onde ouves música')} hint={t('As músicas sugeridas pela IA abrem aqui.')}>
             <Segmented
-              ariaLabel="App de música"
+              ariaLabel={t('App de música')}
               value={app}
               options={MUSIC_APP_OPTIONS}
               onChange={(next) => setMusicApp(repos, next)}
             />
           </Field>
           <PlaylistField
-            label="Playlist das corridas e caminhadas"
+            label={t('Playlist das corridas e caminhadas')}
             value={runId}
             onChange={(id) => setRunPlaylist(repos, id)}
           />
@@ -58,9 +59,9 @@ export function MusicSection(): ReactElement {
                   icon="music"
                   title={playlistName(repos, playlist)}
                   sub={[
-                    playlist.tracks.length > 0 ? `${playlist.tracks.length} músicas` : null,
+                    playlist.tracks.length > 0 ? t('{0} músicas', playlist.tracks.length) : null,
                     playlist.url ? appOfLink(playlist.url) : null,
-                    playlist.source === 'ai' ? 'da IA' : null,
+                    playlist.source === 'ai' ? t('da IA') : null,
                   ].filter(Boolean).join(' · ')}
                   chevron
                   onClick={() => setOpen(playlist.id)}

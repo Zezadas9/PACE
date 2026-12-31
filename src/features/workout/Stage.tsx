@@ -16,6 +16,7 @@ import { GlyphMark, type Glyph } from '../../ui/sportGlyph';
 import { tintVars, type Tint } from '../../ui/tints';
 import { clock } from './useTicker';
 import { useCountdown } from './useCountdown';
+import { t } from '../../i18n';
 
 export interface StageExercise {
   name: string;
@@ -45,19 +46,19 @@ export function Stage({ exercise, glyph, tint, mode, onHow, children }: {
   return (
     <section className="stage" data-mode={mode} style={tintVars(tint)}>
       <div className="stage-top">
-        <span className="t-eyebrow">{mode === 'rest' ? 'A seguir' : exercise.place}</span>
+        <span className="t-eyebrow">{mode === 'rest' ? t('A seguir') : exercise.place}</span>
         <button type="button" className="stage-how" onClick={onHow}>
-          <Icon name="play" size={14} /> Como se faz
+          <Icon name="play" size={14} />{' '}{t('Como se faz')}
         </button>
       </div>
-      <button type="button" className="stage-art" onClick={onHow} aria-label={`Como se faz: ${exercise.name}`}>
+      <button type="button" className="stage-art" onClick={onHow} aria-label={t('Como se faz: {0}', exercise.name)}>
         {move ? <MoveFigure figure={move.figure} /> : <GlyphMark glyph={glyph} size={116} />}
       </button>
       {children}
       <div className="stage-text">
         <h1>{exercise.name}</h1>
         <p>{exercise.target}</p>
-        <div className="set-dots" role="img" aria-label={`Série ${Math.max(0, next) + 1} de ${exercise.sets.length}`}>
+        <div className="set-dots" role="img" aria-label={t('Série {0} de {1}', Math.max(0, next) + 1, exercise.sets.length)}>
           {exercise.sets.map((done, index) => (
             <i key={index} data-state={done ? 'done' : index === next ? 'now' : 'todo'} />
           ))}
@@ -88,17 +89,17 @@ export function Countdown({ seconds, resting, onAnnounce, onDone }: {
 
   if (!resting) {
     return (
-      <div className="stage-count" role="timer" aria-label={`Começa em ${left}`}>
-        <span className="t-eyebrow">Prepara-te</span>
+      <div className="stage-count" role="timer" aria-label={t('Começa em {0}', left)}>
+        <span className="t-eyebrow">{t('Prepara-te')}</span>
         <b key={left} data-hot={String(left <= 3)}>{left}</b>
-        <button type="button" onClick={finish}>Começar já</button>
+        <button type="button" onClick={finish}>{t('Começar já')}</button>
       </div>
     );
   }
   return (
     <div className="stage-rest">
-      <div className="stage-rest-clock" role="timer" aria-label="Descanso">
-        <span className="t-eyebrow">Descanso</span>
+      <div className="stage-rest-clock" role="timer" aria-label={t('Descanso')}>
+        <span className="t-eyebrow">{t('Descanso')}</span>
         <b className="t-num" key={left <= 3 ? left : 'rest'} data-hot={String(left <= 3)}>{clock(left)}</b>
       </div>
       <div className="stage-rest-bar" aria-hidden="true">
@@ -106,7 +107,7 @@ export function Countdown({ seconds, resting, onAnnounce, onDone }: {
       </div>
       <div className="stage-rest-actions">
         <button type="button" onClick={() => add(MORE_REST_SEC)}>+{MORE_REST_SEC} s</button>
-        <button type="button" onClick={finish}>Saltar</button>
+        <button type="button" onClick={finish}>{t('Saltar')}</button>
       </div>
     </div>
   );
@@ -124,9 +125,9 @@ export function WorkClock({ seconds, onDone }: {
   });
   return (
     <div className="work-clock">
-      <span className="t-num" role="timer" aria-label="Tempo que falta">{clock(left)}</span>
+      <span className="t-num" role="timer" aria-label={t('Tempo que falta')}>{clock(left)}</span>
       <button
-        type="button" aria-label={paused ? 'Continuar' : 'Pausar'}
+        type="button" aria-label={paused ? t('Continuar') : t('Pausar')}
         onClick={() => setPaused((value) => !value)}
       >
         <Icon name={paused ? 'play' : 'pause'} size={22} />

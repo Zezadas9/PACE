@@ -156,7 +156,7 @@ describe('o pedido ao modelo', () => {
       model: 'claude-sonnet-5',
       thinking: { type: 'disabled' },
       tool_choice: { type: 'tool', name: 'submit_coach_turn' },
-      system: [{ type: 'text', cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', cache_control: { type: 'ephemeral' } }, { type: 'text' }],
     });
   });
 });

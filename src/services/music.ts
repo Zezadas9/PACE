@@ -14,6 +14,7 @@ import type { PlaylistDraft } from '../domain/coach/types';
 import { appOfLink, cleanMusicLink, embedOf, normalizeTracks } from '../domain/music';
 import type { Repositories } from '../data/repositories';
 import type { PlaylistCheck, PlaylistCheckPort } from '../platform/types';
+import { t } from '../i18n';
 
 /** O nome de uma playlist colada, enquanto não se sabe o verdadeiro. */
 const UNNAMED = 'Playlist';
@@ -64,7 +65,7 @@ export type LinkOutcome = { ok: true; playlist: Playlist } | { ok: false; error:
  */
 export function playlistFromLink(repos: Repositories, link: string, title = ''): LinkOutcome {
   const url = cleanMusicLink(link);
-  if (!url) return { ok: false, error: 'Esse link não parece de uma app de música.' };
+  if (!url) return { ok: false, error: t('Esse link não parece de uma app de música.') };
 
   // O mesmo link partilhado duas vezes traz um `si` diferente: compara-se o leitor.
   const src = embedOf(url)?.src;
@@ -85,12 +86,12 @@ export function playlistFromLink(repos: Repositories, link: string, title = ''):
 /** Dá (ou tira) o link a uma playlist que já existe — a da IA, por exemplo. */
 export function setPlaylistLink(repos: Repositories, playlistId: string, link: string): LinkOutcome {
   const playlist = repos.playlists.byId(playlistId);
-  if (!playlist) return { ok: false, error: 'Essa playlist já não existe.' };
+  if (!playlist) return { ok: false, error: t('Essa playlist já não existe.') };
   if (link.trim() === '') {
     return { ok: true, playlist: repos.playlists.update(playlistId, { url: null, playsHere: null }) ?? playlist };
   }
   const url = cleanMusicLink(link);
-  if (!url) return { ok: false, error: 'Esse link não parece de uma app de música.' };
+  if (!url) return { ok: false, error: t('Esse link não parece de uma app de música.') };
   return { ok: true, playlist: repos.playlists.update(playlistId, { url, playsHere: null }) ?? playlist };
 }
 
@@ -134,7 +135,7 @@ export function playlistName(repos: Repositories, playlist: Playlist): string {
   const same = repos.playlists
     .where((item) => isUnnamed(item) && item.url !== null && appOfLink(item.url) === app)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
-  const name = `Playlist do ${app}`;
+  const name = t('Playlist do {0}', app);
   return same.length > 1 ? `${name} ${same.findIndex((item) => item.id === playlist.id) + 1}` : name;
 }
 
@@ -190,7 +191,7 @@ export function createPlaylistFromDraft(repos: Repositories, draft: PlaylistDraf
 
   if (draft.forRun) {
     setRunPlaylist(repos, playlist.id);
-    return { playlist, attachedTo: 'corridas' };
+    return { playlist, attachedTo: t('corridas') };
   }
 
   const wanted = draft.forWorkout?.trim().toLowerCase();

@@ -39,23 +39,24 @@ import { AttachSheet } from './AttachSheet';
 import { Blocks } from './blocks';
 import { canRetry, failureText, Waiting } from './reply';
 import { ActionCard } from './ActionCard';
+import { t, tx } from '../../i18n';
 
 /** Quando vale a pena dizer quantas perguntas restam. */
 const FEW_QUESTIONS = 10;
 
 const STARTERS = [
-  'O que faço hoje?',
-  'Cria-me um treino de pernas de 45 minutos',
-  'Este treino está equilibrado?',
-  'Quero conseguir correr 10 km',
-  'Quero caminhar mais',
-  'Estou sem energia, o que faço?',
-  'Como durmo melhor?',
-  'Quero alongar mais',
-  'Tenho consumido pouca proteína?',
-  'Sugere ideias de refeições',
-  'Sugere hábitos para melhorar a condição física',
-  'Organiza a minha semana',
+  t('O que faço hoje?'),
+  t('Cria-me um treino de pernas de 45 minutos'),
+  t('Este treino está equilibrado?'),
+  t('Quero conseguir correr 10 km'),
+  t('Quero caminhar mais'),
+  t('Estou sem energia, o que faço?'),
+  t('Como durmo melhor?'),
+  t('Quero alongar mais'),
+  t('Tenho consumido pouca proteína?'),
+  t('Sugere ideias de refeições'),
+  t('Sugere hábitos para melhorar a condição física'),
+  t('Organiza a minha semana'),
 ];
 
 export function AssistantScreen(): ReactElement {
@@ -108,8 +109,8 @@ export function AssistantScreen(): ReactElement {
   const { licence } = repos.settings.get();
   const premium = usePremium();
   /** O que vem a seguir, para quem ficou sem perguntas. */
-  const upgrade = licence.state === 'trial' ? 'Ver a premium'
-    : licence.state === 'paid' && licence.plan !== 'max' && licence.canBuyMax ? 'Ver a Max' : null;
+  const upgrade = licence.state === 'trial' ? t('Ver a premium')
+    : licence.state === 'paid' && licence.plan !== 'max' && licence.canBuyMax ? t('Ver a Max') : null;
   const messages = useMemo(() => history(repos), [repos, version]);
   const plan = useMemo(() => runPlanView(repos), [repos, version]);
   const week = useMemo(
@@ -156,7 +157,7 @@ export function AssistantScreen(): ReactElement {
     // Os que se juntaram e os que vêm escritos na mensagem abrem-se da mesma maneira.
     const links = [...new Set([...attachments.flatMap((item) => item.url ?? []), ...linksIn(message)])];
     if (links.length > MAX_LINKS) {
-      toast(`Só consigo abrir ${MAX_LINKS} links de cada vez.`, 4000);
+      toast(t('Só consigo abrir {0} links de cada vez.', MAX_LINKS), 4000);
       return;
     }
     setDraft('');
@@ -171,7 +172,7 @@ export function AssistantScreen(): ReactElement {
 
   const sendWeek = useCallback(() => {
     void run(
-      'Resumo da semana', () => summarizeWeek(repos, platform, preferences),
+      t('Resumo da semana'), () => summarizeWeek(repos, platform, preferences),
       { attachments: [], week: true },
     );
   }, [repos, platform, preferences, run]);
@@ -209,7 +210,7 @@ export function AssistantScreen(): ReactElement {
           prepared.push(await prepare(file));
         } catch (error) {
           toast(
-            error instanceof AttachmentError ? error.message : 'Não consegui ler um dos ficheiros.', 4000,
+            error instanceof AttachmentError ? error.message : t('Não consegui ler um dos ficheiros.'), 4000,
           );
         }
       }
@@ -243,15 +244,15 @@ export function AssistantScreen(): ReactElement {
       const ok = await confirm({
         title: action.label,
         body: replacedBy(repos, action)
-          ?? 'Confirmas? Isto escreve na tua aplicação — e nada mais é alterado.',
-        confirmLabel: 'Confirmar',
+          ?? t('Confirmas? Isto escreve na tua aplicação — e nada mais é alterado.'),
+        confirmLabel: t('Confirmar'),
         danger: action.kind === 'remove',
       });
       if (!ok) return;
 
       const result = applyAction(repos, action);
       if (!result.ok) {
-        toast(result.message || 'Não consegui aplicar isso.');
+        toast(result.message || t('Não consegui aplicar isso.'));
         return;
       }
       markApplied(repos, messageId, index);
@@ -268,9 +269,9 @@ export function AssistantScreen(): ReactElement {
         Number(b.action.kind === 'remove') - Number(a.action.kind === 'remove')));
       const warnings = order.flatMap(({ action }) => replacedBy(repos, action) ?? []);
       const ok = await confirm({
-        title: `Confirmar as ${order.length} propostas?`,
+        title: t('Confirmar as {0} propostas?', order.length),
         body: [`${order.map(({ action }) => action.label).join(' · ')}.`, ...warnings].join(' '),
-        confirmLabel: 'Aceitar tudo',
+        confirmLabel: t('Aceitar tudo'),
       });
       if (!ok) return;
       let failed = 0;
@@ -279,8 +280,8 @@ export function AssistantScreen(): ReactElement {
         else failed += 1;
       }
       if (failed < order.length) feedback.play('complete');
-      toast(failed === 0 ? 'Está tudo na PACE.'
-        : `${failed === 1 ? 'Uma proposta veio incompleta' : `${failed} propostas vieram incompletas`}. Pede outra vez.`);
+      toast(failed === 0 ? t('Está tudo na PACE.')
+        : t('{0}. Pede outra vez.', failed === 1 ? t('Uma proposta veio incompleta') : t('{0} propostas vieram incompletas', failed)));
     })();
   }, [repos, confirm, feedback, toast]);
 
@@ -289,13 +290,13 @@ export function AssistantScreen(): ReactElement {
       <header className="coach-head">
         <BrandIcon name="ia" size={44} float />
         <div className="grow">
-          <p className="t-eyebrow">Assistente</p>
-          <h1 className="t-title">Treinador</h1>
+          <p className="t-eyebrow">{t('Assistente')}</p>
+          <h1 className="t-title">{t('Treinador')}</h1>
         </div>
         <button
           type="button"
           className="btn-icon"
-          aria-label="O que posso ler"
+          aria-label={t('O que posso ler')}
           onClick={() => navigate('/ia/dados')}
         >
           <BrandIcon name="cadeado" size={24} />
@@ -304,12 +305,11 @@ export function AssistantScreen(): ReactElement {
 
       {premium && !settings.enabled ? (
         <Card>
-          <p className="t-h2">Está desligado</p>
+          <p className="t-h2">{t('Está desligado')}</p>
           <p className="t-sm muted" style={{ margin: '0.4rem 0 1rem' }}>
-            Sem autorização não leio nada — nem treinos, nem refeições, nem o teu perfil.
-            Escolhes tu o que fica acessível, e podes desligar a qualquer momento.
+            {t('Sem autorização não leio nada — nem treinos, nem refeições, nem o teu perfil. Escolhes tu o que fica acessível, e podes desligar a qualquer momento.')}
           </p>
-          <Button variant="primary" block label="Escolher o que posso ler"
+          <Button variant="primary" block label={t('Escolher o que posso ler')}
             onClick={() => navigate('/ia/dados')} />
         </Card>
       ) : null}
@@ -318,14 +318,13 @@ export function AssistantScreen(): ReactElement {
         <Card onClick={() => navigate('/atividade/plano')}>
           <div className="row row-between">
             <div className="grow">
-              <p className="t-eyebrow">Plano de corrida</p>
+              <p className="t-eyebrow">{t('Plano de corrida')}</p>
               <p className="t-h2" style={{ marginTop: '0.25rem' }}>{plan.plan.title}</p>
               <p className="t-sm muted">
-                {plan.doneCount} de {plan.total} sessões
-                {plan.next ? ` · a seguir ${plan.next.date.slice(8)}/${plan.next.date.slice(5, 7)}` : ''}
+                {tx('{0} de {1} sessões{2}', plan.doneCount, plan.total, plan.next ? t(' · a seguir {0}/{1}', plan.next.date.slice(8), plan.next.date.slice(5, 7)) : '')}
               </p>
             </div>
-            <span className="today-cta">Ver</span>
+            <span className="today-cta">{t('Ver')}</span>
           </div>
         </Card>
       ) : null}
@@ -333,10 +332,9 @@ export function AssistantScreen(): ReactElement {
       <div className="coach-thread">
         {premium && messages.length === 0 ? (
           <div className="coach-empty">
-            <p className="t-h2">Pergunta-me qualquer coisa.</p>
+            <p className="t-h2">{t('Pergunta-me qualquer coisa.')}</p>
             <p className="t-sm muted">
-              Leio os teus dados, faço as contas e proponho — sempre com a fonte à vista,
-              e sem inventar o que não sei.
+              {t('Leio os teus dados, faço as contas e proponho — sempre com a fonte à vista, e sem inventar o que não sei.')}
             </p>
           </div>
         ) : null}
@@ -373,7 +371,7 @@ export function AssistantScreen(): ReactElement {
                     else void send(failure.question, failure.attachments);
                   }}
                 >
-                  Tentar outra vez
+                  {t('Tentar outra vez')}
                 </button>
               ) : null}
               {!failure.retry && premium && upgrade ? (
@@ -393,11 +391,11 @@ export function AssistantScreen(): ReactElement {
       <div className="coach-suggestions">
         {week ? (
           <button type="button" className="chip chip-strong" onClick={sendWeek}>
-            <span>Resumo da minha semana</span>
+            <span>{t('Resumo da minha semana')}</span>
           </button>
         ) : null}
         <button type="button" className="chip chip-strong" onClick={() => navigate(STARTER_PATH)}>
-          <span>Montar a minha semana</span>
+          <span>{t('Montar a minha semana')}</span>
         </button>
         {(lastTurn?.followUps?.length ? lastTurn.followUps : STARTERS).map((suggestion) => (
           <button
@@ -423,12 +421,12 @@ export function AssistantScreen(): ReactElement {
           className="coach-clear t-sm muted-2"
           onClick={() => void (async () => {
             const ok = await confirm({
-              title: 'Apagar a conversa?', confirmLabel: 'Apagar', danger: true,
+              title: t('Apagar a conversa?'), confirmLabel: t('Apagar'), danger: true,
             });
             if (ok) await clearHistory(repos, platform);
           })()}
         >
-          Apagar conversa
+          {t('Apagar conversa')}
         </button>
       ) : null}
       <div ref={endRef} className="coach-end" />
@@ -436,7 +434,7 @@ export function AssistantScreen(): ReactElement {
       {premium ? (
       <div className="coach-dock">
         {pending.length > 0 || preparing ? (
-          <div className="coach-attachments" role="list" aria-label="Anexos">
+          <div className="coach-attachments" role="list" aria-label={t('Anexos')}>
             {pending.map((item) => (
               <div key={item.id} className="coach-attachment" role="listitem">
                 {item.preview ? (
@@ -455,7 +453,7 @@ export function AssistantScreen(): ReactElement {
                 <button
                   type="button"
                   className="btn-icon"
-                  aria-label={`Tirar ${item.label.toLowerCase()}`}
+                  aria-label={t('Tirar {0}', item.label.toLowerCase())}
                   onClick={() => setPending((current) => current.filter((other) => other.id !== item.id))}
                 >
                   <Icon name="close" />
@@ -464,7 +462,7 @@ export function AssistantScreen(): ReactElement {
             ))}
             {preparing ? (
               <div className="coach-attachment is-loading" role="status">
-                <span className="coach-attachment-label t-sm muted">A preparar…</span>
+                <span className="coach-attachment-label t-sm muted">{t('A preparar…')}</span>
               </div>
             ) : null}
           </div>
@@ -492,7 +490,7 @@ export function AssistantScreen(): ReactElement {
           <button
             type="button"
             className="btn-icon"
-            aria-label="Juntar fotos, ficheiros ou um link"
+            aria-label={t('Juntar fotos, ficheiros ou um link')}
             onClick={() => setAttaching(true)}
           >
             <Icon name="plus" />
@@ -500,11 +498,11 @@ export function AssistantScreen(): ReactElement {
           <input
             className="input"
             value={draft}
-            placeholder={pending.length > 0 ? 'O que queres fazer com isto?' : 'Escreve aqui…'}
+            placeholder={pending.length > 0 ? t('O que queres fazer com isto?') : t('Escreve aqui…')}
             onChange={(event) => setDraft(event.target.value)}
-            aria-label="Mensagem"
+            aria-label={t('Mensagem')}
           />
-          <button type="submit" className="btn-icon" aria-label="Enviar" disabled={busy || preparing}>
+          <button type="submit" className="btn-icon" aria-label={t('Enviar')} disabled={busy || preparing}>
             <Icon name="chevron" />
           </button>
         </form>
@@ -536,7 +534,7 @@ export function AssistantScreen(): ReactElement {
             });
             if (!result.ok) {
               setTimetable(null);
-              toast(result.message || 'Não consegui pôr isso na agenda.');
+              toast(result.message || t('Não consegui pôr isso na agenda.'));
               return null;
             }
             feedback.play('complete');
@@ -551,10 +549,10 @@ export function AssistantScreen(): ReactElement {
           draft={meal}
           onClose={() => setMeal(null)}
           onConfirm={(edited) => {
-            const result = applyAction(repos, { kind: 'log_meal', label: 'Registar', draft: edited });
+            const result = applyAction(repos, { kind: 'log_meal', label: t('Registar'), draft: edited });
             setMeal(null);
             if (!result.ok) {
-              toast(result.message || 'Não consegui registar isso.');
+              toast(result.message || t('Não consegui registar isso.'));
               return;
             }
             feedback.play('complete');
@@ -569,12 +567,12 @@ export function AssistantScreen(): ReactElement {
           onConfirm={(edited) => {
             const result = applyAction(repos, {
               kind: 'apply_schedule',
-              label: 'Confirmar',
+              label: t('Confirmar'),
               draft: edited,
             });
             setSchedule(null);
             if (!result.ok) {
-              toast(result.message || 'Não consegui aplicar isso.');
+              toast(result.message || t('Não consegui aplicar isso.'));
               return;
             }
             feedback.play('complete');
@@ -610,7 +608,7 @@ function Proposals({ turn, busy, onRun, onRunAll }: {
       {waiting.length > 1 ? (
         <Button
           variant="outline" block disabled={busy}
-          label={`Confirmar as ${waiting.length} propostas`}
+          label={t('Confirmar as {0} propostas', waiting.length)}
           onClick={() => onRunAll(waiting)}
         />
       ) : null}

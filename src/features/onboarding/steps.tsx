@@ -14,7 +14,9 @@ import { Metric } from '../../ui/data';
 import { Card, Chip } from '../../ui/primitives';
 import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
 import { PaceMark } from '../../ui/Logo';
+import { LanguagePicker } from '../profile/LanguagePicker';
 import type { OnboardingForm } from './useOnboardingForm';
+import { t } from '../../i18n';
 
 function toNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -45,19 +47,20 @@ export function WelcomeStep(): ReactElement {
         <PaceMark size={30} animated title="PACE" />
         <span className="pace-wordmark" aria-hidden="true">PACE</span>
       </div>
-      <h1 className="claim balance">Treino, comida e sono no mesmo sítio.</h1>
-      <p className="muted">Regista com um toque e vê o teu dia inteiro.</p>
+      <h1 className="claim balance">{t('Treino, comida e sono no mesmo sítio.')}</h1>
+      <p className="muted">{t('Regista com um toque e vê o teu dia inteiro.')}</p>
+      <LanguagePicker />
     </div>
   );
 }
 
 export function NameStep({ form }: { form: OnboardingForm }): ReactElement {
   return (
-    <Field htmlFor="ob-name" error={form.errors.name} hint="Usamos apenas dentro da aplicação.">
+    <Field htmlFor="ob-name" error={form.errors.name} hint={t('Usamos apenas dentro da aplicação.')}>
       <Input
         id="ob-name"
         value={form.draft.name}
-        placeholder="O teu nome"
+        placeholder={t('O teu nome')}
         autoComplete="given-name"
         maxLength={60}
         invalid={!!form.errors.name}
@@ -73,9 +76,9 @@ export function AboutStep({ form }: { form: OnboardingForm }): ReactElement {
     <div className="stack stack-6">
       <Field
         htmlFor="ob-birth"
-        label="Data de nascimento"
+        label={t('Data de nascimento')}
         error={form.errors.birthDate}
-        hint={age != null ? `${age} anos` : undefined}
+        hint={age != null ? t('{0} anos', age) : undefined}
       >
         <DateField
           idPrefix="ob-birth"
@@ -84,7 +87,7 @@ export function AboutStep({ form }: { form: OnboardingForm }): ReactElement {
           onChange={(value) => form.patch({ birthDate: value }, ['birthDate'])}
         />
       </Field>
-      <Field label="Género">
+      <Field label={t('Género')}>
         <div className="chips">
           {GENDER_OPTIONS.map((option) => (
             <Chip
@@ -103,17 +106,17 @@ export function AboutStep({ form }: { form: OnboardingForm }): ReactElement {
 export function UnitsStep({ form }: { form: OnboardingForm }): ReactElement {
   return (
     <div className="stack stack-6">
-      <Field label="Peso">
+      <Field label={t('Peso')}>
         <Segmented
-          ariaLabel="Unidade de peso"
+          ariaLabel={t('Unidade de peso')}
           options={WEIGHT_UNIT_OPTIONS}
           value={form.draft.weightUnit}
           onChange={(id) => form.patch({ weightUnit: id })}
         />
       </Field>
-      <Field label="Distância">
+      <Field label={t('Distância')}>
         <Segmented
-          ariaLabel="Unidade de distância"
+          ariaLabel={t('Unidade de distância')}
           options={DISTANCE_UNIT_OPTIONS}
           value={form.draft.distanceUnit}
           onChange={(id) => form.patch({ distanceUnit: id })}
@@ -121,8 +124,8 @@ export function UnitsStep({ form }: { form: OnboardingForm }): ReactElement {
       </Field>
       <p className="t-sm muted-2">
         {form.draft.weightUnit === 'lb'
-          ? 'A altura será pedida em pés e polegadas.'
-          : 'A altura será pedida em centímetros.'}
+          ? t('A altura será pedida em pés e polegadas.')
+          : t('A altura será pedida em centímetros.')}
       </p>
     </div>
   );
@@ -140,7 +143,7 @@ export function BodyStep({ form }: { form: OnboardingForm }): ReactElement {
 
   return (
     <div className="stack stack-6">
-      <Field htmlFor="ob-height" label="Altura" error={form.errors.height}>
+      <Field htmlFor="ob-height" label={t('Altura')} error={form.errors.height}>
         {imperial ? (
           <div className="grid-2">
             <Input
@@ -184,7 +187,7 @@ export function BodyStep({ form }: { form: OnboardingForm }): ReactElement {
         )}
       </Field>
 
-      <Field htmlFor="ob-weight" label="Peso" error={form.errors.weight}>
+      <Field htmlFor="ob-weight" label={t('Peso')} error={form.errors.weight}>
         <Input
           id="ob-weight"
           type="number"
@@ -223,11 +226,11 @@ export function GoalsStep({ form }: { form: OnboardingForm }): ReactElement {
         ))}
       </div>
       {wantsOther ? (
-        <Field htmlFor="ob-custom-goal" label="Descreve o teu objetivo">
+        <Field htmlFor="ob-custom-goal" label={t('Descreve o teu objetivo')}>
           <Input
             id="ob-custom-goal"
             value={form.draft.customGoal}
-            placeholder="Ex.: preparar uma meia maratona"
+            placeholder={t('Ex.: preparar uma meia maratona')}
             maxLength={80}
             onChange={(value) => form.patch({ customGoal: value })}
           />
@@ -249,31 +252,30 @@ export function SummaryStep({ form }: { form: OnboardingForm }): ReactElement {
   return (
     <div className="stack stack-4">
       <Card variant="accent-card">
-        <p className="t-eyebrow">Índice de massa corporal</p>
+        <p className="t-eyebrow">{t('Índice de massa corporal')}</p>
         <div className="row" style={{ alignItems: 'baseline', marginTop: '0.5rem' }}>
           <span className="t-display">{value == null ? '—' : format.number(value, 1)}</span>
           {band ? <span className="t-h2 muted">{band.label}</span> : null}
         </div>
         <p className="t-sm muted" style={{ marginTop: '0.75rem' }}>
-          Valor estimado, calculado a partir da altura e do peso. Não é um
-          diagnóstico médico nem considera composição corporal.
+          {t('Valor estimado, calculado a partir da altura e do peso. Não é um diagnóstico médico nem considera composição corporal.')}
         </p>
       </Card>
       <div className="grid-2">
         <Metric
-          label="Peso"
+          label={t('Peso')}
           value={format.weight(draft.weightKg, draft.weightUnit, false)}
           suffix={draft.weightUnit}
         />
         <Metric
-          label="Altura"
+          label={t('Altura')}
           value={format.height(draft.heightCm, heightUnitFor(draft.weightUnit))}
         />
-        <Metric label="Idade" value={age == null ? '—' : String(age)} suffix="anos" />
+        <Metric label={t('Idade')} value={age == null ? '—' : String(age)} suffix={t('anos')} />
         <Metric
-          label="Objetivos"
+          label={t('Objetivos')}
           value={String(draft.goalTypes.length)}
-          suffix={draft.goalTypes.length === 1 ? 'ativo' : 'ativos'}
+          suffix={draft.goalTypes.length === 1 ? t('ativo') : t('ativos')}
         />
       </div>
     </div>
@@ -308,12 +310,12 @@ export function ThemeStep({ form }: { form: OnboardingForm }): ReactElement {
               <i className="bar short" />
               <i className="dot" />
             </span>
-            <span className="label">{option.id === 'light' ? '☀︎ Claro' : '☾ Escuro'}</span>
+            <span className="label">{option.id === 'light' ? t('☀︎ Claro') : t('☾ Escuro')}</span>
           </button>
         ))}
       </div>
       <p className="t-sm muted-2">
-        Podes trocar quando quiseres, no perfil.
+        {t('Podes trocar quando quiseres, no perfil.')}
       </p>
     </div>
   );

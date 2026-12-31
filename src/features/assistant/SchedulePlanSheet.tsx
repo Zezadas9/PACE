@@ -7,22 +7,24 @@
  * em baixo, para se ver que continua lá.
  */
 
+import { calendar } from '../../i18n/calendar';
 import { useMemo, useState, type ReactElement } from 'react';
 import type { ScheduleDraft, ScheduleDraftItem } from '../../domain/coach/types';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { TimeField } from '../../ui/TimeField';
 import { IconButton } from '../../ui/primitives';
+import { t, tx } from '../../i18n';
 
-const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const SHORT = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const WEEKDAYS = calendar().weekdaysPlain;
+const SHORT = calendar().weekdayLetters;
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const KIND_LABEL: Record<ScheduleDraftItem['kind'], string> = {
-  workout: 'Treino',
-  run: 'Corrida',
-  walk: 'Caminhada',
-  water: 'Água',
+  workout: t('Treino'),
+  run: t('Corrida'),
+  walk: t('Caminhada'),
+  water: t('Água'),
 };
 
 function countLine(items: ScheduleDraftItem[]): string {
@@ -30,10 +32,10 @@ function countLine(items: ScheduleDraftItem[]): string {
   for (const item of items) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
 
   const plural: Record<ScheduleDraftItem['kind'], [string, string]> = {
-    workout: ['treino', 'treinos'],
-    run: ['corrida', 'corridas'],
-    walk: ['caminhada', 'caminhadas'],
-    water: ['hábito de água', 'hábitos de água'],
+    workout: [t('treino'), t('treinos')],
+    run: [t('corrida'), t('corridas')],
+    walk: [t('caminhada'), t('caminhadas')],
+    water: [t('hábito de água'), t('hábitos de água')],
   };
 
   return [...counts.entries()]
@@ -58,15 +60,15 @@ export function SchedulePlanSheet({
 
   return (
     <Sheet
-      title="Proposta para a semana"
-      subtitle={items.length === 0 ? 'Sem nada para adicionar.' : `Vou adicionar: ${resumo}.`}
+      title={t('Proposta para a semana')}
+      subtitle={items.length === 0 ? t('Sem nada para adicionar.') : t('Vou adicionar: {0}.', resumo)}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           <Button
             variant="primary"
-            label="Confirmar"
+            label={t('Confirmar')}
             disabled={items.length === 0}
             onClick={() => onConfirm({ ...draft, items })}
           />
@@ -81,13 +83,13 @@ export function SchedulePlanSheet({
                 <span className="title">{item.label || KIND_LABEL[item.kind]}</span>
                 <IconButton
                   icon="trash"
-                  label={`Tirar ${item.label} da proposta`}
+                  label={t('Tirar {0} da proposta', item.label)}
                   onClick={() => setItems((current) => current.filter((_, i) => i !== index))}
                 />
               </div>
 
               {item.kind === 'water' ? (
-                <p className="t-sm muted-2">Todos os dias, sem hora marcada.</p>
+                <p className="t-sm muted-2">{t('Todos os dias, sem hora marcada.')}</p>
               ) : (
                 <>
                   <div className="weekday-picker">
@@ -107,7 +109,7 @@ export function SchedulePlanSheet({
                     <TimeField
                       value={item.time ?? ''}
                       placeholder="18:00"
-                      ariaLabel={`Hora de ${item.label}`}
+                      ariaLabel={t('Hora de {0}', item.label)}
                       onChange={(time) => patch(index, { time: time || null })}
                     />
                     {item.durationMin ? (
@@ -122,7 +124,7 @@ export function SchedulePlanSheet({
 
         {draft.untouched.length > 0 ? (
           <div className="stack stack-2">
-            <p className="t-eyebrow">Fica como está</p>
+            <p className="t-eyebrow">{t('Fica como está')}</p>
             <ul className="coach-list">
               {draft.untouched.slice(0, 8).map((line) => <li key={line}>{line}</li>)}
             </ul>
@@ -131,7 +133,7 @@ export function SchedulePlanSheet({
 
         {draft.unplaced.length > 0 ? (
           <p className="t-sm muted-2">
-            Sem espaço para: {draft.unplaced.join(', ')}.
+            {tx('Sem espaço para: {0}.', draft.unplaced.join(', '))}
           </p>
         ) : null}
       </div>

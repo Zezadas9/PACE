@@ -14,6 +14,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { MONTHS_LONG } from '../core/utils/date';
 import type { DayKey } from '../core/types';
+import { t } from '../i18n';
 
 interface Parts {
   day: string;
@@ -76,8 +77,8 @@ export function DateField({
         id={`${idPrefix}-day`}
         className="input"
         inputMode="numeric"
-        placeholder="Dia"
-        aria-label="Dia"
+        placeholder={t('Dia')}
+        aria-label={t('Dia')}
         value={parts.day}
         maxLength={2}
         onChange={(event) => update({ day: digits(event.target.value, 2) })}
@@ -85,11 +86,11 @@ export function DateField({
       <select
         id={`${idPrefix}-month`}
         className="input"
-        aria-label="Mês"
+        aria-label={t('Mês')}
         value={parts.month}
         onChange={(event) => update({ month: event.target.value })}
       >
-        <option value="">Mês</option>
+        <option value="">{t('Mês')}</option>
         {MONTHS_LONG.map((name, index) => (
           <option key={name} value={index + 1}>{name}</option>
         ))}
@@ -98,8 +99,8 @@ export function DateField({
         id={`${idPrefix}-year`}
         className="input"
         inputMode="numeric"
-        placeholder="Ano"
-        aria-label="Ano"
+        placeholder={t('Ano')}
+        aria-label={t('Ano')}
         value={parts.year}
         maxLength={4}
         onChange={(event) => update({ year: digits(event.target.value, 4) })}

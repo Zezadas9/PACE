@@ -16,6 +16,7 @@ import { overview } from '../../services/sleep';
 import { useApp } from '../../app/providers/appContext';
 import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 type Workout = NonNullable<TodayModel['workout']>;
 
@@ -30,28 +31,28 @@ export function DayTiles({ model, onOpenWorkout, onLogWorkout, onDrink }: {
   const navigate = useNavigate();
 
   return (
-    <section className="day-tiles" aria-label="O teu dia">
+    <section className="day-tiles" aria-label={t('O teu dia')}>
       <WorkoutTile workout={model.workout} onOpen={onOpenWorkout} onLog={onLogWorkout} />
       <Tile
-        tone="green" art="refeicoes" name="Refeições" {...food(model)}
+        tone="green" art="refeicoes" name={t('Refeições')} {...food(model)}
         onOpen={() => navigate('/alimentacao')}
         add={{
-          label: 'Juntar uma refeição',
+          label: t('Juntar uma refeição'),
           onClick: () => navigate('/alimentacao', { state: { registar: true } }),
         }}
       />
       <Tile
-        tone="blue" art="hidratacao" name="Água" {...water(model)} fills
+        tone="blue" art="hidratacao" name={t('Água')} {...water(model)} fills
         onOpen={() => navigate('/alimentacao')}
-        add={{ label: 'Juntar 250 ml de água', onClick: onDrink }}
+        add={{ label: t('Juntar 250 ml de água'), onClick: onDrink }}
       />
       <Tile
-        tone="teal" art="corrida" name="Movimento" {...movement(model)}
+        tone="teal" art="corrida" name={t('Movimento')} {...movement(model)}
         onOpen={() => navigate('/atividade')}
-        add={{ label: 'Preparar uma corrida', onClick: () => navigate('/atividade/preparar/run') }}
+        add={{ label: t('Preparar uma corrida'), onClick: () => navigate('/atividade/preparar/run') }}
       />
       <Tile
-        tone="violet" art="sono" name="Sono" {...sleep(overview(repos, model.date))}
+        tone="violet" art="sono" name={t('Sono')} {...sleep(overview(repos, model.date))}
         onOpen={() => navigate('/sono')}
       />
     </section>
@@ -72,17 +73,17 @@ const goalOf = (model: TodayModel, metric: string) => model.nutritionGoals
 
 function food(model: TodayModel): Reading {
   const view = model.nutrition;
-  if (!view || view.mealCount === 0) return { value: 'O que comeste?', sub: 'Ainda sem refeições' };
+  if (!view || view.mealCount === 0) return { value: t('O que comeste?'), sub: t('Ainda sem refeições') };
   const kcal = view.totals.values.kcal;
-  const meals = view.mealCount === 1 ? '1 refeição' : `${view.mealCount} refeições`;
-  if (kcal === null) return { value: meals, sub: 'Sem calorias conhecidas' };
+  const meals = view.mealCount === 1 ? t('1 refeição') : t('{0} refeições', view.mealCount);
+  if (kcal === null) return { value: meals, sub: t('Sem calorias conhecidas') };
   const goal = goalOf(model, 'calories');
   // Há alimentos sem valor: o total verdadeiro é maior do que este.
-  const least = view.totals.unknown.kcal > 0 ? 'ou mais, ' : '';
+  const least = view.totals.unknown.kcal > 0 ? t('ou mais, ') : '';
   return {
     value: format.number(Math.round(kcal), 0),
     unit: 'kcal',
-    sub: `${least}${goal ? `de ${format.number(goal.target, 0)}` : meals}`,
+    sub: `${least}${goal ? t('de {0}', format.number(goal.target, 0)) : meals}`,
     ratio: goal?.ratio ?? null,
   };
 }
@@ -90,27 +91,27 @@ function food(model: TodayModel): Reading {
 function water(model: TodayModel): Reading {
   const ml = model.nutrition?.waterMl ?? 0;
   const goal = goalOf(model, 'water');
-  const target = goal ? `de ${format.number(goal.target, 0)} ml` : null;
-  if (ml === 0) return { value: 'Um copo?', sub: goal ? `A meta são ${format.number(goal.target, 0)} ml` : 'São 250 ml' };
-  return { value: format.number(ml, 0), unit: 'ml', sub: target ?? 'hoje', ratio: goal?.ratio ?? null };
+  const target = goal ? t('de {0} ml', format.number(goal.target, 0)) : null;
+  if (ml === 0) return { value: t('Um copo?'), sub: goal ? t('A meta são {0} ml', format.number(goal.target, 0)) : t('São 250 ml') };
+  return { value: format.number(ml, 0), unit: 'ml', sub: target ?? t('hoje'), ratio: goal?.ratio ?? null };
 }
 
 function movement(model: TodayModel): Reading {
   const done = model.activity;
-  if (!done) return { value: 'Vais correr?', sub: 'Ou caminhar, ou pedalar' };
+  if (!done) return { value: t('Vais correr?'), sub: t('Ou caminhar, ou pedalar') };
   const time = format.duration(done.durationSec);
-  if (done.distanceM <= 0) return { value: time, sub: 'hoje' };
+  if (done.distanceM <= 0) return { value: time, sub: t('hoje') };
   const [value = '', unit] = format.distance(done.distanceM, model.preferences.distanceUnit).split(' ');
-  return { value, unit, sub: `em ${time}` };
+  return { value, unit, sub: t('em {0}', time) };
 }
 
 function sleep({ today, week }: ReturnType<typeof overview>): Reading {
   const minutes = today ? durationOf(today) : null;
-  if (!today) return { value: 'Como dormiste?', sub: 'Regista a noite' };
-  if (minutes === null) return { value: 'Noite registada', sub: 'Sem as horas' };
+  if (!today) return { value: t('Como dormiste?'), sub: t('Regista a noite') };
+  if (minutes === null) return { value: t('Noite registada'), sub: t('Sem as horas') };
   return {
     value: format.duration(minutes * 60),
-    sub: week.averageMin === null ? 'esta noite' : `média de ${format.duration(week.averageMin * 60)}`,
+    sub: week.averageMin === null ? t('esta noite') : t('média de {0}', format.duration(week.averageMin * 60)),
   };
 }
 
@@ -152,16 +153,16 @@ function WorkoutTile({ workout, onOpen, onLog }: {
   const navigate = useNavigate();
   // Tocar no bloco não arranca um treino por engano: isso é do botão.
   const open = (): void => (workout?.running ? onOpen(workout) : void navigate('/treino'));
-  const title = workout?.title ?? 'Sem treino marcado';
-  const sub = !workout ? 'Treinaste na mesma? Regista aqui.'
-    : workout.completed ? 'Feito. Bom trabalho.'
+  const title = workout?.title ?? t('Sem treino marcado');
+  const sub = !workout ? t('Treinaste na mesma? Regista aqui.')
+    : workout.completed ? t('Feito. Bom trabalho.')
       : [
         workout.workout ? workoutKind(workout.workout) : null,
         ...workoutFacts(workout.blockCount, workout.estimatedMin),
       ].filter(Boolean).join(' · ');
 
   return (
-    <Shell tone="coral" name="Treino de hoje" label={`Treino de hoje: ${title}`} onOpen={open} wide>
+    <Shell tone="coral" name={t('Treino de hoje')} label={t('Treino de hoje: {0}', title)} onOpen={open} wide>
       <BrandIcon name="treinos" size={160} className="day-tile-art" />
       <span className="day-tile-value">{title}</span>
       <span className="day-tile-sub">{sub}</span>
@@ -174,13 +175,13 @@ function WorkoutTile({ workout, onOpen, onLog }: {
       <div className="day-tile-actions">
         {workout && !workout.completed ? (
           <>
-            <button type="button" onClick={() => onOpen(workout)}>{workout.running ? 'Continuar' : 'Começar'}</button>
+            <button type="button" onClick={() => onOpen(workout)}>{workout.running ? t('Continuar') : t('Começar')}</button>
             {workout.workout && !workout.running ? (
-              <button type="button" onClick={() => onLog(workout.workout)}>Já fiz</button>
+              <button type="button" onClick={() => onLog(workout.workout)}>{t('Já fiz')}</button>
             ) : null}
           </>
         ) : (
-          <button type="button" onClick={() => onLog()}>{workout ? 'Registar outro' : 'Treinei'}</button>
+          <button type="button" onClick={() => onLog()}>{workout ? t('Registar outro') : t('Treinei')}</button>
         )}
       </div>
     </Shell>

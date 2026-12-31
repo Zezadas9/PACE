@@ -23,6 +23,7 @@ import { Button, Chip } from '../../ui/primitives';
 import { DateField } from '../../ui/DateField';
 import { Field, Input } from '../../ui/form';
 import { Switch } from '../../ui/Switch';
+import { t } from '../../i18n';
 
 /** O que faz sentido perguntar em cada atividade. */
 function fieldsFor(type: ManualEntry['type']): {
@@ -70,8 +71,8 @@ export function ActivityForm({
   const save = (): void => {
     if (!entry.durationSec && !(fields.distance && entry.distanceM)) {
       setError(fields.distance
-        ? 'Indica pelo menos a duração ou a distância.'
-        : 'Indica a duração.');
+        ? t('Indica pelo menos a duração ou a distância.')
+        : t('Indica a duração.'));
       return;
     }
     onSave(entry);
@@ -79,22 +80,22 @@ export function ActivityForm({
 
   return (
     <Sheet
-      title={existingId ? 'Editar atividade' : 'Registar atividade'}
+      title={existingId ? t('Editar atividade') : t('Registar atividade')}
       subtitle={derivedLabel(mode, pace, speed, unit)}
       onClose={onClose}
       footer={
         <>
           {onDelete ? (
-            <Button variant="outline" label="Apagar" onClick={onDelete} />
+            <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
       <div className="stack stack-5">
-        <Field label="Atividade">
+        <Field label={t('Atividade')}>
           <div className="chips">
             {ACTIVITY_TYPE_OPTIONS.map((option) => (
               <Chip
@@ -107,7 +108,7 @@ export function ActivityForm({
           </div>
         </Field>
 
-        <Field label="Data">
+        <Field label={t('Data')}>
           <DateField
             idPrefix="act-date"
             value={entry.date}
@@ -116,7 +117,7 @@ export function ActivityForm({
         </Field>
 
         <div className="grid-2">
-          <Field label="Duração" error={error ?? undefined}>
+          <Field label={t('Duração')} error={error ?? undefined}>
             <Input
               type="number"
               inputMode="numeric"
@@ -132,7 +133,7 @@ export function ActivityForm({
             />
           </Field>
           {fields.distance ? (
-            <Field label="Distância">
+            <Field label={t('Distância')}>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -160,20 +161,20 @@ export function ActivityForm({
                 {mode === 'pace' ? format.pace(pace, unit) : format.number(speed, 1)}
                 {mode === 'speed' ? <span className="suffix">{unit}/h</span> : null}
               </div>
-              <div className="label">{mode === 'pace' ? 'Ritmo médio' : 'Velocidade média'}</div>
+              <div className="label">{mode === 'pace' ? t('Ritmo médio') : t('Velocidade média')}</div>
             </div>
             <div className="metric">
               <div className="value">
                 {mode === 'pace' ? format.number(speed, 1) : format.pace(pace, unit)}
                 {mode === 'pace' ? <span className="suffix">{unit}/h</span> : null}
               </div>
-              <div className="label">{mode === 'pace' ? 'Velocidade' : 'Ritmo'}</div>
+              <div className="label">{mode === 'pace' ? t('Velocidade') : t('Ritmo')}</div>
             </div>
           </div>
         ) : null}
 
         <div className="grid-2">
-          <Field label="Freq. cardíaca" hint="Se souberes">
+          <Field label={t('Freq. cardíaca')} hint={t('Se souberes')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -184,7 +185,7 @@ export function ActivityForm({
               onChange={(value) => patch({ avgHeartRate: toNumber(value) })}
             />
           </Field>
-          <Field label="Calorias" hint="Se o aparelho der">
+          <Field label={t('Calorias')} hint={t('Se o aparelho der')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -199,7 +200,7 @@ export function ActivityForm({
         {fields.elevation || fields.steps ? (
           <div className="grid-2">
             {fields.elevation ? (
-              <Field label="Elevação" hint="Se souberes">
+              <Field label={t('Elevação')} hint={t('Se souberes')}>
                 <Input
                   type="number"
                   inputMode="numeric"
@@ -211,7 +212,7 @@ export function ActivityForm({
               </Field>
             ) : null}
             {fields.steps ? (
-              <Field label="Passos" hint="Se o aparelho der">
+              <Field label={t('Passos')} hint={t('Se o aparelho der')}>
                 <Input
                   type="number"
                   inputMode="numeric"
@@ -224,7 +225,7 @@ export function ActivityForm({
           </div>
         ) : null}
 
-        <Field label="Esforço percebido" hint="Opcional, de 1 a 10.">
+        <Field label={t('Esforço percebido')} hint={t('Opcional, de 1 a 10.')}>
           <div className="effort-scale">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((step) => (
               <button
@@ -232,7 +233,7 @@ export function ActivityForm({
                 type="button"
                 className="effort-step"
                 aria-pressed={entry.perceivedEffort === step}
-                aria-label={`${step} de 10`}
+                aria-label={t('{0} de 10', step)}
                 onClick={() => patch({
                   perceivedEffort: entry.perceivedEffort === step ? null : step,
                 })}
@@ -244,16 +245,16 @@ export function ActivityForm({
         </Field>
 
         <Switch
-          title="Conta para o dia perfeito"
-          subtitle="Marca esta atividade como essencial do dia."
+          title={t('Conta para o dia perfeito')}
+          subtitle={t('Marca esta atividade como essencial do dia.')}
           checked={entry.essential}
           onChange={(essential) => patch({ essential })}
         />
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={entry.notes ?? ''}
-            placeholder="Como correu?"
+            placeholder={t('Como correu?')}
             maxLength={200}
             onChange={(value) => patch({ notes: value || null })}
           />
@@ -271,5 +272,5 @@ function derivedLabel(
 ): string {
   if (mode === 'pace' && pace != null) return format.pace(pace, unit);
   if (mode === 'speed' && speed != null) return `${format.number(speed, 1)} ${unit}/h`;
-  return 'Registo manual';
+  return t('Registo manual');
 }

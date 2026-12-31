@@ -15,6 +15,7 @@
  */
 
 import type { RunPlanSession } from '../core/types';
+import { comma, t } from '../i18n';
 
 export type PhaseKind = 'warmup' | 'run' | 'walk' | 'cooldown' | 'free';
 
@@ -40,13 +41,13 @@ export const COOLDOWN_SEC = 5 * 60;
 const COUNTDOWN_SEC = 10;
 const COUNTDOWN_MIN_PHASE = 45;
 
-export const RUN_DONE_CUE = 'Sessão feita. Muito bem! Carrega em terminar para a guardar.';
-export const WORKOUT_DONE_CUE = 'Treino completo. Bom trabalho!';
+export const RUN_DONE_CUE = t('Sessão feita. Muito bem! Carrega em terminar para a guardar.');
+export const WORKOUT_DONE_CUE = t('Treino completo. Bom trabalho!');
 
 /* --- Números ditos em voz alta ---------------------------------------------------- */
 
 const decimal = (value: number): string =>
-  String(Math.round(value * 10) / 10).replace('.', ',');
+  comma(String(Math.round(value * 10) / 10));
 
 /**
  * Uma duração como se diz, e não como se escreve.
@@ -58,19 +59,19 @@ export function spokenDuration(totalSec: number): string {
   const sec = Math.max(0, Math.round(totalSec));
   const min = Math.floor(sec / 60);
   const rest = sec % 60;
-  const minutos = (n: number): string => (n === 1 ? '1 minuto' : `${n} minutos`);
+  const minutos = (n: number): string => (n === 1 ? t('1 minuto') : t('{0} minutos', n));
 
-  if (min === 0) return rest === 1 ? '1 segundo' : `${rest} segundos`;
+  if (min === 0) return rest === 1 ? t('1 segundo') : t('{0} segundos', rest);
   if (rest === 0) return minutos(min);
-  if (rest === 30) return `${minutos(min)} e meio`;
-  return `${minutos(min)} e ${rest} segundos`;
+  if (rest === 30) return t('{0} e meio', minutos(min));
+  return t('{0} e {1} segundos', minutos(min), rest);
 }
 
 export function spokenDistance(metres: number, unit: 'km' | 'mi'): string {
   const value = metres / (unit === 'mi' ? 1609.344 : 1000);
   const rounded = Math.round(value * 10) / 10;
-  if (unit === 'mi') return rounded === 1 ? '1 milha' : `${decimal(rounded)} milhas`;
-  return rounded === 1 ? '1 quilómetro' : `${decimal(rounded)} quilómetros`;
+  if (unit === 'mi') return rounded === 1 ? t('1 milha') : t('{0} milhas', decimal(rounded));
+  return rounded === 1 ? t('1 quilómetro') : t('{0} quilómetros', decimal(rounded));
 }
 
 /* --- A corrida -------------------------------------------------------------------- */
@@ -97,19 +98,18 @@ export function runGuide(session: PlanSessionLike, unit: 'km' | 'mi' = 'km'): Gu
     const { runSec, walkSec, repeats } = segment;
     const correr = spokenDuration(runSec);
     const caminhar = spokenDuration(walkSec);
-    const series = repeats === 1 ? '1 série' : `${repeats} séries`;
+    const series = repeats === 1 ? t('1 série') : t('{0} séries', repeats);
 
     const phases: GuidePhase[] = [{
       kind: 'warmup',
       durationSec: WARMUP_SEC,
       series: null,
       seriesTotal: repeats,
-      label: 'Aquecimento',
-      cue: `Vamos aquecer: ${spokenDuration(WARMUP_SEC)} a caminhar, sem correr. `
-        + `Hoje vais fazer ${series}. Cada série é ${correr} a correr e ${caminhar} a caminhar.`,
+      label: t('Aquecimento'),
+      cue: t('Vamos aquecer: {0} a caminhar, sem correr. Hoje vais fazer {1}. Cada série é {2} a correr e {3} a caminhar.', spokenDuration(WARMUP_SEC), series, correr, caminhar),
       reminder: {
         secondsBeforeEnd: 60,
-        text: `Falta 1 minuto de aquecimento. A seguir vêm ${series}: ${correr} a correr, ${caminhar} a caminhar.`,
+        text: t('Falta 1 minuto de aquecimento. A seguir vêm {0}: {1} a correr, {2} a caminhar.', series, correr, caminhar),
       },
     }];
 
@@ -119,8 +119,8 @@ export function runGuide(session: PlanSessionLike, unit: 'km' | 'mi' = 'km'): Gu
         durationSec: runSec,
         series: serie,
         seriesTotal: repeats,
-        label: 'A correr',
-        cue: `Série ${serie} de ${repeats}. Corre durante ${correr}.`,
+        label: t('A correr'),
+        cue: t('Série {0} de {1}. Corre durante {2}.', serie, repeats, correr),
       });
       if (serie < repeats) {
         phases.push({
@@ -128,8 +128,8 @@ export function runGuide(session: PlanSessionLike, unit: 'km' | 'mi' = 'km'): Gu
           durationSec: walkSec,
           series: serie,
           seriesTotal: repeats,
-          label: 'A recuperar',
-          cue: `Abranda. Caminha durante ${caminhar}.`,
+          label: t('A recuperar'),
+          cue: t('Abranda. Caminha durante {0}.', caminhar),
         });
       }
     }
@@ -139,8 +139,8 @@ export function runGuide(session: PlanSessionLike, unit: 'km' | 'mi' = 'km'): Gu
       durationSec: COOLDOWN_SEC,
       series: null,
       seriesTotal: repeats,
-      label: 'Arrefecimento',
-      cue: `Última série feita! Agora ${spokenDuration(COOLDOWN_SEC)} a caminhar para arrefecer.`,
+      label: t('Arrefecimento'),
+      cue: t('Última série feita! Agora {0} a caminhar para arrefecer.', spokenDuration(COOLDOWN_SEC)),
     });
     return phases;
   }
@@ -155,20 +155,19 @@ export function runGuide(session: PlanSessionLike, unit: 'km' | 'mi' = 'km'): Gu
       durationSec: WARMUP_SEC,
       series: null,
       seriesTotal: null,
-      label: 'Aquecimento',
-      cue: `Vamos aquecer: ${spokenDuration(WARMUP_SEC)} a caminhar.`
-        + (distancia ? ` Depois vais correr ${distancia}, a um ritmo em que consigas falar.` : ''),
-      reminder: { secondsBeforeEnd: 60, text: 'Falta 1 minuto de aquecimento.' },
+      label: t('Aquecimento'),
+      cue: t('Vamos aquecer: {0} a caminhar.{1}', spokenDuration(WARMUP_SEC), distancia ? t(' Depois vais correr {0}, a um ritmo em que consigas falar.', distancia) : ''),
+      reminder: { secondsBeforeEnd: 60, text: t('Falta 1 minuto de aquecimento.') },
     },
     {
       kind: 'free',
       durationSec: null,
       series: null,
       seriesTotal: null,
-      label: 'A correr',
+      label: t('A correr'),
       cue: distancia
-        ? `Começa a correr. São ${distancia}, ao teu ritmo.`
-        : 'Começa a correr, ao teu ritmo.',
+        ? t('Começa a correr. São {0}, ao teu ritmo.', distancia)
+        : t('Começa a correr, ao teu ritmo.'),
     },
   ];
 }
@@ -236,7 +235,7 @@ export function cuesBetween(phases: GuidePhase[], before: number, after: number)
       if (at > start && at > before && at <= after) cues.push(phase.reminder.text);
     } else if (phase.durationSec >= COUNTDOWN_MIN_PHASE) {
       const at = end - COUNTDOWN_SEC;
-      if (at > before && at <= after) cues.push('10 segundos.');
+      if (at > before && at <= after) cues.push(t('10 segundos.'));
     }
     start = end;
   }
@@ -267,12 +266,11 @@ export function distanceCues(
   if (wholeAfter > wholeBefore && !arrived) cues.push(`${spokenDistance(wholeAfter * step, unit)}.`);
 
   if (targetM != null && !arrived && beforeM < targetM / 2 && afterM >= targetM / 2) {
-    cues.push('Metade feita.');
+    cues.push(t('Metade feita.'));
   }
 
   if (arrived && targetM != null) {
-    cues.push(`Chegaste aos ${spokenDistance(targetM, unit)}! `
-      + `Agora ${spokenDuration(COOLDOWN_SEC)} a caminhar para arrefecer, e depois carrega em terminar.`);
+    cues.push(t('Chegaste aos {0}! Agora {1} a caminhar para arrefecer, e depois carrega em terminar.', spokenDistance(targetM, unit), spokenDuration(COOLDOWN_SEC)));
   }
   return cues;
 }
@@ -293,14 +291,13 @@ export interface SetInfo {
 /** "Agachamento. Série 1 de 3: 12 repetições com 20 quilos." */
 export function setCue(info: SetInfo): string {
   const alvo = info.reps != null
-    ? (info.reps === 1 ? '1 repetição' : `${info.reps} repetições`)
+    ? (info.reps === 1 ? t('1 repetição') : t('{0} repetições', info.reps))
     : info.durationSec != null
       ? spokenDuration(info.durationSec)
       : null;
-  const carga = info.loadKg ? ` com ${decimal(info.loadKg)} quilos` : '';
+  const carga = info.loadKg ? t(' com {0} quilos', decimal(info.loadKg)) : '';
   const secao = info.section ? `${info.section}. ` : '';
-  return `${secao}${info.exercise}. Série ${info.setIndex + 1} de ${info.setsTotal}`
-    + `${alvo ? `: ${alvo}${carga}` : ''}.`;
+  return t('{0}{1}. Série {2} de {3}{4}.', secao, info.exercise, info.setIndex + 1, info.setsTotal, alvo ? `: ${alvo}${carga}` : '');
 }
 
 /** Segundos de preparação quando se passa de um exercício ao outro sem descanso. */
@@ -316,12 +313,12 @@ const NEXT_MIN_REST = 18;
  * que vem a seguir diz-se logo.
  */
 export function restCue(seconds: number, next: SetInfo | null = null): string {
-  const rest = `Descansa ${spokenDuration(seconds)}.`;
+  const rest = t('Descansa {0}.', spokenDuration(seconds));
   return next && seconds < NEXT_MIN_REST ? `${rest} ${nextCue(next)}` : rest;
 }
 
 export function nextCue(next: SetInfo): string {
-  return `A seguir: ${setCue(next)}`;
+  return t('A seguir: {0}', setCue(next));
 }
 
 export type RestSignal = 'next' | 'count' | 'go' | null;

@@ -11,6 +11,8 @@
  * mesmo formato: uma resposta sem `references` nem `caveat` não passa.
  */
 
+import { t } from '../../i18n';
+
 export type EvidenceGrade =
   /** Recomendação de uma organização de saúde ou sociedade científica. */
   | 'guideline'
@@ -41,9 +43,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
     title: 'WHO guidelines on physical activity and sedentary behaviour',
     source: 'OMS, Genebra',
     grade: 'guideline',
-    supports:
-      'Adultos: 150 a 300 min de atividade aeróbia moderada por semana (ou 75 a 150 '
-      + 'vigorosa), mais reforço muscular em pelo menos 2 dias.',
+    supports: t('Adultos: 150 a 300 min de atividade aeróbia moderada por semana (ou 75 a 150 vigorosa), mais reforço muscular em pelo menos 2 dias.'),
     url: 'https://www.who.int/publications/i/item/9789240015128',
   },
   {
@@ -55,7 +55,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'Musculoskeletal, and Neuromotor Fitness in Apparently Healthy Adults',
     source: 'Medicine & Science in Sports & Exercise 43(7):1334-1359 (ACSM Position Stand)',
     grade: 'guideline',
-    supports: 'Estrutura de uma semana de treino: frequência, intensidade, tempo e tipo.',
+    supports: t('Estrutura de uma semana de treino: frequência, intensidade, tempo e tipo.'),
     url: 'https://doi.org/10.1249/MSS.0b013e318213fefb',
   },
   {
@@ -65,9 +65,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
     title: 'Progression Models in Resistance Training for Healthy Adults',
     source: 'Medicine & Science in Sports & Exercise 41(3):687-708 (ACSM Position Stand)',
     grade: 'guideline',
-    supports:
-      'Sobrecarga progressiva, intervalos de repetições por objetivo e descanso entre '
-      + 'séries em exercícios multiarticulares.',
+    supports: t('Sobrecarga progressiva, intervalos de repetições por objetivo e descanso entre séries em exercícios multiarticulares.'),
     url: 'https://doi.org/10.1249/MSS.0b013e3181915670',
   },
   {
@@ -79,9 +77,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'in muscle mass: a systematic review and meta-analysis',
     source: 'Journal of Sports Sciences 35(11):1073-1082',
     grade: 'meta_analysis',
-    supports:
-      'Mais séries semanais por grupo muscular associam-se a mais hipertrofia, com '
-      + 'ganhos claros a partir de cerca de 10 séries por semana.',
+    supports: t('Mais séries semanais por grupo muscular associam-se a mais hipertrofia, com ganhos claros a partir de cerca de 10 séries por semana.'),
     url: 'https://doi.org/10.1080/02640414.2016.1210197',
   },
   {
@@ -93,9 +89,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'A Systematic Review and Meta-Analysis',
     source: 'Sports Medicine 46(11):1689-1697',
     grade: 'meta_analysis',
-    supports:
-      'Treinar cada grupo muscular pelo menos duas vezes por semana supera uma vez, '
-      + 'com o mesmo volume total.',
+    supports: t('Treinar cada grupo muscular pelo menos duas vezes por semana supera uma vez, com o mesmo volume total.'),
     url: 'https://doi.org/10.1007/s40279-016-0543-8',
   },
   {
@@ -107,9 +101,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'supplementation on resistance training-induced gains in muscle mass and strength',
     source: 'British Journal of Sports Medicine 52(6):376-384',
     grade: 'meta_analysis',
-    supports:
-      'Em treino de força, os benefícios da proteína estabilizam por volta de '
-      + '1,6 g por kg de peso por dia.',
+    supports: t('Em treino de força, os benefícios da proteína estabilizam por volta de 1,6 g por kg de peso por dia.'),
     url: 'https://doi.org/10.1136/bjsports-2017-097608',
   },
   {
@@ -119,8 +111,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
     title: 'A new approach to monitoring exercise training',
     source: 'Journal of Strength and Conditioning Research 15(1):109-115',
     grade: 'study',
-    supports:
-      'Carga interna de uma sessão estimada por RPE multiplicado pela duração em minutos.',
+    supports: t('Carga interna de uma sessão estimada por RPE multiplicado pela duração em minutos.'),
     url: 'https://pubmed.ncbi.nlm.nih.gov/11708692/',
   },
   {
@@ -132,9 +123,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'in novice runners: a randomized controlled trial',
     source: 'The American Journal of Sports Medicine 36(1):33-39',
     grade: 'rct',
-    supports:
-      'A regra dos 10% por semana não reduziu lesões neste ensaio: progredir devagar é '
-      + 'prudência, não uma garantia demonstrada.',
+    supports: t('A regra dos 10% por semana não reduziu lesões neste ensaio: progredir devagar é prudência, não uma garantia demonstrada.'),
     url: 'https://doi.org/10.1177/0363546507307505',
   },
   {
@@ -146,7 +135,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
       + 'American Academy of Sleep Medicine and Sleep Research Society',
     source: 'SLEEP 38(6):843-844',
     grade: 'guideline',
-    supports: 'Adultos: sete ou mais horas de sono por noite, de forma regular.',
+    supports: t('Adultos: sete ou mais horas de sono por noite, de forma regular.'),
     url: 'https://doi.org/10.5665/sleep.4716',
   },
   {
@@ -156,9 +145,7 @@ export const REFERENCES: ReadonlyArray<Reference> = [
     title: 'Scientific Opinion on Dietary Reference Values for water',
     source: 'EFSA Journal 8(3):1459',
     grade: 'guideline',
-    supports:
-      'Ingestão adequada de água total: cerca de 2,0 L/dia para mulheres e 2,5 L/dia '
-      + 'para homens, contando a água dos alimentos.',
+    supports: t('Ingestão adequada de água total: cerca de 2,0 L/dia para mulheres e 2,5 L/dia para homens, contando a água dos alimentos.'),
     url: 'https://doi.org/10.2903/j.efsa.2010.1459',
   },
 ];

@@ -14,6 +14,7 @@
  */
 
 import type { z } from 'zod';
+import { NOTICES, type Language } from './linguas';
 import {
   MAX_ACTIONS, MAX_BLOCKS, MAX_FOLLOW_UPS, actionSchema, blockSchema,
   type CoachTurnOutput,
@@ -199,7 +200,7 @@ function repairBlock(input: unknown): CoachTurnOutput['blocks'][number] | null {
 }
 
 /** A resposta com tudo o que se aproveita, ou null quando não sobra nada. */
-export function repairTurn(input: unknown): Repaired | null {
+export function repairTurn(input: unknown, language: Language = 'pt'): Repaired | null {
   const raw = unwrap(input);
   if (!isRecord(raw)) return null;
 
@@ -222,7 +223,7 @@ export function repairTurn(input: unknown): Repaired | null {
   if (blocks.length === 0) {
     if (actions.length === 0) return null;
     // Uma proposta sem texto continua a ser uma resposta.
-    blocks.push({ kind: 'text', text: 'Preparei isto para confirmares.' });
+    blocks.push({ kind: 'text', text: NOTICES[language].onlyAction });
   }
 
   return {

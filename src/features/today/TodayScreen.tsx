@@ -42,6 +42,7 @@ import { MonthInvite } from '../month/MonthCards';
 import { WeekCard } from './WeekCard';
 import { TeamPrompt, TeamToday } from '../team/TeamCards';
 import { FirstRunCard } from './FirstRunCard';
+import { t, tx } from '../../i18n';
 
 /** Um copo. É o que o botão da água regista de cada vez. */
 const GLASS_ML = 250;
@@ -69,7 +70,7 @@ export function TodayScreen(): ReactElement {
     feedback.play('complete');
     const total = repos.waterEntries.where((entry) => entry.date === model.date)
       .reduce((sum, entry) => sum + entry.ml, 0);
-    toast(`Mais ${GLASS_ML} ml. Hoje vais em ${format.number(total, 0)} ml.`);
+    toast(t('Mais {0} ml. Hoje vais em {1} ml.', GLASS_ML, format.number(total, 0)));
   };
 
   /** Um treino planeado ainda não tem sessão: é este toque que a cria. */
@@ -126,17 +127,17 @@ export function TodayScreen(): ReactElement {
         <>
           <QuickActions
             actions={[
-              { icon: 'treinos', tone: 'coral', label: 'Treinei', onClick: () => setLogging({}) },
-              { icon: 'hidratacao', tone: 'blue', label: 'Água', onClick: drink },
+              { icon: 'treinos', tone: 'coral', label: t('Treinei'), onClick: () => setLogging({}) },
+              { icon: 'hidratacao', tone: 'blue', label: t('Água'), onClick: drink },
               {
-                icon: 'refeicoes', tone: 'green', label: 'Refeição',
+                icon: 'refeicoes', tone: 'green', label: t('Refeição'),
                 onClick: () => navigate('/alimentacao', { state: { registar: true } }),
               },
               {
-                icon: 'corrida', tone: 'teal', label: 'Correr',
+                icon: 'corrida', tone: 'teal', label: t('Correr'),
                 onClick: () => navigate('/atividade/preparar/run'),
               },
-              { icon: 'sono', tone: 'violet', label: 'Sono', onClick: () => navigate('/sono') },
+              { icon: 'sono', tone: 'violet', label: t('Sono'), onClick: () => navigate('/sono') },
             ]}
           />
           <FirstRunCard name={model.user?.name ?? null} />
@@ -174,7 +175,7 @@ export function TodayScreen(): ReactElement {
             })}
           />
           <section>
-            <SectionHeader title="Missões da semana" actionLabel="Conquistas" onAction={openRewards} />
+            <SectionHeader title={t('Missões da semana')} actionLabel={t('Conquistas')} onAction={openRewards} />
             <MissionsCard rewards={model.rewards} onOpen={openRewards} />
           </section>
           <GoalsSection model={model} />
@@ -187,13 +188,13 @@ export function TodayScreen(): ReactElement {
       {/* No primeiro dia, "como esta o meu dia?" e uma pergunta sobre nada.
           As perguntas de arranque pedem a PACE que crie o que ainda nao ha. */}
       <AskPace questions={primeiroDia ? [
-        'Organiza-me a semana',
-        'Cria-me um treino para começar',
-        'Que hábitos fazem sentido para mim?',
+        t('Organiza-me a semana'),
+        t('Cria-me um treino para começar'),
+        t('Que hábitos fazem sentido para mim?'),
       ] : [
-        'Como está o meu dia?',
-        'O que me falta fazer hoje?',
-        'Organiza-me o resto do dia',
+        t('Como está o meu dia?'),
+        t('O que me falta fazer hoje?'),
+        t('Organiza-me o resto do dia'),
       ]} />
     </Screen>
     {logging ? <QuickLogSheet workout={logging.workout} onClose={() => setLogging(null)} /> : null}
@@ -217,7 +218,7 @@ function Hero({ model }: { model: TodayModel }): ReactElement {
       <button
         type="button"
         className="avatar-button"
-        aria-label="Ver perfil"
+        aria-label={t('Ver perfil')}
         onClick={() => navigate('/perfil')}
       >
         <Avatar name={model.user?.name ?? ''} avatar={model.user?.avatar} size={44} />
@@ -228,14 +229,14 @@ function Hero({ model }: { model: TodayModel }): ReactElement {
 
 function headline(model: TodayModel): string {
   const { summary } = model;
-  if (summary.isPerfectDay) return 'Dia perfeito.';
+  if (summary.isPerfectDay) return t('Dia perfeito.');
   if (summary.essentialTotal > 0) {
     const left = summary.essentialTotal - summary.essentialCompleted;
-    return left === 1 ? 'Falta 1 essencial.' : `Faltam ${left} essenciais.`;
+    return left === 1 ? t('Falta 1 essencial.') : t('Faltam {0} essenciais.', left);
   }
-  if (summary.score >= 0.6) return 'No teu ritmo.';
-  if (summary.score > 0) return 'Já começaste.';
-  return 'Um passo de cada vez.';
+  if (summary.score >= 0.6) return t('No teu ritmo.');
+  if (summary.score > 0) return t('Já começaste.');
+  return t('Um passo de cada vez.');
 }
 
 function SummaryCard({ model }: { model: TodayModel }): ReactElement {
@@ -251,22 +252,22 @@ function SummaryCard({ model }: { model: TodayModel }): ReactElement {
           stroke={8}
           progress={s.score}
           label={format.percent(s.score)}
-          sublabel="hoje"
-          ariaLabel={`Progresso de hoje: ${format.percent(s.score)}`}
+          sublabel={t('hoje')}
+          ariaLabel={t('Progresso de hoje: {0}', format.percent(s.score))}
         />
         <div className="copy">
           <p className="t-h2">{headline(model)}</p>
           <p className="t-sm muted">
             {total === 0
-              ? 'Ainda não há nada planeado para hoje.'
-              : `${done} de ${total} itens concluídos.`}
+              ? t('Ainda não há nada planeado para hoje.')
+              : t('{0} de {1} itens concluídos.', done, total)}
           </p>
           {s.essentialTotal > 0 ? (
             <div style={{ marginTop: '0.75rem' }}>
               <span className="streak-pill">
                 <Icon name="star" />
                 <span>
-                  {s.essentialCompleted}/{s.essentialTotal} essenciais
+                  {tx('{0}/{1} essenciais', s.essentialCompleted, s.essentialTotal)}
                 </span>
               </span>
             </div>
@@ -291,21 +292,21 @@ function HabitsSection({
   return (
     <section>
       <SectionHeader
-        title="Hábitos"
+        title={t('Hábitos')}
         actionLabel={model.habits.length ? `${done}/${model.habits.length}` : undefined}
       />
       {model.habits.length === 0 ? (
         <EmptyState
           icon="repeat"
-          title="Sem hábitos para hoje"
-          body="Beber água, ler, alongar: o que quiseres repetir. Depois dás-lo por feito aqui, com um toque no círculo."
-          actionLabel="Criar hábito"
+          title={t('Sem hábitos para hoje')}
+          body={t('Beber água, ler, alongar: o que quiseres repetir. Depois dás-lo por feito aqui, com um toque no círculo.')}
+          actionLabel={t('Criar hábito')}
           onAction={() => navigate('/agenda?criar=habito')}
         />
       ) : (
         <>
           {done === 0 ? (
-            <p className="t-sm muted hint-line">Toca no círculo para dares um hábito por feito.</p>
+            <p className="t-sm muted hint-line">{t('Toca no círculo para dares um hábito por feito.')}</p>
           ) : null}
           <Card variant="flush">
             <Rows>
@@ -315,7 +316,7 @@ function HabitsSection({
                     type="button"
                     className="tick"
                     aria-pressed={item.done}
-                    aria-label={item.done ? `Desmarcar ${item.habit.title}` : `Registar ${item.habit.title}`}
+                    aria-label={item.done ? t('Desmarcar {0}', item.habit.title) : t('Registar {0}', item.habit.title)}
                     onClick={() => onTap(item.habit.id)}
                   >
                     <Icon name="check" />
@@ -324,12 +325,12 @@ function HabitsSection({
                     <span className="title">
                       {item.habit.title}
                       {item.habit.essential ? (
-                        <i className="essential-dot" aria-label="essencial" />
+                        <i className="essential-dot" aria-label={t('essencial')} />
                       ) : null}
                     </span>
                     <span className="sub">
                       {item.habit.kind === 'check'
-                        ? item.habit.timeOfDay ?? 'Hoje'
+                        ? item.habit.timeOfDay ?? t('Hoje')
                         : `${item.value} / ${item.habit.target}${item.habit.unit ? ` ${item.habit.unit}` : ''}`}
                     </span>
                     {item.ratio > 0 && item.ratio < 1 ? (
@@ -345,9 +346,9 @@ function HabitsSection({
                       type="button"
                       className="fill-all"
                       onClick={() => onFill(item.habit.id)}
-                      aria-label={`Concluir tudo: ${item.habit.title}`}
+                      aria-label={t('Concluir tudo: {0}', item.habit.title)}
                     >
-                      Tudo
+                      {t('Tudo')}
                     </button>
                   ) : null}
                 </div>
@@ -371,7 +372,7 @@ function TasksSection({
 
   return (
     <section>
-      <SectionHeader title="Tarefas" actionLabel={`${done}/${model.tasks.length}`} />
+      <SectionHeader title={t('Tarefas')} actionLabel={`${done}/${model.tasks.length}`} />
       <Card variant="flush">
         <Rows>
           {model.tasks.map((task) => (
@@ -399,14 +400,14 @@ function TrainingSection({ model }: { model: TodayModel }): ReactElement | null 
 
   return (
     <section>
-      <SectionHeader title="Treinos" actionLabel="Ver tudo" onAction={() => navigate('/treino')} />
+      <SectionHeader title={t('Treinos')} actionLabel={t('Ver tudo')} onAction={() => navigate('/treino')} />
       <Card variant="flush">
         <Rows>
           {next ? (
             <Row
               icon="calendar"
-              title={next.workout?.title ?? 'Treino'}
-              sub="Próximo treino"
+              title={next.workout?.title ?? t('Treino')}
+              sub={t('Próximo treino')}
               trail={mediumDate(next.date)}
               onClick={() => navigate('/treino')}
             />
@@ -423,8 +424,8 @@ function TrainingSection({ model }: { model: TodayModel }): ReactElement | null 
           {stats.totalSessions > 0 ? (
             <Row
               icon="chart"
-              title="Frequência"
-              sub={`${stats.last7} esta semana · ${stats.perWeek}/semana`}
+              title={t('Frequência')}
+              sub={t('{0} esta semana · {1}/semana', stats.last7, stats.perWeek)}
               chevron
               onClick={() => navigate('/treino')}
             />
@@ -462,7 +463,7 @@ function GoalsSection({ model }: { model: TodayModel }): ReactElement | null {
 
   return (
     <section>
-      <SectionHeader title="As tuas metas" />
+      <SectionHeader title={t('As tuas metas')} />
       <div className="stack stack-3">
         {rows.map((row) => (
           <button
@@ -490,7 +491,7 @@ function UpcomingSection({ model }: { model: TodayModel }): ReactElement | null 
 
   return (
     <section>
-      <SectionHeader title="Próximos eventos" />
+      <SectionHeader title={t('Próximos eventos')} />
       <Card variant="flush">
         <Rows>
           {model.upcoming.map(({ occurrence, dayOffset }) => (
@@ -500,13 +501,13 @@ function UpcomingSection({ model }: { model: TodayModel }): ReactElement | null 
               hue={occurrence.event.category}
               title={occurrence.event.title}
               sub={[
-                dayOffset === 0 ? 'Hoje' : dayOffset === 1 ? 'Amanhã' : mediumDate(occurrence.date),
+                dayOffset === 0 ? t('Hoje') : dayOffset === 1 ? t('Amanhã') : mediumDate(occurrence.date),
                 EVENT_CATEGORY_LABELS[occurrence.event.category],
               ].join(' · ')}
               trail={
                 occurrence.startMinutes != null
                   ? fromMinutes(occurrence.startMinutes)
-                  : 'dia inteiro'
+                  : t('dia inteiro')
               }
             />
           ))}

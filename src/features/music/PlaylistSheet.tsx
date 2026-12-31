@@ -21,6 +21,7 @@ import { Button } from '../../ui/primitives';
 import { Field, Input, Segmented } from '../../ui/form';
 import { Icon } from '../../ui/Icon';
 import { playHere } from './player';
+import { t, tx } from '../../i18n';
 
 export const MUSIC_APP_OPTIONS: Array<{ id: MusicApp; label: string }> = [
   { id: 'spotify', label: MUSIC_APPS.spotify.label },
@@ -58,16 +59,16 @@ export function PlaylistSheet({
       return;
     }
     setError(null);
-    toast(link.trim() ? 'Link guardado.' : 'Link tirado.');
+    toast(link.trim() ? t('Link guardado.') : t('Link tirado.'));
     if (result.playlist.url) void checkPlaylist(repos, platform.playlistCheck, result.playlist.url);
   };
 
   const remove = (): void => {
     void (async () => {
       const ok = await confirm({
-        title: `Apagar “${title}”?`,
-        body: 'Sai também dos treinos onde estava. A playlist na tua app de música fica.',
-        confirmLabel: 'Apagar',
+        title: t('Apagar “{0}”?', title),
+        body: t('Sai também dos treinos onde estava. A playlist na tua app de música fica.'),
+        confirmLabel: t('Apagar'),
         danger: true,
       });
       if (!ok) return;
@@ -82,28 +83,28 @@ export function PlaylistSheet({
     <Sheet
       title={title}
       subtitle={[
-        count > 0 ? `${count} ${count === 1 ? 'música' : 'músicas'}` : null,
-        playlist.source === 'ai' ? 'sugerida pela IA' : null,
+        count > 0 ? `${count} ${count === 1 ? t('música') : t('músicas')}` : null,
+        playlist.source === 'ai' ? t('sugerida pela IA') : null,
         playlist.url ? appOfLink(playlist.url) : null,
       ].filter(Boolean).join(' · ') || undefined}
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" label="Apagar" onClick={remove} />
+          <Button variant="ghost" label={t('Apagar')} onClick={remove} />
           {playlist.url && playsHere(playlist) ? (
             <Button
-              variant="primary" icon="play" label="Ouvir aqui"
+              variant="primary" icon="play" label={t('Ouvir aqui')}
               onClick={() => { playHere(playlist.url as string, title); onClose(); }}
             />
           ) : playlist.url ? (
             <Button
               variant="primary"
               icon="play"
-              label={`Abrir no ${appOfLink(playlist.url)}`}
+              label={t('Abrir no {0}', appOfLink(playlist.url))}
               onClick={() => openMusicLink(playlist.url as string)}
             />
           ) : (
-            <Button variant="primary" label="Fechar" onClick={onClose} />
+            <Button variant="primary" label={t('Fechar')} onClick={onClose} />
           )}
         </>
       }
@@ -113,9 +114,9 @@ export function PlaylistSheet({
 
         {count > 0 ? (
           <>
-            <Field label="Onde ouves música">
+            <Field label={t('Onde ouves música')}>
               <Segmented
-                ariaLabel="App de música"
+                ariaLabel={t('App de música')}
                 value={app}
                 options={MUSIC_APP_OPTIONS}
                 onChange={(next) => setMusicApp(repos, next)}
@@ -123,9 +124,7 @@ export function PlaylistSheet({
             </Field>
 
             <p className="t-sm muted">
-              Toca numa música para a abrires no {MUSIC_APPS[app].label}. Para ficares com
-              a playlist lá, cria-a na app, junta estas músicas e cola o link em baixo —
-              a partir daí, abre com um toque.
+              {tx('Toca numa música para a abrires no {0}. Para ficares com a playlist lá, cria-a na app, junta estas músicas e cola o link em baixo — a partir daí, abre com um toque.', MUSIC_APPS[app].label)}
             </p>
 
             <ol className="playlist-tracks">
@@ -150,7 +149,7 @@ export function PlaylistSheet({
           </>
         ) : null}
 
-        <Field label="Nome">
+        <Field label={t('Nome')}>
           <Input
             value={name} placeholder={title} maxLength={80}
             onChange={(next) => { setName(next); renamePlaylist(repos, playlist.id, next); }}
@@ -158,11 +157,11 @@ export function PlaylistSheet({
         </Field>
 
         <Field
-          label="Link da playlist"
+          label={t('Link da playlist')}
           error={error ?? undefined}
           hint={error ? undefined : playlist.url && playlist.playsHere === false
-            ? 'O Spotify não a deixa ouvir fora da app dele. Se for tua, torna-a pública lá.'
-            : 'Na app de música: Partilhar › Copiar link.'}
+            ? t('O Spotify não a deixa ouvir fora da app dele. Se for tua, torna-a pública lá.')
+            : t('Na app de música: Partilhar › Copiar link.')}
         >
           <div className="row" style={{ gap: 'var(--s-2)' }}>
             <div className="grow">
@@ -176,7 +175,7 @@ export function PlaylistSheet({
             </div>
             <Button
               variant="outline"
-              label="Guardar"
+              label={t('Guardar')}
               disabled={link.trim() === (playlist.url ?? '')}
               onClick={saveLink}
             />

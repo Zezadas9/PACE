@@ -25,6 +25,7 @@ import { goalProgress as activityGoalProgress } from './activity';
 import type { Repositories } from '../data/repositories';
 import { eventsOn, progressDataset } from './agenda';
 import { goalsOf } from './profile';
+import { t } from '../i18n';
 
 export { progressDataset as datasetFrom };
 
@@ -183,7 +184,7 @@ function buildWorkout(data: progress.ProgressDataset, date: DayKey): WorkoutView
   return {
     session,
     workout,
-    title: workout?.title ?? session?.title ?? 'Treino',
+    title: workout?.title ?? session?.title ?? t('Treino'),
     blockCount: workout?.blocks.length ?? 0,
     estimatedMin: workout?.estimatedMin ?? null,
     completed: session?.completed ?? false,

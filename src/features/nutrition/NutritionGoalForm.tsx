@@ -14,6 +14,7 @@ import type { NutritionGoal, NutritionGoalMetric } from '../../core/types';
 import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
 import { Field, Input, Segmented } from '../../ui/form';
+import { t } from '../../i18n';
 
 export function unitFor(goal: NutritionGoal): string {
   if (goal.metric === 'custom') return goal.unit ?? '';
@@ -23,9 +24,9 @@ export function unitFor(goal: NutritionGoal): string {
 /** "Proteína: 120 g por dia" — a title nobody has to think up. */
 export function describeNutritionGoal(goal: NutritionGoal): string {
   const label = NUTRITION_GOAL_OPTIONS.find((option) => option.id === goal.metric)?.label
-    ?? 'Objetivo';
+    ?? t('Objetivo');
   const unit = unitFor(goal);
-  const when = goal.period === 'day' ? 'por dia' : 'por semana';
+  const when = goal.period === 'day' ? t('por dia') : t('por semana');
   return `${label}: ${goal.target}${unit ? ` ${unit}` : ''} ${when}`.replace(/\s+/g, ' ');
 }
 
@@ -60,17 +61,17 @@ export function NutritionGoalForm({
 
   return (
     <Sheet
-      title={existing ? 'Editar objetivo' : 'Novo objetivo'}
+      title={existing ? t('Editar objetivo') : t('Novo objetivo')}
       subtitle={valid ? describeNutritionGoal(goal) : undefined}
       onClose={onClose}
       footer={
         <>
           {onDelete
-            ? <Button variant="outline" label="Apagar" onClick={onDelete} />
-            : <Button variant="outline" label="Cancelar" onClick={onClose} />}
+            ? <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
+            : <Button variant="outline" label={t('Cancelar')} onClick={onClose} />}
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             disabled={!valid}
             onClick={() => onSave({
               ...goal,
@@ -81,7 +82,7 @@ export function NutritionGoalForm({
       }
     >
       <div className="stack stack-5">
-        <Field label="Medir">
+        <Field label={t('Medir')}>
           <div className="chips">
             {NUTRITION_GOAL_OPTIONS.map((option) => (
               <Chip
@@ -104,28 +105,28 @@ export function NutritionGoalForm({
 
         {goal.metric === 'custom' ? (
           <Field
-            label="Unidade"
-            hint="A PACE conta o que regista; um objetivo próprio é acompanhado por ti."
+            label={t('Unidade')}
+            hint={t('A PACE conta o que regista; um objetivo próprio é acompanhado por ti.')}
           >
             <Input
               value={goal.unit ?? ''}
-              placeholder="Ex.: peças de fruta"
+              placeholder={t('Ex.: peças de fruta')}
               maxLength={20}
               onChange={(unit) => patch({ unit: unit.trim() || null })}
             />
           </Field>
         ) : null}
 
-        <Field label="Período">
+        <Field label={t('Período')}>
           <Segmented
-            ariaLabel="Período"
+            ariaLabel={t('Período')}
             value={goal.period}
             options={NUTRITION_PERIOD_OPTIONS}
             onChange={(period) => patch({ period })}
           />
         </Field>
 
-        <Field label="Meta" htmlFor="goal-target">
+        <Field label={t('Meta')} htmlFor="goal-target">
           <Input
             id="goal-target"
             type="number"
@@ -141,11 +142,11 @@ export function NutritionGoalForm({
           />
         </Field>
 
-        <Field label="Nome" htmlFor="goal-title" hint="Deixa vazio para usar a descrição automática.">
+        <Field label={t('Nome')} htmlFor="goal-title" hint={t('Deixa vazio para usar a descrição automática.')}>
           <Input
             id="goal-title"
             value={goal.title}
-            placeholder={valid ? describeNutritionGoal(goal) : 'Opcional'}
+            placeholder={valid ? describeNutritionGoal(goal) : t('Opcional')}
             maxLength={60}
             onChange={(title) => patch({ title })}
           />

@@ -12,6 +12,7 @@ import type { ActivitySession, ActivityType, DayKey } from '../core/types';
 import { addDaysToKey, startOfWeekKey, todayKey } from '../core/utils/date';
 import { paceModeFor } from '../core/constants';
 import { paceSecPerKm, speedKmh } from './activity';
+import { comma, t } from '../i18n';
 
 /* --- Calorias estimadas ----------------------------------------------------------- */
 
@@ -65,8 +66,8 @@ export function estimateCalories(
   return {
     kcal: Math.round(met * weightKg * hours),
     basis: speed != null
-      ? 'peso, duração e ritmo'
-      : 'peso e duração',
+      ? t('peso, duração e ritmo')
+      : t('peso e duração'),
   };
 }
 
@@ -75,12 +76,12 @@ export function estimateCalories(
 export type PeriodId = '7d' | '30d' | '90d' | '180d' | '365d' | 'all';
 
 export const PERIOD_OPTIONS: ReadonlyArray<{ id: PeriodId; label: string; days: number | null }> = [
-  { id: '7d', label: '7 dias', days: 7 },
-  { id: '30d', label: '30 dias', days: 30 },
-  { id: '90d', label: '3 meses', days: 90 },
-  { id: '180d', label: '6 meses', days: 180 },
-  { id: '365d', label: '1 ano', days: 365 },
-  { id: 'all', label: 'Tudo', days: null },
+  { id: '7d', label: t('7 dias'), days: 7 },
+  { id: '30d', label: t('30 dias'), days: 30 },
+  { id: '90d', label: t('3 meses'), days: 90 },
+  { id: '180d', label: t('6 meses'), days: 180 },
+  { id: '365d', label: t('1 ano'), days: 365 },
+  { id: 'all', label: t('Tudo'), days: null },
 ];
 
 export function sessionsInPeriod(
@@ -242,7 +243,7 @@ export function personalRecords(
   if (longest?.distanceM) {
     records.push({
       id: 'longest',
-      label: 'Maior distância',
+      label: t('Maior distância'),
       value: format.distance(longest.distanceM),
       when: longest.date,
     });
@@ -258,7 +259,7 @@ export function personalRecords(
   if (fastest?.avgPaceSecPerKm) {
     records.push({
       id: 'fastest',
-      label: 'Ritmo mais rápido',
+      label: t('Ritmo mais rápido'),
       value: format.pace(fastest.avgPaceSecPerKm),
       when: fastest.date,
     });
@@ -270,7 +271,7 @@ export function personalRecords(
   if (longestTime?.durationSec) {
     records.push({
       id: 'longest_time',
-      label: 'Maior duração',
+      label: t('Maior duração'),
       value: format.duration(longestTime.durationSec),
       when: longestTime.date,
     });
@@ -291,7 +292,7 @@ export function personalRecords(
   if (bestWeek) {
     records.push({
       id: 'best_week',
-      label: 'Melhor semana',
+      label: t('Melhor semana'),
       value: format.distance(bestWeek[1]),
       when: bestWeek[0],
     });
@@ -301,7 +302,7 @@ export function personalRecords(
   if (bestMonth) {
     records.push({
       id: 'best_month',
-      label: 'Melhor mês',
+      label: t('Melhor mês'),
       value: format.distance(bestMonth[1]),
       when: null,
     });
@@ -311,8 +312,8 @@ export function personalRecords(
   if (streak >= 2) {
     records.push({
       id: 'streak',
-      label: 'Dias seguidos',
-      value: `${streak} dias`,
+      label: t('Dias seguidos'),
+      value: t('{0} dias', streak),
       when: null,
     });
   }
@@ -364,13 +365,13 @@ export function insights(
     out.push({
       id: 'volume-up',
       tone: 'good',
-      text: `Nas últimas 4 semanas fizeste ${ultimas4} sessões, contra ${anteriores4} nas 4 anteriores.`,
+      text: t('Nas últimas 4 semanas fizeste {0} sessões, contra {1} nas 4 anteriores.', ultimas4, anteriores4),
     });
   } else if (ultimas4 > 0 && anteriores4 >= ultimas4 * 1.5) {
     out.push({
       id: 'volume-down',
       tone: 'caution',
-      text: `O ritmo abrandou: ${ultimas4} sessões nas últimas 4 semanas, contra ${anteriores4} antes.`,
+      text: t('O ritmo abrandou: {0} sessões nas últimas 4 semanas, contra {1} antes.', ultimas4, anteriores4),
     });
   }
 
@@ -378,7 +379,7 @@ export function insights(
     out.push({
       id: 'gap',
       tone: 'caution',
-      text: `A última atividade foi há ${stats.daysSinceLast} dias.`,
+      text: t('A última atividade foi há {0} dias.', stats.daysSinceLast),
     });
   }
 
@@ -389,9 +390,9 @@ export function insights(
   // 3% é a margem abaixo da qual a diferença é ruído de medição, não progresso.
   if (ritmoRecente != null && ritmoAntigo != null && recentes.length >= 3) {
     if (ritmoRecente <= ritmoAntigo * 0.97) {
-      out.push({ id: 'pace-better', tone: 'good', text: 'O teu ritmo médio melhorou face ao histórico anterior.' });
+      out.push({ id: 'pace-better', tone: 'good', text: t('O teu ritmo médio melhorou face ao histórico anterior.') });
     } else if (ritmoRecente >= ritmoAntigo * 1.03) {
-      out.push({ id: 'pace-worse', tone: 'neutral', text: 'O ritmo médio está mais lento do que era — pode ser volume, terreno ou cansaço.' });
+      out.push({ id: 'pace-worse', tone: 'neutral', text: t('O ritmo médio está mais lento do que era — pode ser volume, terreno ou cansaço.') });
     }
   }
 
@@ -404,7 +405,7 @@ export function insights(
       out.push({
         id: 'effort-high',
         tone: 'caution',
-        text: `Esforço percebido médio de ${media.toFixed(1)}/10 no último mês. Vale a pena incluir sessões mais leves.`,
+        text: t('Esforço percebido médio de {0}/10 no último mês. Vale a pena incluir sessões mais leves.', comma(media.toFixed(1))),
       });
     }
   }
@@ -415,8 +416,8 @@ export function insights(
       id: 'time-of-day',
       tone: 'neutral',
       text: manha / recentes.length >= 0.8
-        ? 'Treinas quase sempre de manhã.'
-        : 'Treinas quase sempre à tarde ou à noite.',
+        ? t('Treinas quase sempre de manhã.')
+        : t('Treinas quase sempre à tarde ou à noite.'),
     });
   }
 

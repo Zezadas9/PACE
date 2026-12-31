@@ -26,14 +26,15 @@ import {
   answered, AVOID_MAX, DAYS, DIETS, LEVELS, MINUTES, NO_ANSWERS, PLACES, requestLines, requestText, STEPS,
   type Answers, type Choice,
 } from './questions';
+import { t, tx } from '../../i18n';
 
 const COPY: ReadonlyArray<{ title: string; subtitle: string }> = [
-  { title: 'Em que dias consegues treinar?', subtitle: 'Escolhe só os dias que vais mesmo cumprir. Dois já é bom.' },
-  { title: 'Onde vais treinar?', subtitle: 'Os exercícios saem do que lá houver.' },
-  { title: 'Quanto tempo tens por treino?', subtitle: 'Com o aquecimento incluído.' },
-  { title: 'Há quanto tempo treinas?', subtitle: 'Para começar no sítio certo.' },
-  { title: 'O que não comes?', subtitle: 'Se comes de tudo, segue em frente.' },
-  { title: 'Está tudo certo?', subtitle: 'É isto que segue para a IA.' },
+  { title: t('Em que dias consegues treinar?'), subtitle: t('Escolhe só os dias que vais mesmo cumprir. Dois já é bom.') },
+  { title: t('Onde vais treinar?'), subtitle: t('Os exercícios saem do que lá houver.') },
+  { title: t('Quanto tempo tens por treino?'), subtitle: t('Com o aquecimento incluído.') },
+  { title: t('Há quanto tempo treinas?'), subtitle: t('Para começar no sítio certo.') },
+  { title: t('O que não comes?'), subtitle: t('Se comes de tudo, segue em frente.') },
+  { title: t('Está tudo certo?'), subtitle: t('É isto que segue para a IA.') },
 ];
 
 /** O que se guarda com um toque. O resto precisa de ser revisto, e fica na conversa. */
@@ -83,7 +84,7 @@ export function StarterScreen(): ReactElement {
 
   if (!premium) {
     return (
-      <Frame back={leave} progress={0} title="A tua semana, feita pela IA" subtitle="Os treinos e as refeições, à tua medida.">
+      <Frame back={leave} progress={0} title={t('A tua semana, feita pela IA')} subtitle={t('Os treinos e as refeições, à tua medida.')}>
         <PremiumCard />
       </Frame>
     );
@@ -91,7 +92,7 @@ export function StarterScreen(): ReactElement {
   if (turn) return <Proposal turn={turn} careful={answers.diet.length > 0 || answers.avoid.trim() !== ''} onAgain={() => { setTurn(null); setStep(0); }} onLeave={leave} />;
   if (busy) {
     return (
-      <Frame progress={1} title="A montar a tua semana" subtitle="Costuma demorar cerca de um minuto. Deixa a aplicação aberta.">
+      <Frame progress={1} title={t('A montar a tua semana')} subtitle={t('Costuma demorar cerca de um minuto. Deixa a aplicação aberta.')}>
         <div className="starter-wait"><Waiting size={120} /></div>
       </Frame>
     );
@@ -101,7 +102,7 @@ export function StarterScreen(): ReactElement {
   return (
     <Frame
       back={step === 0 ? leave : () => { setFailure(null); setStep(step - 1); }}
-      progress={(step + 1) / STEPS} eyebrow={last ? undefined : `Pergunta ${step + 1} de ${STEPS - 1}`}
+      progress={(step + 1) / STEPS} eyebrow={last ? undefined : t('Pergunta {0} de {1}', step + 1, STEPS - 1)}
       title={copy.title} subtitle={copy.subtitle}
       foot={(
         <>
@@ -109,20 +110,20 @@ export function StarterScreen(): ReactElement {
           {last ? (
             <>
               {failure && !failure.retry ? null : (
-                <Button variant="primary" block label={failure ? 'Tentar outra vez' : 'Montar a minha semana'} onClick={() => void send()} />
+                <Button variant="primary" block label={failure ? t('Tentar outra vez') : t('Montar a minha semana')} onClick={() => void send()} />
               )}
-              <p className="t-sm muted-2 center">Conta como uma pergunta. Nada é guardado sem tu confirmares.</p>
+              <p className="t-sm muted-2 center">{t('Conta como uma pergunta. Nada é guardado sem tu confirmares.')}</p>
             </>
           ) : step === 0 || answered(step, answers) ? (
             // Nas perguntas de uma resposta só, escolher já segue.
-            <Button variant="primary" block label="Continuar" disabled={!answered(step, answers)} onClick={next} />
+            <Button variant="primary" block label={t('Continuar')} disabled={!answered(step, answers)} onClick={next} />
           ) : null}
         </>
       )}
     >
       <div className="stack stack-4" key={step}>
         {step === 0 ? (
-          <div className="starter-days" role="group" aria-label="Dias da semana">
+          <div className="starter-days" role="group" aria-label={t('Dias da semana')}>
             {DAYS.map((day) => (
               <button
                 key={day.value} type="button" aria-label={day.name} aria-pressed={answers.days.includes(day.value)}
@@ -152,9 +153,9 @@ export function StarterScreen(): ReactElement {
                 />
               ))}
             </div>
-            <Field label="Mais alguma coisa" hint="Alergias, ou o que não gostas. Também segue para a IA.">
+            <Field label={t('Mais alguma coisa')} hint={t('Alergias, ou o que não gostas. Também segue para a IA.')}>
               <Input
-                value={answers.avoid} maxLength={AVOID_MAX} placeholder="Ex.: amendoins, brócolos"
+                value={answers.avoid} maxLength={AVOID_MAX} placeholder={t('Ex.: amendoins, brócolos')}
                 onChange={(avoid) => patch({ avoid })}
               />
             </Field>
@@ -172,8 +173,8 @@ export function StarterScreen(): ReactElement {
             </Card>
             <p className="t-sm muted">
               {grantedCount(aiSettings(repos)).on > 0
-                ? 'Vai também o que já autorizaste a IA a ler.'
-                : 'Vai só isto. A IA fica ligada, e escolhes depois se ela pode ler mais alguma coisa.'}
+                ? t('Vai também o que já autorizaste a IA a ler.')
+                : t('Vai só isto. A IA fica ligada, e escolhes depois se ela pode ler mais alguma coisa.')}
             </p>
           </>
         ) : null}
@@ -195,7 +196,7 @@ function Frame({ back, progress, eyebrow, title, subtitle, children, foot }: {
     <div className="screen" data-state="entering">
       <div className="ob starter">
         <div className="ob-top">
-          {back ? <IconButton icon="chevronLeft" label="Voltar" onClick={back} /> : null}
+          {back ? <IconButton icon="chevronLeft" label={t('Voltar')} onClick={back} /> : null}
           <div className="ob-progress"><i style={{ width: `${Math.round(progress * 100)}%` }} /></div>
         </div>
         <div className="ob-step">
@@ -254,10 +255,10 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
   const save = async (actions: CoachAction[]): Promise<boolean> => {
     const replaced = actions.map((action) => replacedBy(repos, action)).filter(Boolean).join(' ');
     // Já se leu tudo neste ecrã; só se pergunta outra vez se for trocar alguma coisa.
-    if (replaced && !await confirm({ title: 'Trocar o plano?', body: replaced, confirmLabel: 'Trocar' })) return false;
+    if (replaced && !await confirm({ title: t('Trocar o plano?'), body: replaced, confirmLabel: t('Trocar') })) return false;
     const done = actions.filter((action) => applyAction(repos, action).ok);
     setSaved((current) => new Set([...current, ...done]));
-    if (done.length < actions.length) toast('Uma das propostas veio incompleta e não foi guardada.');
+    if (done.length < actions.length) toast(t('Uma das propostas veio incompleta e não foi guardada.'));
     else feedback.play('complete');
     return done.length === actions.length;
   };
@@ -265,11 +266,11 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
   if (offered.length === 0) {
     return (
       <Frame
-        progress={1} title="A resposta da IA"
+        progress={1} title={t('A resposta da IA')}
         foot={(
           <>
-            <Button variant="primary" block label="Continuar na conversa" onClick={() => void navigate('/ia', { replace: true })} />
-            <Button variant="ghost" block label="Mudar as respostas" onClick={onAgain} />
+            <Button variant="primary" block label={t('Continuar na conversa')} onClick={() => void navigate('/ia', { replace: true })} />
+            <Button variant="ghost" block label={t('Mudar as respostas')} onClick={onAgain} />
           </>
         )}
       >
@@ -280,13 +281,13 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
 
   return (
     <Frame
-      progress={1} title="A tua semana"
-      foot={pending.length === 0 ? <Button variant="primary" block label="Ir para o Hoje" onClick={onLeave} /> : (
+      progress={1} title={t('A tua semana')}
+      foot={pending.length === 0 ? <Button variant="primary" block label={t('Ir para o Hoje')} onClick={onLeave} /> : (
         <div className="starter-actions">
-          <Button variant="outline" label={saved.size > 0 ? 'Fica assim' : 'Agora não'} onClick={onLeave} />
+          <Button variant="outline" label={saved.size > 0 ? t('Fica assim') : t('Agora não')} onClick={onLeave} />
           <Button
-            variant="primary" label={saved.size > 0 ? 'Guardar o resto' : 'Guardar tudo'}
-            onClick={() => void save(pending).then((ok) => { if (ok) { toast('A tua semana está pronta.'); onLeave(); } })}
+            variant="primary" label={saved.size > 0 ? t('Guardar o resto') : t('Guardar tudo')}
+            onClick={() => void save(pending).then((ok) => { if (ok) { toast(t('A tua semana está pronta.')); onLeave(); } })}
           />
         </div>
       )}
@@ -294,7 +295,7 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
       <div className="stack stack-4">
         <Blocks blocks={turn.blocks} />
         {careful && offered.some((action) => action.kind === 'create_meal_plan') ? (
-          <p className="starter-failure">Se tens alergias, confirma os ingredientes: a IA pode enganar-se.</p>
+          <p className="starter-failure">{t('Se tens alergias, confirma os ingredientes: a IA pode enganar-se.')}</p>
         ) : null}
         {offered.map((action, index) => {
           const props = { done: saved.has(action), onSave: () => void save([action]) };
@@ -303,8 +304,7 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
           return <ActionCard key={index} action={action} busy={false} done={props.done} onRun={props.onSave} />;
         })}
         <p className="t-sm muted">
-          {kept ? 'Os treinos que já tinhas ficam como estão. ' : ''}
-          Isto fica também na conversa com o treinador, onde podes pedir mudanças.
+          {tx('{0}Isto fica também na conversa com o treinador, onde podes pedir mudanças.', kept ? t('Os treinos que já tinhas ficam como estão. ') : '')}
         </p>
       </div>
     </Frame>
@@ -329,20 +329,20 @@ function OfferHead({ art, title, sub }: { art: BrandIconName; title: string; sub
 }
 
 function OfferSave({ label, done, onSave }: SaveProps & { label: string }): ReactElement {
-  return <Button variant="outline" block label={done ? 'Guardado' : label} disabled={done} onClick={onSave} />;
+  return <Button variant="outline" block label={done ? t('Guardado') : label} disabled={done} onClick={onSave} />;
 }
 
 function WorkoutCard({ draft, ...save }: { draft: WorkoutDraft } & SaveProps): ReactElement {
   const days = draft.weekdays.length > 0 ? `${describeDays(draft.weekdays)} · ` : '';
   return (
     <section className="starter-offer" data-tone="coral">
-      <OfferHead art="treinos" title={draft.title} sub={`${days}${draft.estimatedMin} minutos`} />
+      <OfferHead art="treinos" title={draft.title} sub={t('{0}{1} minutos', days, draft.estimatedMin)} />
       <ul>
         {draft.blocks.map((block, index) => (
           <li key={index} className="row row-between"><span>{block.exerciseName}</span><span className="amount">{amount(block)}</span></li>
         ))}
       </ul>
-      <OfferSave label="Guardar só este treino" {...save} />
+      <OfferSave label={t('Guardar só este treino')} {...save} />
     </section>
   );
 }
@@ -350,7 +350,7 @@ function WorkoutCard({ draft, ...save }: { draft: WorkoutDraft } & SaveProps): R
 function MealsCard({ draft, ...save }: { draft: MealPlanDraft } & SaveProps): ReactElement {
   return (
     <section className="starter-offer" data-tone="green">
-      <OfferHead art="alimentacao" title={draft.title} sub="Repete-se todas as semanas, até mudares" />
+      <OfferHead art="alimentacao" title={draft.title} sub={t('Repete-se todas as semanas, até mudares')} />
       <ul>
         {draft.entries.map((entry, index) => (
           <li key={index}>
@@ -359,7 +359,7 @@ function MealsCard({ draft, ...save }: { draft: MealPlanDraft } & SaveProps): Re
           </li>
         ))}
       </ul>
-      <OfferSave label="Guardar só as refeições" {...save} />
+      <OfferSave label={t('Guardar só as refeições')} {...save} />
     </section>
   );
 }

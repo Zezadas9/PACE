@@ -33,6 +33,7 @@ import { CreatePicker, type CreateKind } from './CreatePicker';
 import { MonthView, WeekView, YearView } from './views';
 import { AgendaSheets, type SheetState } from './AgendaSheets';
 import { AskPace } from '../assistant/AskPace';
+import { t } from '../../i18n';
 
 /** As vistas, como se escrevem no endereço. */
 const VIEW_PARAM: Record<string, AgendaView> = {
@@ -106,7 +107,7 @@ export function AgendaScreen(): ReactElement {
 
   const label = useMemo(() => {
     switch (view) {
-      case 'day': return anchor === today ? 'Hoje' : mediumDate(anchor);
+      case 'day': return anchor === today ? t('Hoje') : mediumDate(anchor);
       case 'week': return weekLabel(anchor);
       case 'month': return monthLabel(anchor);
       case 'year': return String(yearOf(anchor));
@@ -157,9 +158,9 @@ export function AgendaScreen(): ReactElement {
   return (
     <>
       <Screen>
-        <PageHeader eyebrow="Hábitos, tarefas e eventos" title="Agenda" art="agenda" />
+        <PageHeader eyebrow={t('Hábitos, tarefas e eventos')} title={t('Agenda')} art="agenda" />
         <Segmented
-          ariaLabel="Escala da agenda"
+          ariaLabel={t('Escala da agenda')}
           value={view}
           options={AGENDA_VIEW_OPTIONS}
           onChange={setView}
@@ -200,13 +201,13 @@ export function AgendaScreen(): ReactElement {
         ) : null}
 
         <AskPace questions={[
-          'Organiza-me a semana à volta do que já está marcado',
-          'Onde tenho tempo livre esta semana?',
-          'Passa o treino de sexta para sábado',
+          t('Organiza-me a semana à volta do que já está marcado'),
+          t('Onde tenho tempo livre esta semana?'),
+          t('Passa o treino de sexta para sábado'),
         ]} />
       </Screen>
 
-      <Fab label="Adicionar" onClick={() => setSheet({ kind: 'picker' })} />
+      <Fab label={t('Adicionar')} onClick={() => setSheet({ kind: 'picker' })} />
 
       {sheet?.kind === 'picker' ? (
         <CreatePicker onPick={pick} onClose={() => setSheet(null)} />

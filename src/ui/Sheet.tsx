@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { t } from '../i18n';
 
 export function Sheet({
   title, subtitle, onClose, children, footer,
@@ -93,7 +94,7 @@ export function Sheet({
             <h2 className="t-h1" id={heading}>{title}</h2>
             {subtitle ? <p className="t-sm muted-2">{subtitle}</p> : null}
           </div>
-          <button type="button" className="btn-icon" onClick={onClose} aria-label="Fechar">
+          <button type="button" className="btn-icon" onClick={onClose} aria-label={t('Fechar')}>
             <Icon name="close" />
           </button>
         </header>

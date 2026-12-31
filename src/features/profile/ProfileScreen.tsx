@@ -41,6 +41,7 @@ import { AskPace } from '../assistant/AskPace';
 import { AccountSection } from '../account/AccountSection';
 import { SubscriptionSection } from '../subscription/SubscriptionSection';
 import { BackupSection } from './BackupSection';
+import { t, tx } from '../../i18n';
 
 function toNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -58,8 +59,8 @@ export function ProfileScreen(): ReactElement {
       <Screen>
         <EmptyState
           brand="perfil"
-          title="Sem perfil"
-          body="Conclui o onboarding para criar o teu perfil."
+          title={t('Sem perfil')}
+          body={t('Conclui o onboarding para criar o teu perfil.')}
         />
       </Screen>
     );
@@ -82,17 +83,17 @@ export function ProfileScreen(): ReactElement {
       <SubscriptionSection />
       <BackupSection />
       <AskPace questions={[
-        'Que objetivo faz sentido para mim?',
-        'O que os meus dados dizem sobre o último mês?',
+        t('Que objetivo faz sentido para mim?'),
+        t('O que os meus dados dizem sobre o último mês?'),
       ]} />
       <section>
-        <SectionHeader title="Ajuda" />
+        <SectionHeader title={t('Ajuda')} />
         <Card variant="flush">
           <Rows>
             <Row
               brand="progresso"
-              title="Ver o tutorial"
-              sub="Uma volta rápida pelos separadores"
+              title={t('Ver o tutorial')}
+              sub={t('Uma volta rápida pelos separadores')}
               chevron
               onClick={() => repos.settings.updateCelebration({ tour: true })}
             />
@@ -112,7 +113,7 @@ function ProfileHead({ summary }: { summary: ProfileSummary }): ReactElement {
   const { user, metrics } = summary;
   const genderLabel = GENDER_OPTIONS.find((option) => option.id === user.gender)?.label;
   const subtitle = [
-    metrics.ageYears != null ? `${metrics.ageYears} anos` : null,
+    metrics.ageYears != null ? t('{0} anos', metrics.ageYears) : null,
     genderLabel && user.gender !== 'undisclosed' ? genderLabel : null,
   ]
     .filter(Boolean)
@@ -124,16 +125,16 @@ function ProfileHead({ summary }: { summary: ProfileSummary }): ReactElement {
         <button
           type="button"
           className="avatar-button"
-          aria-label="Mudar a foto de perfil"
+          aria-label={t('Mudar a foto de perfil')}
           onClick={() => setPicking(true)}
         >
           <Avatar name={user.name} avatar={user.avatar} size={72} />
           <span className="avatar-edit" aria-hidden="true"><Icon name="camera" /></span>
         </button>
         <div>
-          <h1 className="t-title">{user.name || 'Sem nome'}</h1>
+          <h1 className="t-title">{user.name || t('Sem nome')}</h1>
           <p className="t-sm muted-2" style={{ marginTop: '0.25rem' }}>
-            {subtitle || 'Perfil pessoal'}
+            {subtitle || t('Perfil pessoal')}
           </p>
         </div>
       </header>
@@ -146,7 +147,7 @@ function ProfileHead({ summary }: { summary: ProfileSummary }): ReactElement {
             setAvatar(repos, avatar);
             feedback.touch();
             setPicking(false);
-            toast(avatar.kind === 'initials' ? 'Voltaste às iniciais.' : 'Foto de perfil atualizada.');
+            toast(avatar.kind === 'initials' ? t('Voltaste às iniciais.') : t('Foto de perfil atualizada.'));
           }}
         />
       ) : null}
@@ -174,31 +175,31 @@ function MetricsSection({ summary }: { summary: ProfileSummary }): ReactElement 
 
   return (
     <section>
-      <SectionHeader title="Métricas" />
+      <SectionHeader title={t('Métricas')} />
       <div className="stack stack-3">
         <div className="grid-2">
           <Metric
-            label="Peso"
+            label={t('Peso')}
             value={format.weight(metrics.weightKg, preferences.weightUnit, false)}
             suffix={preferences.weightUnit}
           />
-          <Metric label="Altura" value={format.height(metrics.heightCm, preferences.heightUnit)} />
+          <Metric label={t('Altura')} value={format.height(metrics.heightCm, preferences.heightUnit)} />
           <Metric
-            label="Idade"
+            label={t('Idade')}
             value={metrics.ageYears == null ? '—' : String(metrics.ageYears)}
-            suffix="anos"
+            suffix={t('anos')}
           />
           <Metric
-            label="IMC"
+            label={t('IMC')}
             value={metrics.bmi == null ? '—' : format.number(metrics.bmi, 1)}
           />
         </div>
         <Card className="bmi-card">
           <div className="row row-between">
             <div>
-              <p className="t-eyebrow">Índice de massa corporal</p>
+              <p className="t-eyebrow">{t('Índice de massa corporal')}</p>
               <p className="t-h1" style={{ marginTop: '0.35rem' }}>
-                {metrics.bmiLabel ?? 'Sem dados suficientes'}
+                {metrics.bmiLabel ?? t('Sem dados suficientes')}
               </p>
             </div>
             <BrandIcon name={bmiIcon(metrics.bmi)} size={44} float />
@@ -218,15 +219,11 @@ function MetricsSection({ summary }: { summary: ProfileSummary }): ReactElement 
           </div>
           {metrics.healthyWeightRangeKg ? (
             <p className="t-sm muted" style={{ marginTop: '0.75rem' }}>
-              Intervalo de referência para a tua altura:{' '}
-              {format.weight(metrics.healthyWeightRangeKg.minKg, preferences.weightUnit, false)} a{' '}
-              {format.weight(metrics.healthyWeightRangeKg.maxKg, preferences.weightUnit)}
+              {tx('Intervalo de referência para a tua altura: {0} a {1}', format.weight(metrics.healthyWeightRangeKg.minKg, preferences.weightUnit, false), format.weight(metrics.healthyWeightRangeKg.maxKg, preferences.weightUnit))}
             </p>
           ) : null}
           <p className="disclaimer" style={{ marginTop: '0.5rem' }}>
-            O IMC é uma métrica estimada, calculada a partir da altura e do peso.
-            Não é um diagnóstico médico, não considera composição corporal e não
-            substitui aconselhamento profissional.
+            {t('O IMC é uma métrica estimada, calculada a partir da altura e do peso. Não é um diagnóstico médico, não considera composição corporal e não substitui aconselhamento profissional.')}
           </p>
         </Card>
       </div>
@@ -261,10 +258,10 @@ function BodySection({
 
   return (
     <section>
-      <SectionHeader title="Corpo" />
+      <SectionHeader title={t('Corpo')} />
       <Card>
         <div className="stack stack-5">
-          <Field label="Altura">
+          <Field label={t('Altura')}>
             {imperial ? (
               <div className="grid-2">
                 <Input
@@ -307,7 +304,7 @@ function BodySection({
               />
             )}
           </Field>
-          <Field label="Peso">
+          <Field label={t('Peso')}>
             <Input
               key={weightKey}
               type="number"
@@ -324,7 +321,7 @@ function BodySection({
                 const next = mass.toKg(typed, preferences.weightUnit);
                 if (next == null || next === weightKg) return;
                 toast(recordWeight(repos, todayKey(), next)
-                  ? 'Peso atualizado.' : 'Esse peso não parece certo. Confere-o.');
+                  ? t('Peso atualizado.') : t('Esse peso não parece certo. Confere-o.'));
               }}
             />
           </Field>
@@ -335,8 +332,8 @@ function BodySection({
           <Rows>
             <Row
               brand="progresso"
-              title="Evolução do corpo"
-              sub="O peso ao longo do tempo e fotografias lado a lado"
+              title={t('Evolução do corpo')}
+              sub={t('O peso ao longo do tempo e fotografias lado a lado')}
               chevron
               onClick={() => void navigate(BODY_PATH)}
             />
@@ -356,12 +353,12 @@ function UnitsSection({
   const preferences = summary.user.preferences;
   return (
     <section>
-      <SectionHeader title="Unidades" />
+      <SectionHeader title={t('Unidades')} />
       <Card>
         <div className="stack stack-5">
-          <Field label="Peso e altura">
+          <Field label={t('Peso e altura')}>
             <Segmented
-              ariaLabel="Unidade de peso"
+              ariaLabel={t('Unidade de peso')}
               value={preferences.weightUnit}
               options={[
                 { id: 'kg', label: 'kg / cm' },
@@ -370,9 +367,9 @@ function UnitsSection({
               onChange={(id) => updatePreferences(repos, { weightUnit: id })}
             />
           </Field>
-          <Field label="Distância">
+          <Field label={t('Distância')}>
             <Segmented
-              ariaLabel="Unidade de distância"
+              ariaLabel={t('Unidade de distância')}
               value={preferences.distanceUnit}
               options={DISTANCE_UNIT_OPTIONS.map((option) => ({
                 id: option.id,
@@ -405,7 +402,7 @@ function GoalsSection({
 
   return (
     <section>
-      <SectionHeader title="Objetivos" />
+      <SectionHeader title={t('Objetivos')} />
       <Card>
         <div className="stack stack-4">
           <div className="chips">
@@ -420,8 +417,8 @@ function GoalsSection({
           </div>
           <p className="t-sm muted-2">
             {selected.length > 0
-              ? 'Estes objetivos vão orientar as sugestões numa fase futura.'
-              : 'Escolhe pelo menos um objetivo.'}
+              ? t('Estes objetivos vão orientar as sugestões numa fase futura.')
+              : t('Escolhe pelo menos um objetivo.')}
           </p>
         </div>
       </Card>
@@ -436,12 +433,11 @@ function DataSection(): ReactElement {
 
   const reset = async (): Promise<void> => {
     const ok = await confirm({
-      title: 'Repor a aplicação?',
+      title: t('Repor a aplicação?'),
       body: repos.settings.get().account.code
-        ? 'Apaga tudo neste telemóvel, incluindo as fotografias do corpo, que não estão em mais lado nenhum. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.'
-        : `Apaga o perfil, as fotografias e todos os registos guardados neste dispositivo. Não é reversível.${
-          repos.settings.get().team.code ? ' Também sais da equipa.' : ''}`,
-      confirmLabel: 'Apagar tudo',
+        ? t('Apaga tudo neste telemóvel, incluindo as fotografias do corpo, que não estão em mais lado nenhum. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.')
+        : t('Apaga o perfil, as fotografias e todos os registos guardados neste dispositivo. Não é reversível.{0}', repos.settings.get().team.code ? t(' Também sais da equipa.') : ''),
+      confirmLabel: t('Apagar tudo'),
       danger: true,
     });
     if (!ok) return;
@@ -455,37 +451,34 @@ function DataSection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Dados" />
+      <SectionHeader title={t('Dados')} />
       <Card variant="flush">
         <Rows>
           <Row
             brand="cadeado"
-            title="Guardados neste dispositivo"
+            title={t('Guardados neste dispositivo')}
             sub={
               store.degraded
-                ? 'Armazenamento indisponível — os dados não persistem'
+                ? t('Armazenamento indisponível — os dados não persistem')
                 : [
                   platform.assistant.isRemote()
-                    ? 'À IA só vai o que autorizares, e só quando lhe perguntas algo.' : null,
-                  repos.settings.get().account.code ? 'A tua conta tem uma cópia cifrada.' : null,
-                  repos.settings.get().team.code ? 'À equipa vão a tua alcunha e os km de cada dia.' : null,
-                ].filter(Boolean).join(' ') || 'Nada sai deste dispositivo.'
+                    ? t('À IA só vai o que autorizares, e só quando lhe perguntas algo.') : null,
+                  repos.settings.get().account.code ? t('A tua conta tem uma cópia cifrada.') : null,
+                  repos.settings.get().team.code ? t('À equipa vão a tua alcunha e os km de cada dia.') : null,
+                ].filter(Boolean).join(' ') || t('Nada sai deste dispositivo.')
             }
           />
           <Row
             brand="caixote"
-            title="Repor aplicação"
-            sub="Apaga o perfil e todos os registos locais"
+            title={t('Repor aplicação')}
+            sub={t('Apaga o perfil e todos os registos locais')}
             chevron
             onClick={() => void reset()}
           />
         </Rows>
       </Card>
       <p className="t-sm muted-2" style={{ marginTop: '0.75rem' }}>
-        PACE {APP.version} · {platform.info.platform}
-        {platform.info.isNative ? ' (nativo)' : ''}
-        {' · build '}
-        {__BUILD_ID__}
+        {tx('PACE {0} · {1}{2} · build {3}', APP.version, platform.info.platform, platform.info.isNative ? t(' (nativo)') : '', __BUILD_ID__)}
       </p>
     </section>
   );

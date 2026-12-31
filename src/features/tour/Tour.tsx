@@ -16,6 +16,7 @@ import { useApp, useFeedback, useUser } from '../../app/providers/appContext';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { Button } from '../../ui/primitives';
 import { tourSteps } from './steps';
+import { t } from '../../i18n';
 
 export function Tour(): ReactElement {
   const { repos, platform } = useApp();
@@ -65,32 +66,32 @@ export function Tour(): ReactElement {
       >
         <div className="tour-head">
           <BrandIcon name={step?.brand ?? 'sequencia'} size={52} float />
-          <span className="tour-dots" role="img" aria-label={`${index + 1} de ${steps.length + 1}`}>
+          <span className="tour-dots" role="img" aria-label={t('{0} de {1}', index + 1, steps.length + 1)}>
             {[...steps, null].map((_, dot) => <i key={dot} data-on={dot <= index} />)}
           </span>
           {step ? (
-            <button type="button" className="link" onClick={() => finish(DEFAULT_PATH)}>Saltar</button>
+            <button type="button" className="link" onClick={() => finish(DEFAULT_PATH)}>{t('Saltar')}</button>
           ) : null}
         </div>
-        <h2 className="t-h1" id="tour-title">{step?.title ?? 'Por onde começamos?'}</h2>
+        <h2 className="t-h1" id="tour-title">{step?.title ?? t('Por onde começamos?')}</h2>
         <p id="tour-body">
           {step?.body ?? (canPlan
-            ? 'Responde a cinco perguntas, e a IA propõe-te os treinos e as refeições da primeira semana.'
-            : 'Escolhe uma coisa pequena para hoje. O resto vem depois.')}
+            ? t('Responde a cinco perguntas, e a IA propõe-te os treinos e as refeições da primeira semana.')
+            : t('Escolhe uma coisa pequena para hoje. O resto vem depois.'))}
         </p>
         {step ? (
           <div className="tour-foot">
-            {index > 0 ? <Button variant="ghost" label="Voltar" onClick={() => move(-1)} /> : null}
-            <Button variant="primary" block label="Seguinte" onClick={() => move(1)} />
+            {index > 0 ? <Button variant="ghost" label={t('Voltar')} onClick={() => move(-1)} /> : null}
+            <Button variant="primary" block label={t('Seguinte')} onClick={() => move(1)} />
           </div>
         ) : (
           <div className="tour-foot tour-end">
             {canPlan ? (
-              <Button variant="primary" block label="Montar a minha semana" onClick={() => finish(STARTER_PATH)} />
+              <Button variant="primary" block label={t('Montar a minha semana')} onClick={() => finish(STARTER_PATH)} />
             ) : null}
             <Button
               variant={canPlan ? 'ghost' : 'primary'} block
-              label={canPlan ? 'Ver com calma' : 'Começar'} onClick={() => finish(DEFAULT_PATH)}
+              label={canPlan ? t('Ver com calma') : t('Começar')} onClick={() => finish(DEFAULT_PATH)}
             />
           </div>
         )}

@@ -17,6 +17,7 @@ import { Icon } from '../../ui/Icon';
 import { PlaylistField } from './PlaylistField';
 import { PlaylistSheet, openMusicLink } from './PlaylistSheet';
 import { playHere } from './player';
+import { t } from '../../i18n';
 
 export function MusicButton({
   playlistId, onAttach, pickTitle,
@@ -50,22 +51,22 @@ export function MusicButton({
       <button type="button" className="music-pill" onClick={tap}>
         <span className="music-glyph" aria-hidden="true"><Icon name="music" size={18} /></span>
         <span className="grow">
-          <span className="music-title">{name ?? 'Pôr música'}</span>
+          <span className="music-title">{name ?? t('Pôr música')}</span>
           <span className="music-sub">
             {playlist?.url
               ? here
-                ? `Toca aqui, pelo ${appOfLink(playlist.url)}`
-                : `Abre no ${appOfLink(playlist.url)} · volta aqui, a música continua`
+                ? t('Toca aqui, pelo {0}', appOfLink(playlist.url))
+                : t('Abre no {0} · volta aqui, a música continua', appOfLink(playlist.url))
               : playlist
-                ? `${playlist.tracks.length} músicas para abrir na tua app`
-                : 'Escolhe uma playlist para esta sessão'}
+                ? t('{0} músicas para abrir na tua app', playlist.tracks.length)
+                : t('Escolhe uma playlist para esta sessão')}
           </span>
         </span>
         <Icon name={playlist?.url ? 'play' : 'chevron'} size={18} />
       </button>
       {playlist ? (
         <button type="button" className="music-change link t-sm" onClick={() => setOpen('pick')}>
-          Trocar
+          {t('Trocar')}
         </button>
       ) : null}
 
@@ -79,12 +80,12 @@ export function MusicButton({
           onClose={() => setOpen(null)}
           footer={here ? (
             <Button
-              variant="primary" icon="play" label="Ouvir"
+              variant="primary" icon="play" label={t('Ouvir')}
               onClick={() => { setOpen(null); tap(); }}
             />
-          ) : <Button variant="primary" label="Feito" onClick={() => setOpen(null)} />}
+          ) : <Button variant="primary" label={t('Feito')} onClick={() => setOpen(null)} />}
         >
-          <PlaylistField value={playlistId} onChange={onAttach} label="Playlist" />
+          <PlaylistField value={playlistId} onChange={onAttach} label={t('Playlist')} />
         </Sheet>
       ) : null}
     </div>

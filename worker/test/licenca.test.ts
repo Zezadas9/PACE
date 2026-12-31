@@ -236,11 +236,26 @@ describe('pagar', () => {
   it('com a aplicacao instalada, volta a uma pagina que diz para fechar', async () => {
     await call('/api/pagamento/checkout', { device: DEVICE, standalone: true });
     const voltar = stripe.pedidos[0]!.fields.get('success_url') as string;
-    expect(voltar).toBe('https://worker.example/api/pagamento/pago');
+    expect(voltar).toBe('https://worker.example/api/pagamento/pago?l=pt');
 
     const pagina = await worker.fetch(new Request(voltar), env);
     expect(pagina.headers.get('content-type')).toContain('text/html');
     expect(await pagina.text()).toContain('Está feito');
+  });
+
+  it('com a PACE noutra lingua, o Stripe e a pagina de volta falam-na', async () => {
+    await call('/api/pagamento/checkout', { device: DEVICE, standalone: true, language: 'fr' });
+    const { fields } = stripe.pedidos[0]!;
+    expect(fields.get('locale')).toBe('fr');
+    const pagina = await worker.fetch(new Request(fields.get('success_url') as string), env);
+    const html = await pagina.text();
+    expect(html).toContain('<html lang="fr">');
+    expect(html).toContain('Merci');
+  });
+
+  it('uma lingua que nao existe passa a portugues', async () => {
+    await call('/api/pagamento/checkout', { device: DEVICE, language: '<script>' });
+    expect(stripe.pedidos[0]!.fields.get('locale')).toBe('pt');
   });
 
   it('quem pagou abre logo na volta, sem escrever nada', async () => {
@@ -342,7 +357,7 @@ describe('a premium e a Max', () => {
     expect(mudar.body.url).toBe('https://billing.stripe.com/p/x');
     expect(Object.fromEntries(stripe.pedidos.at(-1)!.fields)).toEqual({
       customer: 'cus_1',
-      return_url: 'https://worker.example/api/pagamento/cancelado',
+      return_url: 'https://worker.example/api/pagamento/cancelado?l=pt',
       locale: 'pt',
       'flow_data[type]': 'subscription_update_confirm',
       'flow_data[subscription_update_confirm][subscription]': 'sub_1',
@@ -350,7 +365,7 @@ describe('a premium e a Max', () => {
       'flow_data[subscription_update_confirm][items][0][price]': 'price_max',
       'flow_data[subscription_update_confirm][items][0][quantity]': '1',
       'flow_data[after_completion][type]': 'redirect',
-      'flow_data[after_completion][redirect][return_url]': 'https://worker.example/api/pagamento/pago',
+      'flow_data[after_completion][redirect][return_url]': 'https://worker.example/api/pagamento/pago?l=pt',
     });
     expect(pagamentos()).toHaveLength(1);
 

@@ -15,6 +15,7 @@ import { SUBSCRIPTION_PATH } from '../../core/constants';
 import { PRICE, trialDaysLeft } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card } from '../../ui/primitives';
+import { t, tx } from '../../i18n';
 
 /** A partir de quantos dias a faltar é que vale a pena dizer alguma coisa. */
 const WARN_DAYS = 3;
@@ -32,15 +33,15 @@ export function TrialNotice(): ReactElement | null {
     <Card onClick={() => navigate(SUBSCRIPTION_PATH)}>
       <div className="row row-between">
         <div className="grow">
-          <p className="t-eyebrow">Experiência da premium</p>
+          <p className="t-eyebrow">{t('Experiência da premium')}</p>
           <p className="t-h1" style={{ marginTop: '0.25rem' }}>
-            {days === 0 ? 'Acaba hoje' : days === 1 ? 'Falta 1 dia' : `Faltam ${days} dias`}
+            {days === 0 ? t('Acaba hoje') : days === 1 ? t('Falta 1 dia') : t('Faltam {0} dias', days)}
           </p>
           <p className="t-sm muted">
-            Depois ficas com a versão normal, que é grátis. A premium são {PRICE}.
+            {tx('Depois ficas com a versão normal, que é grátis. A premium são {0}.', PRICE)}
           </p>
         </div>
-        <span className="today-cta">Ver</span>
+        <span className="today-cta">{t('Ver')}</span>
       </div>
     </Card>
   );

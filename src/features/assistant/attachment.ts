@@ -23,6 +23,7 @@ import type { AssistantAttachment } from '../../platform/types';
 import { MAX_LINKS, hostOf } from '../../core/utils/links';
 import { MAX_PARTS, MAX_TOTAL_CHARS } from '../../services/chatFiles';
 import { OfficeError, officeKind, officeText } from './office';
+import { t } from '../../i18n';
 
 /** O lado maior depois de reduzir. Chega para ler um rótulo ou uma tabela. */
 const MAX_SIDE = 1024;
@@ -84,9 +85,9 @@ export function pendingLink(url: string): PendingAttachment {
 /* --- Etiquetas e limites (puros) ------------------------------------------------ */
 
 export function labelFor(kind: PendingKind, fileName: string): string {
-  if (kind === 'photo') return 'Foto';
-  if (kind === 'video') return 'Vídeo';
-  return fileName.trim() || 'Ficheiro';
+  if (kind === 'photo') return t('Foto');
+  if (kind === 'video') return t('Vídeo');
+  return fileName.trim() || t('Ficheiro');
 }
 
 /** O resumo que fica escrito na conversa: "2 fotos, 1 vídeo e horario.pdf". */
@@ -94,30 +95,30 @@ export function describePending(items: Array<Pick<PendingAttachment, 'kind' | 'l
   const fotos = items.filter((item) => item.kind === 'photo').length;
   const videos = items.filter((item) => item.kind === 'video').length;
   const partes = [
-    fotos ? (fotos === 1 ? '1 foto' : `${fotos} fotos`) : null,
-    videos ? (videos === 1 ? '1 vídeo' : `${videos} vídeos`) : null,
+    fotos ? (fotos === 1 ? t('1 foto') : t('{0} fotos', fotos)) : null,
+    videos ? (videos === 1 ? t('1 vídeo') : t('{0} vídeos', videos)) : null,
     ...items.filter((item) => item.kind === 'file' || item.kind === 'link').map((item) => item.label),
   ].filter((parte): parte is string => parte !== null);
 
   if (partes.length <= 1) return partes[0] ?? '';
-  return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1]}`;
+  return t('{0} e {1}', partes.slice(0, -1).join(', '), partes[partes.length - 1]);
 }
 
 /** O que está mal num conjunto de anexos, ou null quando cabe tudo. */
 export function limitProblem(items: Array<Pick<PendingAttachment, 'parts' | 'url'>>): string | null {
-  if (items.length > MAX_ITEMS) return `Só consigo juntar ${MAX_ITEMS} coisas de cada vez.`;
+  if (items.length > MAX_ITEMS) return t('Só consigo juntar {0} coisas de cada vez.', MAX_ITEMS);
   if (items.filter((item) => item.url).length > MAX_LINKS) {
-    return `Só consigo abrir ${MAX_LINKS} links de cada vez.`;
+    return t('Só consigo abrir {0} links de cada vez.', MAX_LINKS);
   }
   const partes = items.reduce((total, item) => total + item.parts.length, 0);
   if (partes > MAX_PARTS) {
-    return 'Isso é demasiado para uma só mensagem. Tira um vídeo ou algumas fotos.';
+    return t('Isso é demasiado para uma só mensagem. Tira um vídeo ou algumas fotos.');
   }
   const tamanho = items.reduce(
     (total, item) => total + item.parts.reduce((soma, parte) => soma + parte.data.length, 0),
     0,
   );
-  if (tamanho > MAX_TOTAL_CHARS) return 'Os anexos juntos são grandes de mais. Tira um ou dois.';
+  if (tamanho > MAX_TOTAL_CHARS) return t('Os anexos juntos são grandes de mais. Tira um ou dois.');
   return null;
 }
 
@@ -142,7 +143,7 @@ function readAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new AttachmentError('Não consegui ler o ficheiro.'));
+    reader.onerror = () => reject(new AttachmentError(t('Não consegui ler o ficheiro.')));
     reader.readAsDataURL(file);
   });
 }
@@ -161,7 +162,7 @@ function drawScaled(
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext('2d');
-  if (!context) throw new AttachmentError('Este aparelho não consegue preparar a imagem.');
+  if (!context) throw new AttachmentError(t('Este aparelho não consegue preparar a imagem.'));
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return base64Of(canvas.toDataURL('image/jpeg', quality));
 }
@@ -173,7 +174,7 @@ async function shrink(file: File): Promise<{ data: string; mediaType: string }> 
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const element = new Image();
     element.onload = () => resolve(element);
-    element.onerror = () => reject(new AttachmentError('Não consegui abrir essa foto.'));
+    element.onerror = () => reject(new AttachmentError(t('Não consegui abrir essa foto.')));
     element.src = dataUrl;
   });
 
@@ -194,7 +195,7 @@ async function shrink(file: File): Promise<{ data: string; mediaType: string }> 
 function waitFor(video: HTMLVideoElement, event: string, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const done = (): void => { cleanup(); resolve(); };
-    const fail = (): void => { cleanup(); reject(new AttachmentError('Não consegui ler esse vídeo.')); };
+    const fail = (): void => { cleanup(); reject(new AttachmentError(t('Não consegui ler esse vídeo.'))); };
     const timer = window.setTimeout(fail, timeoutMs);
     const cleanup = (): void => {
       window.clearTimeout(timer);
@@ -228,7 +229,7 @@ async function videoFrames(file: File, count: number): Promise<string[]> {
     await loaded;
 
     if (!video.videoWidth || !video.videoHeight) {
-      throw new AttachmentError('Esse vídeo não tem imagem.');
+      throw new AttachmentError(t('Esse vídeo não tem imagem.'));
     }
 
     const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
@@ -261,13 +262,13 @@ export async function prepare(file: File): Promise<PendingAttachment> {
   const kind = kindOf(file.type, file.name);
   if (!kind) {
     throw new AttachmentError(
-      'Esse formato não consigo ler. Guarda o ficheiro como PDF, Word ou Excel recente e tenta outra vez.',
+      t('Esse formato não consigo ler. Guarda o ficheiro como PDF, Word ou Excel recente e tenta outra vez.'),
     );
   }
   const id = createId();
 
   if (kind === 'photo') {
-    if (file.size > MAX_PHOTO_BYTES) throw new AttachmentError('Essa foto é grande de mais.');
+    if (file.size > MAX_PHOTO_BYTES) throw new AttachmentError(t('Essa foto é grande de mais.'));
     const { data, mediaType } = await shrink(file);
     return {
       id,
@@ -279,7 +280,7 @@ export async function prepare(file: File): Promise<PendingAttachment> {
   }
 
   if (kind === 'video') {
-    if (file.size > MAX_VIDEO_BYTES) throw new AttachmentError('Esse vídeo é grande de mais.');
+    if (file.size > MAX_VIDEO_BYTES) throw new AttachmentError(t('Esse vídeo é grande de mais.'));
     const frames = await videoFrames(file, VIDEO_FRAMES);
     return {
       id,
@@ -300,7 +301,7 @@ export async function prepare(file: File): Promise<PendingAttachment> {
   const isPdf = file.type.toLowerCase() === 'application/pdf' || /\.pdf$/i.test(file.name);
   if (isPdf) {
     if (file.size > MAX_PDF_BYTES) {
-      throw new AttachmentError('Esse PDF é grande de mais. Tenta uma parte dele.');
+      throw new AttachmentError(t('Esse PDF é grande de mais. Tenta uma parte dele.'));
     }
     return {
       id,
@@ -322,7 +323,7 @@ export async function prepare(file: File): Promise<PendingAttachment> {
   const text = office ? await readOffice(file, office) : await readText(file);
   const bytes = new TextEncoder().encode(text);
   if (bytes.length > MAX_TEXT_BYTES) {
-    throw new AttachmentError('Esse ficheiro tem texto a mais para uma mensagem. Manda só a parte que interessa.');
+    throw new AttachmentError(t('Esse ficheiro tem texto a mais para uma mensagem. Manda só a parte que interessa.'));
   }
   const csv = !office && (file.type.toLowerCase() === 'text/csv' || /\.csv$/i.test(file.name));
   return {
@@ -342,14 +343,14 @@ export async function prepare(file: File): Promise<PendingAttachment> {
 }
 
 async function readOffice(file: File, office: NonNullable<ReturnType<typeof officeKind>>): Promise<string> {
-  if (file.size > MAX_OFFICE_BYTES) throw new AttachmentError('Esse ficheiro é grande de mais.');
+  if (file.size > MAX_OFFICE_BYTES) throw new AttachmentError(t('Esse ficheiro é grande de mais.'));
   const text = await officeText(new Uint8Array(await file.arrayBuffer()), office)
     .catch((error: unknown) => {
       if (!(error instanceof OfficeError)) throw error;
-      throw new AttachmentError('Não consegui abrir esse ficheiro. Se tiver palavra-passe, tira-a, ou guarda-o como PDF.');
+      throw new AttachmentError(t('Não consegui abrir esse ficheiro. Se tiver palavra-passe, tira-a, ou guarda-o como PDF.'));
     });
   if (text === '') {
-    throw new AttachmentError('Esse ficheiro não tem texto que eu consiga ler. Se for feito de imagens, guarda-o como PDF.');
+    throw new AttachmentError(t('Esse ficheiro não tem texto que eu consiga ler. Se for feito de imagens, guarda-o como PDF.'));
   }
   return text;
 }
@@ -357,7 +358,7 @@ async function readOffice(file: File, office: NonNullable<ReturnType<typeof offi
 /** O Excel em português ainda grava CSV sem ser em UTF-8, e os acentos chegavam trocados. */
 async function readText(file: File): Promise<string> {
   if (file.size > MAX_TEXT_BYTES) {
-    throw new AttachmentError('Esse ficheiro de texto é grande de mais.');
+    throw new AttachmentError(t('Esse ficheiro de texto é grande de mais.'));
   }
   const bytes = await file.arrayBuffer();
   let text: string;
@@ -366,6 +367,6 @@ async function readText(file: File): Promise<string> {
   } catch {
     text = new TextDecoder('windows-1252').decode(bytes);
   }
-  if (text.trim() === '') throw new AttachmentError('Esse ficheiro está vazio.');
+  if (text.trim() === '') throw new AttachmentError(t('Esse ficheiro está vazio.'));
   return text;
 }

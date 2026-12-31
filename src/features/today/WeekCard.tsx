@@ -12,6 +12,7 @@ import { hasMax } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card } from '../../ui/primitives';
 import { BrandIcon } from '../../ui/BrandIcon';
+import { t } from '../../i18n';
 
 export function WeekCard(): ReactElement | null {
   const { repos } = useApp();
@@ -26,10 +27,10 @@ export function WeekCard(): ReactElement | null {
       <div className="row">
         <BrandIcon name="ia" size={40} />
         <div className="grow" style={{ marginLeft: 'var(--s-3)' }}>
-          <p className="t-h2">Resumo da semana</p>
+          <p className="t-h2">{t('Resumo da semana')}</p>
           <p className="t-sm muted">{label}</p>
         </div>
-        <span className="today-cta">Fazer</span>
+        <span className="today-cta">{t('Fazer')}</span>
       </div>
     </Card>
   );

@@ -8,9 +8,10 @@
 
 import { useEffect, useRef, type ReactElement } from 'react';
 import { Button } from './primitives';
+import { t } from '../i18n';
 
 export function ConfirmDialog({
-  title, body, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger,
+  title, body, confirmLabel = t('Confirmar'), cancelLabel = t('Cancelar'), danger,
   onConfirm, onCancel,
 }: {
   title: string;

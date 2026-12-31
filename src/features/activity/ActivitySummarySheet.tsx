@@ -20,6 +20,7 @@ import { Metric } from '../../ui/data';
 import { Field, Input } from '../../ui/form';
 import { RouteMap } from './RouteMap';
 import { GapNote } from './GapNote';
+import { t } from '../../i18n';
 
 function toNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -29,22 +30,22 @@ function toNumber(raw: string): number | null {
 
 /** Borg CR10 em palavras, porque "7" não diz nada a quem nunca o usou. */
 const EFFORT_SCALE: ReadonlyArray<{ value: number; word: string }> = [
-  { value: 1, word: 'muito leve' },
-  { value: 2, word: 'muito leve' },
-  { value: 3, word: 'leve' },
-  { value: 4, word: 'moderado' },
-  { value: 5, word: 'moderado' },
-  { value: 6, word: 'algo difícil' },
-  { value: 7, word: 'difícil' },
-  { value: 8, word: 'difícil' },
-  { value: 9, word: 'muito difícil' },
-  { value: 10, word: 'máximo' },
+  { value: 1, word: t('muito leve') },
+  { value: 2, word: t('muito leve') },
+  { value: 3, word: t('leve') },
+  { value: 4, word: t('moderado') },
+  { value: 5, word: t('moderado') },
+  { value: 6, word: t('algo difícil') },
+  { value: 7, word: t('difícil') },
+  { value: 8, word: t('difícil') },
+  { value: 9, word: t('muito difícil') },
+  { value: 10, word: t('máximo') },
 ];
 
 const DIFFICULTY: ReadonlyArray<{ id: SessionDifficulty; label: string }> = [
-  { id: 'easy', label: 'Fácil' },
-  { id: 'right', label: 'Na medida' },
-  { id: 'hard', label: 'Custou' },
+  { id: 'easy', label: t('Fácil') },
+  { id: 'right', label: t('Na medida') },
+  { id: 'hard', label: t('Custou') },
 ];
 
 export function ActivitySummarySheet({
@@ -74,15 +75,15 @@ export function ActivitySummarySheet({
 
   return (
     <Sheet
-      title="Atividade terminada"
+      title={t('Atividade terminada')}
       subtitle={ACTIVITY_LABELS[session.type]}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Continuar" onClick={onClose} />
+          <Button variant="outline" label={t('Continuar')} onClick={onClose} />
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             onClick={() => onDone({
               notes: notes.trim() || null,
               calories,
@@ -105,9 +106,9 @@ export function ActivitySummarySheet({
         ) : (
           <>
             <p className="t-sm muted-2">
-              Sem percurso registado — a localização não esteve disponível.
+              {t('Sem percurso registado — a localização não esteve disponível.')}
             </p>
-            <Field label="Distância" hint="Escreve-a, se souberes. Fica marcada como manual.">
+            <Field label={t('Distância')} hint={t('Escreve-a, se souberes. Fica marcada como manual.')}>
               <Input
                 type="number"
                 inputMode="decimal"
@@ -125,13 +126,13 @@ export function ActivitySummarySheet({
         )}
 
         <div className="grid-2">
-          <Metric label="Tempo" value={format.duration(metrics.durationSec)} />
+          <Metric label={t('Tempo')} value={format.duration(metrics.durationSec)} />
           <Metric
-            label="Distância"
+            label={t('Distância')}
             value={metrics.distanceM ? format.distance(metrics.distanceM, unit) : '—'}
           />
           <Metric
-            label={showPace ? 'Ritmo médio' : 'Velocidade média'}
+            label={showPace ? t('Ritmo médio') : t('Velocidade média')}
             value={
               metrics.distanceM
                 ? showPace
@@ -141,15 +142,15 @@ export function ActivitySummarySheet({
             }
           />
           <Metric
-            label="Subida"
+            label={t('Subida')}
             value={metrics.elevationGainM == null ? '—' : format.number(metrics.elevationGainM, 0)}
             suffix={metrics.elevationGainM == null ? undefined : 'm'}
           />
         </div>
 
         <Field
-          label="Esforço percebido"
-          hint={effortWord ? `${effort}/10 — ${effortWord}` : 'Opcional, de 1 a 10.'}
+          label={t('Esforço percebido')}
+          hint={effortWord ? `${effort}/10 — ${effortWord}` : t('Opcional, de 1 a 10.')}
         >
           <div className="effort-scale">
             {EFFORT_SCALE.map((step) => (
@@ -158,7 +159,7 @@ export function ActivitySummarySheet({
                 type="button"
                 className="effort-step"
                 aria-pressed={effort === step.value}
-                aria-label={`${step.value} de 10, ${step.word}`}
+                aria-label={t('{0} de 10, {1}', step.value, step.word)}
                 onClick={() => setEffort(effort === step.value ? null : step.value)}
               >
                 {step.value}
@@ -167,7 +168,7 @@ export function ActivitySummarySheet({
           </div>
         </Field>
 
-        <Field label="Como correu">
+        <Field label={t('Como correu')}>
           <div className="chips">
             {DIFFICULTY.map((option) => (
               <Chip
@@ -181,7 +182,7 @@ export function ActivitySummarySheet({
         </Field>
 
         <div className="grid-2">
-          <Field label="Freq. cardíaca" hint="Se souberes">
+          <Field label={t('Freq. cardíaca')} hint={t('Se souberes')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -192,7 +193,7 @@ export function ActivitySummarySheet({
               onChange={(value) => setHeartRate(toNumber(value))}
             />
           </Field>
-          <Field label="Calorias" hint="Se o aparelho der">
+          <Field label={t('Calorias')} hint={t('Se o aparelho der')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -204,23 +205,22 @@ export function ActivitySummarySheet({
           </Field>
         </div>
         <p className="t-sm muted-2">
-          Se deixares as calorias vazias, a PACE estima-as a partir do teu peso e
-          da duração, e assinala-as sempre como estimativa.
+          {t('Se deixares as calorias vazias, a PACE estima-as a partir do teu peso e da duração, e assinala-as sempre como estimativa.')}
         </p>
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={notes}
-            placeholder="Como correu?"
+            placeholder={t('Como correu?')}
             maxLength={200}
             onChange={setNotes}
           />
         </Field>
 
-        <Field label="Desconforto" hint="Só se houve. Não substitui uma avaliação clínica.">
+        <Field label={t('Desconforto')} hint={t('Só se houve. Não substitui uma avaliação clínica.')}>
           <Input
             value={discomfort}
-            placeholder="Ex.: joelho direito no fim"
+            placeholder={t('Ex.: joelho direito no fim')}
             maxLength={120}
             onChange={setDiscomfort}
           />

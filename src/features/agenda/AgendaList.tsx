@@ -11,6 +11,7 @@ import type { DayKey } from '../../core/types';
 import { Icon } from '../../ui/Icon';
 import { Card } from '../../ui/primitives';
 import type { AgendaItem, DayAgenda } from '../../services/agenda';
+import { t } from '../../i18n';
 
 export function AgendaList({
   agenda, onComplete, onFill, onOpen,
@@ -25,8 +26,8 @@ export function AgendaList({
   if (isEmpty) {
     return (
       <div className="day-empty">
-        <p className="t-h2">Nada marcado</p>
-        <p className="t-sm">Toca em + para criar um evento, tarefa ou hábito.</p>
+        <p className="t-h2">{t('Nada marcado')}</p>
+        <p className="t-sm">{t('Toca em + para criar um evento, tarefa ou hábito.')}</p>
       </div>
     );
   }
@@ -55,7 +56,7 @@ export function AgendaList({
       {agenda.untimed.length > 0 ? (
         <section className="agenda-group">
           <p className="t-eyebrow" style={{ marginBottom: 'var(--s-2)' }}>
-            Sem hora
+            {t('Sem hora')}
           </p>
           <Card variant="flush">
             <div className="rows">
@@ -99,7 +100,7 @@ export function AgendaRow({
         <button
           type="button"
           className="tick"
-          aria-label={item.done ? `Desmarcar ${item.title}` : `Concluir ${item.title}`}
+          aria-label={item.done ? t('Desmarcar {0}', item.title) : t('Concluir {0}', item.title)}
           aria-pressed={!!item.done}
           onClick={() => onComplete(item, date)}
         >
@@ -114,7 +115,7 @@ export function AgendaRow({
       <button type="button" className="grow agenda-open" onClick={() => onOpen(item)}>
         <span className="title">
           {item.title}
-          {item.essential ? <i className="essential-dot" aria-label="essencial" /> : null}
+          {item.essential ? <i className="essential-dot" aria-label={t('essencial')} /> : null}
         </span>
         {item.subtitle ? <span className="sub">{item.subtitle}</span> : null}
         {item.kind === 'habit' && item.ratio > 0 && item.ratio < 1 ? (
@@ -129,9 +130,9 @@ export function AgendaRow({
           type="button"
           className="fill-all"
           onClick={() => onFill(item, date)}
-          aria-label={`Concluir tudo: ${item.title}`}
+          aria-label={t('Concluir tudo: {0}', item.title)}
         >
-          Tudo
+          {t('Tudo')}
         </button>
       ) : null}
     </div>

@@ -8,9 +8,10 @@ import type { FoodValues } from '../../domain/foodTable';
 import { hasNutrition, nutritionOf } from '../../domain/nutrition';
 import type { Portion } from '../../services/nutrition';
 import { Card, IconButton } from '../../ui/primitives';
+import { comma, t } from '../../i18n';
 
-/** Uma quantidade num campo de escrita, com vírgula, e de volta a número. */
-export const asText = (value: number): string => String(value).replace('.', ',');
+/** Uma quantidade num campo de escrita, com a vírgula ou o ponto da língua, e de volta a número. */
+export const asText = (value: number): string => comma(String(value));
 
 export function toQuantity(raw: string): number {
   const value = Number(raw.replace(',', '.'));
@@ -18,8 +19,8 @@ export function toQuantity(raw: string): number {
 }
 
 export function unitText(quantity: number, unit: Portion['unit']): string {
-  if (unit === 'portion') return quantity === 1 ? 'porção' : 'porções';
-  if (unit === 'unit') return quantity === 1 ? 'unidade' : 'unidades';
+  if (unit === 'portion') return quantity === 1 ? t('porção') : t('porções');
+  if (unit === 'unit') return quantity === 1 ? t('unidade') : t('unidades');
   return FOOD_UNIT_LABELS[unit];
 }
 
@@ -39,8 +40,8 @@ export function itemKcal(item: { food: Food } & Portion): number | null {
 export const isPerMl = (food: FoodValues): boolean => food.gramsPerMl === 1;
 
 export function per100(food: FoodValues): string {
-  if (!hasNutrition(food)) return 'Sem valores nutricionais';
-  return `${format.kcal(food.kcalPer100g)} por 100 ${isPerMl(food) ? 'ml' : 'g'}`;
+  if (!hasNutrition(food)) return t('Sem valores nutricionais');
+  return t('{0} por 100 {1}', format.kcal(food.kcalPer100g), isPerMl(food) ? 'ml' : 'g');
 }
 
 export function FoodGroup({
@@ -74,7 +75,7 @@ export function FoodRow({
         <span className="sub">{food.brand ? `${food.brand} · ${sub}` : sub}</span>
       </button>
       {onQuickAdd ? (
-        <IconButton icon="plus" label={`Juntar ${food.name}`} onClick={onQuickAdd} />
+        <IconButton icon="plus" label={t('Juntar {0}', food.name)} onClick={onQuickAdd} />
       ) : null}
     </div>
   );

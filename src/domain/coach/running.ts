@@ -8,6 +8,7 @@
  */
 
 import { LIMITS } from './safety';
+import { t } from '../../i18n';
 
 export interface Adaptation {
   direction: 'easier' | 'harder' | 'hold';
@@ -28,7 +29,7 @@ export function adapt(
 ): Adaptation {
   const last = recent.slice(-3);
   if (last.length < 2) {
-    return { direction: 'hold', reason: 'Ainda sem sessões suficientes para ajustar.', factor: 1 };
+    return { direction: 'hold', reason: t('Ainda sem sessões suficientes para ajustar.'), factor: 1 };
   }
 
   const hard = last.filter((s) => s.difficulty === 'hard' || (s.rpe ?? 0) >= 9).length;
@@ -37,18 +38,18 @@ export function adapt(
   if (hard >= 2) {
     return {
       direction: 'easier',
-      reason: 'Marcaste as últimas sessões como difíceis. Baixo 15% e repito o patamar.',
+      reason: t('Marcaste as últimas sessões como difíceis. Baixo 15% e repito o patamar.'),
       factor: 0.85,
     };
   }
   if (easy >= 2) {
     return {
       direction: 'harder',
-      reason: 'As últimas sessões correram fáceis. Subo, dentro do limite dos 10%.',
+      reason: t('As últimas sessões correram fáceis. Subo, dentro do limite dos 10%.'),
       factor: 1 + LIMITS.weeklyVolumeIncrease,
     };
   }
-  return { direction: 'hold', reason: 'Está no ponto: mantenho a progressão.', factor: 1 };
+  return { direction: 'hold', reason: t('Está no ponto: mantenho a progressão.'), factor: 1 };
 }
 
 /**

@@ -1,5 +1,5 @@
 /**
- * Tema e cor da chama.
+ * A língua, o tema e a cor da chama.
  *
  * O tema tem duas opções, e só duas. "Seguir o sistema" foi retirado: a escolha é feita no
  * primeiro arranque e vive aqui a partir daí.
@@ -12,6 +12,8 @@ import { useApp, useFeedback, usePreferences } from '../../app/providers/appCont
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Field, Segmented } from '../../ui/form';
 import { FlamePicker } from '../rewards/FlamePicker';
+import { LanguagePicker } from './LanguagePicker';
+import { t } from '../../i18n';
 
 export function AppearanceSection(): ReactElement {
   const { repos } = useApp();
@@ -20,11 +22,12 @@ export function AppearanceSection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Aspeto" />
+      <SectionHeader title={t('Língua e aspeto')} />
       <Card>
-        <Field label="Tema">
+        <Field label={t('Língua')}><LanguagePicker /></Field>
+        <Field label={t('Tema')}>
           <Segmented
-            ariaLabel="Tema"
+            ariaLabel={t('Tema')}
             value={preferences.theme}
             options={THEME_OPTIONS}
             onChange={(theme) => {
@@ -34,7 +37,7 @@ export function AppearanceSection(): ReactElement {
           />
         </Field>
         <div style={{ marginTop: 'var(--s-5)' }}>
-          <Field label="Cor da chama"><FlamePicker /></Field>
+          <Field label={t('Cor da chama')}><FlamePicker /></Field>
         </div>
       </Card>
     </section>

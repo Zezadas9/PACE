@@ -21,6 +21,7 @@ import { fold, rank, type FoodValues } from '../domain/foodTable';
 import * as nutrition from '../domain/nutrition';
 import type { FoodResult } from '../platform/types';
 import type { Repositories } from '../data/repositories';
+import { t } from '../i18n';
 
 /* --- Foods ---------------------------------------------------------------------- */
 
@@ -237,7 +238,7 @@ export function draftItems(items: MealItem[], foods: Food[]): MealItemDraft[] {
   return items.map((item) => ({
     id: item.id,
     food: foods.find((food) => food.id === item.foodId)
-      ?? createFood({ id: item.foodId, name: 'Alimento' }),
+      ?? createFood({ id: item.foodId, name: t('Alimento') }),
     quantity: item.quantity,
     unit: item.unit,
   }));
@@ -588,7 +589,7 @@ export function nutritionDigest(
 function digestItem(item: MealItem, foods: Food[]): nutrition.DigestItem {
   const food = foods.find((candidate) => candidate.id === item.foodId);
   return {
-    name: food?.name ?? 'Alimento apagado',
+    name: food?.name ?? t('Alimento apagado'),
     brand: food?.brand ?? null,
     quantity: item.quantity,
     unit: item.unit,
@@ -599,7 +600,7 @@ function digestItem(item: MealItem, foods: Food[]): nutrition.DigestItem {
 
 function namesOf(items: MealItem[], foods: Food[]): string[] {
   return items.map(
-    (item) => foods.find((food) => food.id === item.foodId)?.name ?? 'Alimento',
+    (item) => foods.find((food) => food.id === item.foodId)?.name ?? t('Alimento'),
   );
 }
 

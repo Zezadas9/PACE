@@ -32,6 +32,8 @@ const STATE_CACHE = 'pace-estado';
 const STREAK_KEY = './_sequencia';
 /** A equipa: onde se pergunta quem deu um toque, e com que senha. */
 const TEAM_KEY = './_equipa';
+/** Os textos dos avisos na lingua escolhida. Sem eles, ficam em portugues. */
+const TEXTS_KEY = './_textos';
 /** A hora do ultimo toque ja mostrado. */
 const TOUCH_KEY = './_toque';
 
@@ -137,6 +139,18 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+/** Os mesmos textos que src/services/pushTexts.ts manda traduzidos. */
+const TEXTS = {
+  touchOne: '{0} deu-te um toque 👋',
+  touchMany: '{0} e {1} deram-te um toque 👋',
+  touchBody: '{0} está à tua espera. Basta uma coisa hoje.',
+  streakTitle: 'A tua chama está à espera 🔥',
+  streakBody: 'Basta uma coisa hoje para chegares aos {0} dias. Dez minutos contam.',
+  streakStart: 'Basta uma coisa hoje para começares uma sequência. Dez minutos contam.',
+};
+
+const fill = (text, ...values) => text.replace(/\{(\d)\}/g, (_, index) => String(values[Number(index)]));
+
 async function readState(key) {
   try {
     const hit = await (await caches.open(STATE_CACHE)).match(key);
@@ -198,15 +212,16 @@ async function newTouches() {
  */
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
-    const touched = await newTouches();
+    const [touched, saved] = await Promise.all([newTouches(), readState(TEXTS_KEY)]);
+    const texts = { ...TEXTS, ...saved };
     if (touched) {
       const { names } = touched;
       await self.registration.showNotification(
         names.length === 1
-          ? `${names[0]} deu-te um toque 👋`
-          : `${names.slice(0, -1).join(', ')} e ${names.at(-1)} deram-te um toque 👋`,
+          ? fill(texts.touchOne, names[0])
+          : fill(texts.touchMany, names.slice(0, -1).join(', '), names.at(-1)),
         {
-          body: `${touched.team} está à tua espera. Basta uma coisa hoje.`,
+          body: fill(texts.touchBody, touched.team),
           tag: 'pace-equipa',
           renotify: true,
           icon: './apple-touch-icon.png',
@@ -221,10 +236,10 @@ self.addEventListener('push', (event) => {
     const days = Number((await readState(STREAK_KEY))?.days) || 0;
 
     const body = days > 0
-      ? `Basta uma coisa hoje para chegares aos ${days + 1} dias. Dez minutos contam.`
-      : 'Basta uma coisa hoje para começares uma sequência. Dez minutos contam.';
+      ? fill(texts.streakBody, days + 1)
+      : texts.streakStart;
 
-    await self.registration.showNotification('A tua chama está à espera 🔥', {
+    await self.registration.showNotification(texts.streakTitle, {
       body,
       tag: 'pace-sequencia',
       icon: './apple-touch-icon.png',

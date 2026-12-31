@@ -28,6 +28,7 @@
 import { checkAccount, readCredentials, SUBSCRIPTION_OF } from './conta';
 import { fail, json } from './http';
 import { readJson, writeJson, type KvStore } from './kv';
+import { languageOf, type Language } from './linguas';
 import { Stripe, type Subscription } from './stripe';
 import { expiryFor, readLicence, sameSecret, signLicence, type Licence } from './token';
 import {
@@ -426,9 +427,10 @@ export async function handleCheckout(
    * vazia a quem acabou de pagar. Aí volta-se a uma página daqui, que diz para
    * fechar. No browser volta-se à aplicação, que está no mesmo sítio.
    */
+  const language = languageOf(visit.body.language);
   const installed = visit.body.standalone === true;
-  const successUrl = installed ? `${url.origin}/api/pagamento/pago` : appUrl(env);
-  const cancelUrl = installed ? `${url.origin}/api/pagamento/cancelado` : appUrl(env);
+  const successUrl = installed ? `${url.origin}/api/pagamento/pago?l=${language}` : appUrl(env);
+  const cancelUrl = installed ? `${url.origin}/api/pagamento/cancelado?l=${language}` : appUrl(env);
 
   const stripe = stripeOf(env, fetcher);
   const { record, url: pending } = await settle(visit, env, now, stripe);
@@ -439,7 +441,7 @@ export async function handleCheckout(
     const { customer, subscription, item } = record;
     const change = customer && subscription && item
       ? await stripe.changePlan({
-        customer, subscription, item, price, returnUrl: cancelUrl, doneUrl: successUrl,
+        customer, subscription, item, price, returnUrl: cancelUrl, doneUrl: successUrl, language,
       })
       : null;
     if (!change) return fail('upstream_error', 502, cors);
@@ -455,7 +457,7 @@ export async function handleCheckout(
   }
 
   const session = await stripe.startCheckout({
-    price, device: visit.device, successUrl, cancelUrl,
+    price, device: visit.device, successUrl, cancelUrl, language,
   });
   if (typeof session === 'string' || !session.url) return fail('upstream_error', 502, cors);
 
@@ -475,21 +477,49 @@ export async function handleManage(
   if (visit instanceof Response) return visit;
   if (!visit.record.customer) return fail('no_subscription', 404, cors);
 
-  const portal = await stripeOf(env, fetcher).portal(visit.record.customer, appUrl(env));
+  const portal = await stripeOf(env, fetcher)
+    .portal(visit.record.customer, appUrl(env), languageOf(visit.body.language));
   if (!portal) return fail('upstream_error', 502, cors);
   await visit.save({ ...visit.record, portalAt: now.toISOString() });
   return json({ url: portal }, 200, cors);
 }
 
+interface ReturnTexts {
+  paid: readonly [title: string, body: string];
+  cancelled: readonly [title: string, body: string];
+  open: string;
+}
+
+const RETURN_PAGE: Record<Language, ReturnTexts> = {
+  pt: {
+    paid: ['Está feito. Obrigado!', 'Fecha esta página e volta à PACE. A tua versão abre sozinha em poucos segundos.'],
+    cancelled: ['Não foi cobrado nada', 'Fecha esta página e volta à PACE. Podes assinar quando quiseres.'],
+    open: 'Abrir a PACE no browser',
+  },
+  en: {
+    paid: ['All done. Thank you!', 'Close this page and go back to PACE. Your version opens by itself in a few seconds.'],
+    cancelled: ['You haven’t been charged', 'Close this page and go back to PACE. You can subscribe whenever you like.'],
+    open: 'Open PACE in the browser',
+  },
+  es: {
+    paid: ['Hecho. ¡Gracias!', 'Cierra esta página y vuelve a PACE. Tu versión se abre sola en unos segundos.'],
+    cancelled: ['No se ha cobrado nada', 'Cierra esta página y vuelve a PACE. Puedes suscribirte cuando quieras.'],
+    open: 'Abrir PACE en el navegador',
+  },
+  fr: {
+    paid: ['C’est fait. Merci !', 'Ferme cette page et reviens sur PACE. Ta version s’ouvre toute seule en quelques secondes.'],
+    cancelled: ['Rien n’a été débité', 'Ferme cette page et reviens sur PACE. Tu peux t’abonner quand tu veux.'],
+    open: 'Ouvrir PACE dans le navigateur',
+  },
+};
+
 /** A página a que se volta depois de pagar com a aplicação instalada. */
-export function returnPage(paid: boolean, env: LicencaEnv): Response {
-  const title = paid ? 'Está feito. Obrigado!' : 'Não foi cobrado nada';
-  const body = paid
-    ? 'Fecha esta página e volta à PACE. A tua versão abre sozinha em poucos segundos.'
-    : 'Fecha esta página e volta à PACE. Podes assinar quando quiseres.';
+export function returnPage(paid: boolean, env: LicencaEnv, language: Language = 'pt'): Response {
+  const page = RETURN_PAGE[language];
+  const [title, body] = paid ? page.paid : page.cancelled;
   const link = appUrl(env).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
   return new Response(`<!doctype html>
-<html lang="pt">
+<html lang="${language}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PACE</title>
@@ -506,7 +536,7 @@ export function returnPage(paid: boolean, env: LicencaEnv): Response {
 <main>
   <h1>${title}</h1>
   <p>${body}</p>
-  <a href="${link}">Abrir a PACE no browser</a>
+  <a href="${link}">${page.open}</a>
 </main>
 </html>`, {
     headers: {

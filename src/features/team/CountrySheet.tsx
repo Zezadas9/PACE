@@ -8,6 +8,7 @@ import { useApp, usePreferences } from '../../app/providers/appContext';
 import { Field } from '../../ui/form';
 import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
+import { t } from '../../i18n';
 
 export function CountrySheet({ current, onClose }: { current: string; onClose: () => void }): ReactElement {
   const { repos } = useApp();
@@ -17,17 +18,17 @@ export function CountrySheet({ current, onClose }: { current: string; onClose: (
 
   return (
     <Sheet
-      title="O teu país" subtitle="Serve para medir a meta. Só muda no teu ecrã." onClose={onClose}
+      title={t('O teu país')} subtitle={t('Serve para medir a meta. Só muda no teu ecrã.')} onClose={onClose}
       footer={(
         <Button
-          variant="primary" block label="Guardar"
+          variant="primary" block label={t('Guardar')}
           onClick={() => { changeCountry(repos, country); onClose(); }}
         />
       )}
     >
-      <Field label="País" hint={`${longDistance(countryLength(country), unit)} de ponta a ponta, em linha reta.`}>
+      <Field label={t('País')} hint={t('{0} de ponta a ponta, em linha reta.', longDistance(countryLength(country), unit))}>
         <select
-          className="input" aria-label="País" value={country}
+          className="input" aria-label={t('País')} value={country}
           onChange={(event) => setCountry(event.target.value)}
         >
           {list.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}

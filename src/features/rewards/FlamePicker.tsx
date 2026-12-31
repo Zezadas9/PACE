@@ -5,6 +5,7 @@ import type { FlameColor } from '../../core/types';
 import { updatePreferences } from '../../services/profile';
 import { useApp, useFeedback, usePreferences } from '../../app/providers/appContext';
 import { Art, FLAME_LABELS, FLAME_PALETTES, flameVars } from '../../ui/art';
+import { t } from '../../i18n';
 
 const CHOICES = Object.keys(FLAME_LABELS) as FlameColor[];
 const AUTO = ['laranja', 'roxo', 'azul'] as const;
@@ -15,7 +16,7 @@ export function FlamePicker(): ReactElement {
   const current = usePreferences().flame ?? 'auto';
 
   return (
-    <div className="flame-picker" role="group" aria-label="Cor da chama">
+    <div className="flame-picker" role="group" aria-label={t('Cor da chama')}>
       {CHOICES.map((choice) => (
         <button
           key={choice}

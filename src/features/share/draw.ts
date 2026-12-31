@@ -8,6 +8,7 @@
 
 import type { ShareCard } from './card';
 import { fromKey, WEEKDAYS_SHORT } from '../../core/utils/date';
+import { locale } from '../../i18n';
 
 export const SHARE_WIDTH = 1080;
 export const SHARE_HEIGHT = 1920;
@@ -168,7 +169,7 @@ export async function drawShareCard(
 
   ctx.fillStyle = ink.faint;
   ctx.font = `600 38px ${FONT}`;
-  spaced(ctx, card.eyebrow.toLocaleUpperCase('pt-PT'), 540, 310, 9);
+  spaced(ctx, card.eyebrow.toLocaleUpperCase(locale()), 540, 310, 9);
 
   if (card.month) {
     calendar(ctx, card, card.month, style, ink);

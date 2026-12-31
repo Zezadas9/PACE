@@ -18,6 +18,7 @@ import { streakIcon } from '../../ui/BrandIcon';
 import { tintOf } from '../../ui/tints';
 import { glyphOfSport } from '../../ui/sportGlyph';
 import { badgeArt } from '../rewards/look';
+import { t } from '../../i18n';
 
 export interface ShareCard {
   /** Um desenho da casa, ou um emoji do sistema. */
@@ -45,15 +46,15 @@ export function timeText(minutes: number): string {
   return `${Math.floor(minutes / 60)} h${rest ? ` ${String(rest).padStart(2, '0')}` : ''}`;
 }
 
-const days = (count: number): string => (count === 1 ? 'dia' : 'dias');
+const days = (count: number): string => (count === 1 ? t('dia') : t('dias'));
 
 export function streakCard(stats: StreakDetail, flame: FlameColor | undefined): ShareCard {
   return {
     art: streakIcon(stats.current) as ArtName,
-    eyebrow: 'Sequência',
+    eyebrow: t('Sequência'),
     big: String(stats.current),
-    unit: stats.current === 1 ? 'dia' : 'dias seguidos',
-    line: stats.current >= stats.best && stats.current > 1 ? 'O meu recorde.' : undefined,
+    unit: stats.current === 1 ? t('dia') : t('dias seguidos'),
+    line: stats.current >= stats.best && stats.current > 1 ? t('O meu recorde.') : undefined,
     week: stats.recent,
     tint: paletteFor(flame, stats.current).outer,
     flame,
@@ -70,15 +71,15 @@ export function workoutCard(input: {
 }): ShareCard {
   const glyph = glyphOfSport(input.sport);
   const stats = [
-    input.minutes ? { value: timeText(input.minutes), label: 'duração' } : null,
-    input.distance ? { value: input.distance, label: 'distância' } : null,
+    input.minutes ? { value: timeText(input.minutes), label: t('duração') } : null,
+    input.distance ? { value: input.distance, label: t('distância') } : null,
     input.streak > 0
-      ? { value: `${input.streak} ${days(input.streak)}`, label: 'sequência' }
+      ? { value: `${input.streak} ${days(input.streak)}`, label: t('sequência') }
       : null,
   ].filter((entry): entry is { value: string; label: string } => entry !== null);
   return {
     ...(glyph.brand ? { art: glyph.brand as ArtName } : { emoji: glyph.emoji }),
-    eyebrow: 'Treino feito',
+    eyebrow: t('Treino feito'),
     big: input.title,
     stats,
     tint: tintOf(input.sport),
@@ -88,17 +89,17 @@ export function workoutCard(input: {
 export function perfectCard(essentials: number, streak: number): ShareCard {
   return {
     art: 'dias-perfeitos',
-    eyebrow: 'Hoje',
-    big: 'Dia perfeito',
-    line: `${essentials} de ${essentials} essenciais`,
-    stats: streak > 0 ? [{ value: `${streak} ${days(streak)}`, label: 'sequência' }] : undefined,
+    eyebrow: t('Hoje'),
+    big: t('Dia perfeito'),
+    line: t('{0} de {1} essenciais', essentials, essentials),
+    stats: streak > 0 ? [{ value: `${streak} ${days(streak)}`, label: t('sequência') }] : undefined,
     tint: ['#FFC83D', '#D97706'],
   };
 }
 
 export function badgeCard(badge: Badge): ShareCard {
   return {
-    art: badgeArt(badge) as ArtName, eyebrow: 'Conquista', big: badge.title, line: badge.body,
+    art: badgeArt(badge) as ArtName, eyebrow: t('Conquista'), big: badge.title, line: badge.body,
     tint: ['#8B7CFF', '#4320A8'],
   };
 }
@@ -106,9 +107,9 @@ export function badgeCard(badge: Badge): ShareCard {
 export function levelCard(level: Level, points: number): ShareCard {
   return {
     art: 'melhor-sequencia',
-    eyebrow: `Nível ${level.level}`,
+    eyebrow: t('Nível {0}', level.level),
     big: level.name,
-    line: `${format.number(points, 0)} pontos`,
+    line: t('{0} pontos', format.number(points, 0)),
     tint: ['#FFC83D', '#C2410C'],
   };
 }
@@ -118,16 +119,16 @@ export function monthCard(recap: MonthRecap, unit: DistanceUnit): ShareCard {
   const name = MONTHS_LONG[monthOf(recap.month)] ?? '';
   const { outings, workouts, sleep } = recap;
   const stats = [
-    outings?.distanceM ? { value: format.distance(outings.distanceM, unit), label: 'distância' } : null,
-    workouts ? { value: String(workouts.count), label: workouts.count === 1 ? 'treino' : 'treinos' } : null,
-    recap.bestRun > 1 ? { value: String(recap.bestRun), label: 'dias seguidos' } : null,
-    sleep?.goodNights ? { value: String(sleep.goodNights), label: 'noites de 7 h' } : null,
+    outings?.distanceM ? { value: format.distance(outings.distanceM, unit), label: t('distância') } : null,
+    workouts ? { value: String(workouts.count), label: workouts.count === 1 ? t('treino') : t('treinos') } : null,
+    recap.bestRun > 1 ? { value: String(recap.bestRun), label: t('dias seguidos') } : null,
+    sleep?.goodNights ? { value: String(sleep.goodNights), label: t('noites de 7 h') } : null,
   ].filter((entry): entry is { value: string; label: string } => entry !== null);
   return {
     month: recap.days,
-    eyebrow: `O meu ${name}`,
+    eyebrow: t('O meu {0}', name),
     ...(recap.activeDays > 0
-      ? { big: String(recap.activeDays), unit: recap.activeDays === 1 ? 'dia ativo' : 'dias ativos' }
+      ? { big: String(recap.activeDays), unit: recap.activeDays === 1 ? t('dia ativo') : t('dias ativos') }
       : { big: name.charAt(0).toUpperCase() + name.slice(1) }),
     stats,
     tint: ['#FF9F45', '#BE2437'],

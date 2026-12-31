@@ -41,13 +41,14 @@ import {
 import { AskPace } from '../assistant/AskPace';
 import { usePremium } from '../subscription/PremiumInvite';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { t } from '../../i18n';
 
 type View = 'diary' | 'plan' | 'history';
 
 const VIEW_OPTIONS = [
-  { id: 'diary' as const, label: 'Diário' },
-  { id: 'plan' as const, label: 'Plano' },
-  { id: 'history' as const, label: 'Histórico' },
+  { id: 'diary' as const, label: t('Diário') },
+  { id: 'plan' as const, label: t('Plano') },
+  { id: 'history' as const, label: t('Histórico') },
 ];
 
 /** Uma folha com alimentos dentro: uma refeição, ou uma refeição do plano. */
@@ -134,7 +135,7 @@ export function NutritionScreen(): ReactElement {
       sub: [
         entry.time,
         entry.items
-          .map((item) => foods.find((food) => food.id === item.foodId)?.name ?? 'Alimento')
+          .map((item) => foods.find((food) => food.id === item.foodId)?.name ?? t('Alimento'))
           .join(', '),
       ].filter(Boolean).join(' · '),
     })),
@@ -152,7 +153,7 @@ export function NutritionScreen(): ReactElement {
     if (!meal.planEntry) return;
     completePlanEntry(repos, meal.planEntry, date);
     feedback.play('complete');
-    toast('Refeição marcada.');
+    toast(t('Refeição marcada.'));
   }, [repos, date, feedback, toast]);
 
   const pick = useCallback((back: ItemsSheet, start: PickerStart = {}) => {
@@ -160,7 +161,7 @@ export function NutritionScreen(): ReactElement {
   }, []);
 
   const savePlanDraft = useCallback((draft: PlanEntryDraft) => {
-    const target = plan ?? savePlan(repos, createMealPlan({ title: 'Plano' }));
+    const target = plan ?? savePlan(repos, createMealPlan({ title: t('Plano') }));
     const items = toMealItems(repos, draft.items);
 
     // One entry per weekday chosen: the plan is per day, so five weekdays is
@@ -178,22 +179,22 @@ export function NutritionScreen(): ReactElement {
       }
     }
     setSheet(null);
-    toast(draft.id ? 'Plano atualizado.' : 'Refeição adicionada ao plano.');
+    toast(draft.id ? t('Plano atualizado.') : t('Refeição adicionada ao plano.'));
   }, [repos, plan, toast]);
 
-  const label = view === 'plan' ? 'Semana' : date === today ? 'Hoje' : mediumDate(date);
+  const label = view === 'plan' ? t('Semana') : date === today ? t('Hoje') : mediumDate(date);
 
   return (
     <>
       <Screen>
         <PageHeader
-          eyebrow={view === 'plan' ? 'Plano' : longDate(date)}
-          title="Alimentação"
+          eyebrow={view === 'plan' ? t('Plano') : longDate(date)}
+          title={t('Alimentação')}
           art="alimentacao"
-          subtitle="Refeições, água e o que ficou registado."
+          subtitle={t('Refeições, água e o que ficou registado.')}
         />
 
-        <Segmented ariaLabel="Vista" value={view} options={VIEW_OPTIONS} onChange={setView} />
+        <Segmented ariaLabel={t('Vista')} value={view} options={VIEW_OPTIONS} onChange={setView} />
 
         {view === 'diary' ? (
           <>
@@ -244,7 +245,7 @@ export function NutritionScreen(): ReactElement {
             previous={previous}
             onRestore={(old) => {
               switchPlan(repos, old.id);
-              toast(`Voltaste a "${old.title}".`);
+              toast(t('Voltaste a "{0}".', old.title));
             }}
           />
         ) : null}
@@ -255,20 +256,20 @@ export function NutritionScreen(): ReactElement {
 
         <AskPace
           photo={{
-            label: 'Fotografar refeição',
-            question: 'O que tem esta refeição, e quantas calorias?',
+            label: t('Fotografar refeição'),
+            question: t('O que tem esta refeição, e quantas calorias?'),
           }}
           questions={[
-            'Dá-me ideias para o jantar',
-            'Como está a minha alimentação esta semana?',
-            'Quanta proteína devo comer por dia?',
+            t('Dá-me ideias para o jantar'),
+            t('Como está a minha alimentação esta semana?'),
+            t('Quanta proteína devo comer por dia?'),
           ]}
         />
       </Screen>
 
       {view !== 'history' ? (
         <Fab
-          label={view === 'plan' ? 'Adicionar ao plano' : 'Registar refeição'}
+          label={view === 'plan' ? t('Adicionar ao plano') : t('Registar refeição')}
           onClick={() => setSheet(
             view === 'plan'
               ? { kind: 'plan', draft: emptyPlanDraft() }
@@ -290,13 +291,13 @@ export function NutritionScreen(): ReactElement {
             saveMeal(repos, draft);
             feedback.play('complete');
             setSheet(null);
-            toast(draft.id ? 'Refeição atualizada.' : 'Refeição registada.');
+            toast(draft.id ? t('Refeição atualizada.') : t('Refeição registada.'));
           }}
           onDelete={sheet.draft.id ? () => {
             const id = sheet.draft.id;
             void (async () => {
               const ok = await confirm({
-                title: 'Apagar refeição?', confirmLabel: 'Apagar', danger: true,
+                title: t('Apagar refeição?'), confirmLabel: t('Apagar'), danger: true,
               });
               if (!ok || !id) return;
               deleteMeal(repos, id);
@@ -319,7 +320,7 @@ export function NutritionScreen(): ReactElement {
             const id = sheet.draft.id;
             void (async () => {
               const ok = await confirm({
-                title: 'Apagar do plano?', confirmLabel: 'Apagar', danger: true,
+                title: t('Apagar do plano?'), confirmLabel: t('Apagar'), danger: true,
               });
               if (!ok || !id || !plan) return;
               deletePlanEntry(repos, plan.id, id);
@@ -340,7 +341,7 @@ export function NutritionScreen(): ReactElement {
               kind: 'picker', start: {}, back: withItems(sheet.back, (items) => addItem(items, item)),
             });
             feedback.touch('light');
-            toast(`${item.food.name} na refeição.`);
+            toast(t('{0} na refeição.', item.food.name));
           }}
           onReplace={(item) => setSheet(withItems(
             sheet.back,
@@ -365,7 +366,7 @@ export function NutritionScreen(): ReactElement {
           })}
           onSave={(draft) => {
             const food = saveFood(repos, draft);
-            toast('Alimento guardado.');
+            toast(t('Alimento guardado.'));
             setSheet({
               kind: 'picker',
               start: { food, editing: sheet.editing },
@@ -380,14 +381,14 @@ export function NutritionScreen(): ReactElement {
             const { items } = sheet.back.draft;
             void (async () => {
               const ok = items.length === 0 || await confirm({
-                title: 'Sair desta refeição?',
-                body: 'A pergunta abre na IA, e o que já juntaste aqui não fica guardado.',
-                confirmLabel: 'Sair',
+                title: t('Sair desta refeição?'),
+                body: t('A pergunta abre na IA, e o que já juntaste aqui não fica guardado.'),
+                confirmLabel: t('Sair'),
               });
               if (!ok) return;
               setSheet(null);
               navigate(`/ia?pergunta=${encodeURIComponent(
-                `Quantas calorias e macronutrientes tem ${name || 'este alimento'}?`,
+                t('Quantas calorias e macronutrientes tem {0}?', name || t('este alimento')),
               )}`);
             })();
           }}
@@ -402,7 +403,7 @@ export function NutritionScreen(): ReactElement {
           onSave={(values) => {
             saveDailyTargets(repos, values, describeNutritionGoal);
             setSheet(null);
-            toast('Metas guardadas.');
+            toast(t('Metas guardadas.'));
           }}
         />
       ) : null}
@@ -414,13 +415,13 @@ export function NutritionScreen(): ReactElement {
           onSave={(goal) => {
             saveGoal(repos, goal, sheet.goal?.id);
             setSheet(null);
-            toast(sheet.goal ? 'Objetivo atualizado.' : 'Objetivo criado.');
+            toast(sheet.goal ? t('Objetivo atualizado.') : t('Objetivo criado.'));
           }}
           onDelete={sheet.goal ? () => {
             const id = sheet.goal?.id;
             void (async () => {
               const ok = await confirm({
-                title: 'Apagar objetivo?', confirmLabel: 'Apagar', danger: true,
+                title: t('Apagar objetivo?'), confirmLabel: t('Apagar'), danger: true,
               });
               if (!ok || !id) return;
               deleteGoal(repos, id);

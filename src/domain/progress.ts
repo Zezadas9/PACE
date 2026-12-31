@@ -21,6 +21,7 @@ import {
 } from '../core/utils/date';
 import { daysBetween } from './recurrence';
 import { mealTotals } from './nutrition';
+import { t } from '../i18n';
 
 /** The slice of storage the domain layer reads. */
 export interface ProgressDataset {
@@ -157,7 +158,7 @@ export function essentialsForDay(data: ProgressDataset, date: DayKey): Essential
     items.push({
       id: session.id,
       kind: 'workout',
-      title: plan?.title ?? session.title ?? 'Treino',
+      title: plan?.title ?? session.title ?? t('Treino'),
       done: session.completed,
     });
   }
@@ -169,7 +170,7 @@ export function essentialsForDay(data: ProgressDataset, date: DayKey): Essential
     items.push({
       id: session.id,
       kind: 'activity',
-      title: ACTIVITY_ESSENTIAL_TITLE[session.type] ?? 'Atividade',
+      title: ACTIVITY_ESSENTIAL_TITLE[session.type] ?? t('Atividade'),
       done: session.endedAt !== null,
     });
   }
@@ -178,12 +179,12 @@ export function essentialsForDay(data: ProgressDataset, date: DayKey): Essential
 }
 
 const ACTIVITY_ESSENTIAL_TITLE: Record<string, string> = {
-  run: 'Corrida',
-  brisk_walk: 'Caminhada rápida',
-  walk: 'Caminhada',
-  ride: 'Bicicleta',
-  hike: 'Caminhada na natureza',
-  other: 'Atividade',
+  run: t('Corrida'),
+  brisk_walk: t('Caminhada rápida'),
+  walk: t('Caminhada'),
+  ride: t('Bicicleta'),
+  hike: t('Caminhada na natureza'),
+  other: t('Atividade'),
 };
 
 export function dailyProgress(data: ProgressDataset, date: DayKey): DailyProgress {

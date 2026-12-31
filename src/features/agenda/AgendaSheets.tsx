@@ -14,6 +14,7 @@ import { useUi } from '../../app/providers/uiContext';
 import { EventForm } from './forms/EventForm';
 import { TaskForm } from './forms/TaskForm';
 import { HabitForm } from './forms/HabitForm';
+import { t } from '../../i18n';
 
 export type SheetState =
   | { kind: 'picker' }
@@ -45,16 +46,16 @@ export function AgendaSheets({
           if (existing) repos.events.update(event.id, event);
           else repos.events.insert(event);
           onClose();
-          toast(existing ? 'Evento atualizado.' : 'Evento criado.');
+          toast(existing ? t('Evento atualizado.') : t('Evento criado.'));
         }}
         onDelete={
           existing
             ? () => {
                 void (async () => {
                   const ok = await confirm({
-                    title: 'Apagar evento?',
-                    body: 'Remove também as repetições futuras.',
-                    confirmLabel: 'Apagar',
+                    title: t('Apagar evento?'),
+                    body: t('Remove também as repetições futuras.'),
+                    confirmLabel: t('Apagar'),
                     danger: true,
                   });
                   if (!ok) return;
@@ -79,15 +80,15 @@ export function AgendaSheets({
           if (existing) repos.tasks.update(task.id, task);
           else repos.tasks.insert(task);
           onClose();
-          toast(existing ? 'Tarefa atualizada.' : 'Tarefa criada.');
+          toast(existing ? t('Tarefa atualizada.') : t('Tarefa criada.'));
         }}
         onDelete={
           existing
             ? () => {
                 void (async () => {
                   const ok = await confirm({
-                    title: 'Apagar tarefa?',
-                    confirmLabel: 'Apagar',
+                    title: t('Apagar tarefa?'),
+                    confirmLabel: t('Apagar'),
                     danger: true,
                   });
                   if (!ok) return;
@@ -113,16 +114,16 @@ export function AgendaSheets({
         if (existing) repos.habits.update(habit.id, habit);
         else repos.habits.insert(habit);
         onClose();
-        toast(existing ? 'Hábito atualizado.' : 'Hábito criado.');
+        toast(existing ? t('Hábito atualizado.') : t('Hábito criado.'));
       }}
       onArchive={
         existing
           ? () => {
               void (async () => {
                 const ok = await confirm({
-                  title: 'Arquivar hábito?',
-                  body: 'Deixa de aparecer, mas o histórico e a sequência ficam intactos.',
-                  confirmLabel: 'Arquivar',
+                  title: t('Arquivar hábito?'),
+                  body: t('Deixa de aparecer, mas o histórico e a sequência ficam intactos.'),
+                  confirmLabel: t('Arquivar'),
                 });
                 if (!ok) return;
                 archiveHabit(repos, existing.id);

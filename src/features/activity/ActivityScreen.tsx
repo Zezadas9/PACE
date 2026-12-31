@@ -36,6 +36,7 @@ import {
 import { AskPace } from '../assistant/AskPace';
 import { describeSession } from '../assistant/RunPlanScreen';
 import { runPlanView, type RunPlanView } from '../../services/coach';
+import { t, tx } from '../../i18n';
 
 /** A cor de cada tipo, tirada do desenho dele. */
 const ACTIVITY_TONES: Record<ActivityType, string> = {
@@ -105,10 +106,10 @@ export function ActivityScreen(): ReactElement {
     <>
       <Screen>
         <PageHeader
-          eyebrow="Movimento"
+          eyebrow={t('Movimento')}
           art="corrida"
-          title="Atividade"
-          subtitle="Corridas, caminhadas e passeios."
+          title={t('Atividade')}
+          subtitle={t('Corridas, caminhadas e passeios.')}
         />
         <TrainingSwitch value="/atividade" />
 
@@ -116,16 +117,16 @@ export function ActivityScreen(): ReactElement {
           <Card onClick={() => navigate('/atividade/sessao')}>
             <div className="row row-between">
               <div className="grow">
-                <p className="t-eyebrow">A decorrer</p>
+                <p className="t-eyebrow">{t('A decorrer')}</p>
                 <p className="t-h1" style={{ marginTop: '0.25rem' }}>
                   {ACTIVITY_LABELS[model.running.type]}
                 </p>
                 <p className="t-sm muted">
                   {format.duration(activity.elapsedSec(model.running))}
-                  {model.running.pausedAt ? ' · em pausa' : ''}
+                  {model.running.pausedAt ? t(' · em pausa') : ''}
                 </p>
               </div>
-              <span className="today-cta">Continuar</span>
+              <span className="today-cta">{t('Continuar')}</span>
             </div>
           </Card>
         ) : (
@@ -188,13 +189,13 @@ export function ActivityScreen(): ReactElement {
         <RecordsSection records={model.records} />
         <InsightsSection insights={model.insights} />
         <AskPace questions={[
-          'Como está a minha evolução na atividade?',
-          'Devo aumentar o volume de corrida?',
-          'Cria-me um plano para correr 10 km',
+          t('Como está a minha evolução na atividade?'),
+          t('Devo aumentar o volume de corrida?'),
+          t('Cria-me um plano para correr 10 km'),
         ]} />
       </Screen>
 
-      <Fab label="Registar atividade" onClick={() => setSheet({ kind: 'manual' })} />
+      <Fab label={t('Registar atividade')} onClick={() => setSheet({ kind: 'manual' })} />
 
       <ActivitySheets
         sheet={sheet}
@@ -203,12 +204,12 @@ export function ActivityScreen(): ReactElement {
           saveManual(repos, entry, id);
           feedback.play('complete');
           setSheet(null);
-          toast(id ? 'Atividade atualizada.' : 'Atividade registada.');
+          toast(id ? t('Atividade atualizada.') : t('Atividade registada.'));
         }}
         onDeleteManual={(id) => {
           void (async () => {
             const ok = await confirm({
-              title: 'Apagar atividade?', confirmLabel: 'Apagar', danger: true,
+              title: t('Apagar atividade?'), confirmLabel: t('Apagar'), danger: true,
             });
             if (!ok) return;
             deleteSession(repos, id);
@@ -218,12 +219,12 @@ export function ActivityScreen(): ReactElement {
         onSaveGoal={(goal, id) => {
           saveGoal(repos, goal, id);
           setSheet(null);
-          toast(id ? 'Objetivo atualizado.' : 'Objetivo criado.');
+          toast(id ? t('Objetivo atualizado.') : t('Objetivo criado.'));
         }}
         onDeleteGoal={(id) => {
           void (async () => {
             const ok = await confirm({
-              title: 'Apagar objetivo?', confirmLabel: 'Apagar', danger: true,
+              title: t('Apagar objetivo?'), confirmLabel: t('Apagar'), danger: true,
             });
             if (!ok) return;
             deleteGoal(repos, id);
@@ -258,11 +259,11 @@ function RunPlanSection({
 
   return (
     <section>
-      <SectionHeader title="Plano de corrida" actionLabel="Ver plano" onAction={onOpen} />
+      <SectionHeader title={t('Plano de corrida')} actionLabel={t('Ver plano')} onAction={onOpen} />
       <Card>
         <div className="row row-between">
           <span className="t-eyebrow">{plan.title}</span>
-          <span className="t-num t-sm muted">{doneCount} de {total}</span>
+          <span className="t-num t-sm muted">{tx('{0} de {1}', doneCount, total)}</span>
         </div>
         <div style={{ marginTop: 'var(--s-2)' }}>
           <ProgressBar ratio={total > 0 ? doneCount / total : 0} />
@@ -271,7 +272,7 @@ function RunPlanSection({
         {next ? (
           <>
             <p className="t-sm muted" style={{ marginTop: 'var(--s-4)' }}>
-              {next.date === today ? 'Hoje' : mediumDate(next.date)}
+              {next.date === today ? t('Hoje') : mediumDate(next.date)}
             </p>
             <p className="t-h1" style={{ marginTop: '0.25rem' }}>
               {describeSession(next, unit)}
@@ -280,12 +281,12 @@ function RunPlanSection({
             {/* Um botao so, a toda a largura. O "Ver plano" ja esta no cabecalho
                 da seccao, e dois lado a lado partiam o texto em duas linhas. */}
             <div style={{ marginTop: 'var(--s-4)' }}>
-              <Button variant="primary" icon="run" label="Começar corrida" block onClick={onStart} />
+              <Button variant="primary" icon="run" label={t('Começar corrida')} block onClick={onStart} />
             </div>
           </>
         ) : (
           <p className="t-sm muted" style={{ marginTop: 'var(--s-4)' }}>
-            Plano concluído. Se quiseres uma distância maior, pede ao assistente.
+            {t('Plano concluído. Se quiseres uma distância maior, pede ao assistente.')}
           </p>
         )}
       </Card>
@@ -305,15 +306,15 @@ function HistorySection({
   return (
     <section>
       <SectionHeader
-        title="Histórico"
-        actionLabel={total > sessions.length ? `Ver ${total}` : undefined}
+        title={t('Histórico')}
+        actionLabel={total > sessions.length ? t('Ver {0}', total) : undefined}
         onAction={total > sessions.length ? onSeeAll : undefined}
       />
       {sessions.length === 0 ? (
         <EmptyState
           brand="corrida"
-          title="Sem atividades"
-          body="Começa uma acima, ou usa o + para registar à mão."
+          title={t('Sem atividades')}
+          body={t('Começa uma acima, ou usa o + para registar à mão.')}
         />
       ) : (
         <Card variant="flush">

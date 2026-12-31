@@ -16,6 +16,7 @@
 
 import { useId, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import type { FlameColor } from '../core/types';
+import { t } from '../i18n';
 
 /* --- As cores da chama ----------------------------------------------------------- */
 
@@ -37,8 +38,8 @@ export const FLAME_PALETTES: Record<Exclude<FlameColor, 'auto'>, FlamePalette> =
 };
 
 export const FLAME_LABELS: Record<FlameColor, string> = {
-  auto: 'Automática', laranja: 'Laranja', vermelho: 'Vermelha', rosa: 'Rosa', roxo: 'Roxa',
-  azul: 'Azul', verde: 'Verde', dourado: 'Dourada',
+  auto: t('Automática'), laranja: t('Laranja'), vermelho: t('Vermelha'), rosa: t('Rosa'), roxo: t('Roxa'),
+  azul: t('Azul'), verde: t('Verde'), dourado: t('Dourada'),
 };
 
 /** A cor de cada marco, para o caminho se ver e não só se contar. */

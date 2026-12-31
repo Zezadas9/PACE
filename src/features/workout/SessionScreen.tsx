@@ -42,6 +42,7 @@ import { tintOf } from '../../ui/tints';
 import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setWorkoutPlaylist } from '../../services/music';
+import { comma, t, tx } from '../../i18n';
 
 type NextSet = NonNullable<ReturnType<typeof training.nextSet>>;
 
@@ -64,11 +65,11 @@ function targetText(next: NextSet): string {
   const reps = next.set.reps ?? next.block.reps;
   const seconds = next.set.durationSec ?? next.block.durationSec;
   const load = next.set.loadKg ?? next.block.loadKg;
-  const amount = reps != null ? `${reps} reps`
+  const amount = reps != null ? t('{0} reps', reps)
     : seconds == null ? null
       : seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
-  return [amount, load ? `${String(load).replace('.', ',')} kg` : null].filter(Boolean).join(' · ')
-    || 'Ao teu ritmo';
+  return [amount, load ? `${comma(String(load))} kg` : null].filter(Boolean).join(' · ')
+    || t('Ao teu ritmo');
 }
 
 /** O que a voz precisa de saber sobre uma série. */
@@ -79,7 +80,7 @@ function setInfo(
   next: NextSet,
 ): SetInfo {
   return {
-    exercise: repos.exercises.byId(next.block.exerciseId)?.name ?? 'Exercício',
+    exercise: repos.exercises.byId(next.block.exerciseId)?.name ?? t('Exercício'),
     // So se diz a seccao quando ela muda alguma coisa: "aquecimento" ajuda,
     // repetir o nome da parte principal antes de cada serie e ruido.
     section: workout && hasSections(workout.type) && next.block.section !== 'main'
@@ -186,11 +187,11 @@ export function SessionScreen(): ReactElement {
   const leave = useCallback(async () => {
     if (!session) { navigate('/treino', { replace: true }); return; }
     const ok = await confirm({
-      title: 'Sair do treino?',
+      title: t('Sair do treino?'),
       body: free
-        ? 'O tempo que já contou perde-se e o treino volta a ficar por fazer.'
-        : 'As séries que já registaste são apagadas e o treino volta a ficar por fazer.',
-      confirmLabel: 'Sair',
+        ? t('O tempo que já contou perde-se e o treino volta a ficar por fazer.')
+        : t('As séries que já registaste são apagadas e o treino volta a ficar por fazer.'),
+      confirmLabel: t('Sair'),
       danger: true,
     });
     if (!ok) return;
@@ -203,8 +204,8 @@ export function SessionScreen(): ReactElement {
     return (
       <div className="screen session-screen">
         <div className="day-empty">
-          <p className="t-h2">Nenhum treino a decorrer</p>
-          <Button variant="outline" label="Voltar" onClick={() => navigate('/treino')} />
+          <p className="t-h2">{t('Nenhum treino a decorrer')}</p>
+          <Button variant="outline" label={t('Voltar')} onClick={() => navigate('/treino')} />
         </div>
       </div>
     );
@@ -218,13 +219,13 @@ export function SessionScreen(): ReactElement {
 
   const exercise = current ? repos.exercises.byId(current.block.exerciseId) : null;
   const stage: StageExercise | null = current ? {
-    name: exercise?.name ?? 'Exercício',
+    name: exercise?.name ?? t('Exercício'),
     bodyweight: !(current.set.loadKg ?? current.block.loadKg),
     target: targetText(current),
     place: [
       workout && hasSections(workout.type) && current.block.section !== 'main'
         ? WORKOUT_SECTION_LABELS[current.block.section] : null,
-      `Exercício ${current.blockIndex + 1} de ${workout?.blocks.length ?? 1}`,
+      t('Exercício {0} de {1}', current.blockIndex + 1, workout?.blocks.length ?? 1),
     ].filter(Boolean).join(' · '),
     sets: training.setsFor(session, current.block).map((set) => set.completed),
   } : null;
@@ -232,19 +233,19 @@ export function SessionScreen(): ReactElement {
   return (
     <div className="screen session-screen" data-state="entering">
       <header className="session-top">
-        <button type="button" className="btn-icon" aria-label="Sair" onClick={() => void leave()}>
+        <button type="button" className="btn-icon" aria-label={t('Sair')} onClick={() => void leave()}>
           <Icon name="close" />
         </button>
         <div className="session-title">
-          <span className="t-eyebrow">{workout ? workoutKind(workout) : 'Treino'}</span>
-          <span className="t-h2">{workout?.title ?? 'Treino'}</span>
+          <span className="t-eyebrow">{workout ? workoutKind(workout) : t('Treino')}</span>
+          <span className="t-h2">{workout?.title ?? t('Treino')}</span>
         </div>
         {free ? null : <span className="session-clock t-num">{clock(elapsed)}</span>}
         {voice.supported && !free ? (
           <button
             type="button"
             className="btn-icon"
-            aria-label={voice.on ? 'Desligar a voz' : 'Ligar a voz'}
+            aria-label={voice.on ? t('Desligar a voz') : t('Ligar a voz')}
             aria-pressed={voice.on}
             onClick={voice.toggle}
           >
@@ -255,7 +256,7 @@ export function SessionScreen(): ReactElement {
 
       {free ? null : (
         <div
-          className="segments" role="progressbar" aria-label="Séries feitas"
+          className="segments" role="progressbar" aria-label={t('Séries feitas')}
           aria-valuemin={0} aria-valuemax={progress?.setsTotal ?? 0}
           aria-valuenow={progress?.setsCompleted ?? 0}
         >
@@ -276,8 +277,8 @@ export function SessionScreen(): ReactElement {
       ) : finished ? (
         <div className="session-done">
           <span className="glyph" aria-hidden="true"><Icon name="check" /></span>
-          <p className="t-title">Treino completo</p>
-          <p className="t-sm muted">{clock(elapsed)} · {progress?.setsCompleted} séries</p>
+          <p className="t-title">{t('Treino completo')}</p>
+          <p className="t-sm muted">{tx('{0} · {1} séries', clock(elapsed), progress?.setsCompleted)}</p>
         </div>
       ) : stage && current ? (
         <>
@@ -318,18 +319,18 @@ export function SessionScreen(): ReactElement {
 
       <div className="session-actions">
         {finished ? (
-          <Button variant="accent" block label="Terminar treino" onClick={() => setFinishing(true)} />
+          <Button variant="accent" block label={t('Terminar treino')} onClick={() => setFinishing(true)} />
         ) : phase.kind === 'waiting' ? (
-          <Button variant="accent" block icon="play" label="Começar" onClick={() => count('ready', 3)} />
+          <Button variant="accent" block icon="play" label={t('Começar')} onClick={() => count('ready', 3)} />
         ) : counting ? null : (
-          <Button variant="accent" block icon="check" label="Concluir série" onClick={complete} />
+          <Button variant="accent" block icon="check" label={t('Concluir série')} onClick={complete} />
         )}
       </div>
 
       {workout ? (
         <MusicButton
           playlistId={workout.playlistId ?? null}
-          pickTitle="Música do treino"
+          pickTitle={t('Música do treino')}
           onAttach={(id) => setWorkoutPlaylist(repos, workout.id, id)}
         />
       ) : null}
@@ -339,7 +340,7 @@ export function SessionScreen(): ReactElement {
         onShow={setShowing}
       />
       {finished ? null : (
-        <Button variant="ghost" block label="Terminar agora" onClick={() => setFinishing(true)} />
+        <Button variant="ghost" block label={t('Terminar agora')} onClick={() => setFinishing(true)} />
       )}
 
       {showing ? <ExerciseSheet {...showing} tint={tint} onClose={() => setShowing(null)} /> : null}
@@ -353,7 +354,7 @@ export function SessionScreen(): ReactElement {
           onDone={() => {
             platform.voice.cancel();
             const done: DoneInfo = {
-              title: workout?.title ?? 'Treino',
+              title: workout?.title ?? t('Treino'),
               sport,
               minutes: Math.max(1, Math.round(elapsed / 60)),
             };
@@ -380,7 +381,7 @@ function FreeSession({ workout, elapsedSec }: {
         <div className="session-progress">
           <ProgressBar ratio={Math.min(1, elapsedSec / (goalMin * 60))} />
           <span className="t-sm muted-2 center">
-            {left > 0 ? `Faltam ${clock(left)} para os ${goalMin} min` : `Os ${goalMin} min já estão`}
+            {left > 0 ? t('Faltam {0} para os {1} min', clock(left), goalMin) : t('Os {0} min já estão', goalMin)}
           </span>
         </div>
       ) : null}
@@ -409,18 +410,18 @@ function SetEditor({ current, weighted, onEdit }: {
     <div className="set-editor">
       {timed ? null : (
         <Stepper
-          label="Reps" value={current.set.reps ?? current.block.reps ?? 0} step={1}
+          label={t('Reps')} value={current.set.reps ?? current.block.reps ?? 0} step={1}
           onChange={(reps) => onEdit({ reps })}
         />
       )}
       {showLoad ? (
         <Stepper
-          label="Carga" unit="kg" value={load ?? 0} step={2.5}
+          label={t('Carga')} unit="kg" value={load ?? 0} step={2.5}
           onChange={(loadKg) => onEdit({ loadKg })}
         />
       ) : (
         <button type="button" className="target target-add" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={18} /> Carga
+          <Icon name="plus" size={18} />{' '}{t('Carga')}
         </button>
       )}
     </div>
@@ -444,14 +445,14 @@ function Stepper({
     <div className="target">
       <span className="cell-label">{label}</span>
       <div className="stepper">
-        <button type="button" aria-label={`Menos ${label}`} onClick={() => bump(-step)}>
+        <button type="button" aria-label={t('Menos {0}', label)} onClick={() => bump(-step)}>
           <Icon name="minus" />
         </button>
         <span className="value t-num">
           {value}
           {unit ? <span className="unit">{unit}</span> : null}
         </span>
-        <button type="button" aria-label={`Mais ${label}`} onClick={() => bump(step)}>
+        <button type="button" aria-label={t('Mais {0}', label)} onClick={() => bump(step)}>
           <Icon name="plus" />
         </button>
       </div>
@@ -478,14 +479,14 @@ function BlockList({
         const done = sets.filter((set) => set.completed).length;
         const state = done === sets.length ? 'done' : block.id === currentBlockId ? 'current' : 'todo';
         const exercise = repos.exercises.byId(block.exerciseId);
-        const name = exercise?.name ?? 'Exercício';
+        const name = exercise?.name ?? t('Exercício');
         const bodyweight = !block.loadKg;
         const move = moveFor(name, bodyweight);
         return (
           <li key={block.id}>
           <button
             type="button" className="session-block" data-state={state}
-            aria-label={`Como se faz: ${name}`}
+            aria-label={t('Como se faz: {0}', name)}
             onClick={() => onShow({ name, bodyweight, note: block.note })}
           >
             <span className="block-thumb" aria-hidden="true">

@@ -7,6 +7,7 @@
 
 import type { ReactElement } from 'react';
 import { Switch } from '../../../ui/Switch';
+import { t } from '../../../i18n';
 
 export function EssentialToggle({
   value, onChange,
@@ -19,8 +20,8 @@ export function EssentialToggle({
       <Switch
         checked={value}
         onChange={onChange}
-        title="Essencial para o dia perfeito"
-        subtitle="Só os itens essenciais contam para a sequência. Os restantes continuam a ser registados."
+        title={t('Essencial para o dia perfeito')}
+        subtitle={t('Só os itens essenciais contam para a sequência. Os restantes continuam a ser registados.')}
       />
     </div>
   );

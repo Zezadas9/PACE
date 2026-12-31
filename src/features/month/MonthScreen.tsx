@@ -19,6 +19,7 @@ import { monthCard, type ShareCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
 import { MonthDots } from './MonthDots';
 import { monthName, monthPages, monthTotals, type MonthPage } from './pages';
+import { t, tx } from '../../i18n';
 
 /** Um dedo parado mais do que isto está a ler, e não a pedir a página seguinte. */
 const HOLD_MS = 260;
@@ -90,7 +91,7 @@ function Story({ recap, previous }: { recap: MonthRecap; previous: MonthRecap })
     <>
       <div
         className="story" data-tone={page?.tone ?? 'orange'} data-held={String(held || share !== null)}
-        role="group" aria-roledescription="story" aria-label={`O teu ${monthName(recap)}`}
+        role="group" aria-roledescription="story" aria-label={t('O teu {0}', monthName(recap))}
       >
         <div className="story-bars" aria-hidden="true">
           {Array.from({ length: total }, (_, index) => (
@@ -99,12 +100,12 @@ function Story({ recap, previous }: { recap: MonthRecap; previous: MonthRecap })
             </i>
           ))}
         </div>
-        <button type="button" className="story-close" aria-label="Fechar" onClick={close}><Icon name="close" /></button>
+        <button type="button" className="story-close" aria-label={t('Fechar')} onClick={close}><Icon name="close" /></button>
 
         {last ? null : (
           <>
-            <button type="button" className="story-back" aria-label="Página anterior" onClick={step(-1)} {...press} />
-            <button type="button" className="story-next" aria-label="Página seguinte" onClick={step(1)} {...press} />
+            <button type="button" className="story-back" aria-label={t('Página anterior')} onClick={step(-1)} {...press} />
+            <button type="button" className="story-next" aria-label={t('Página seguinte')} onClick={step(1)} {...press} />
           </>
         )}
 
@@ -164,18 +165,18 @@ function Ending({ recap, totals, onShare, onAgain, onClose }: {
 }): ReactElement {
   return (
     <>
-      <p className="story-eyebrow">{recap.over ? 'E foi assim' : 'Até agora'}</p>
-      <h1 className="story-big" data-words="true">O teu {monthName(recap)}</h1>
+      <p className="story-eyebrow">{recap.over ? t('E foi assim') : t('Até agora')}</p>
+      <h1 className="story-big" data-words="true">{tx('O teu {0}', monthName(recap))}</h1>
       <dl className="story-totals">
         {totals.map((item) => (
           <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>
         ))}
       </dl>
       <div className="story-actions">
-        <Button variant="primary" block icon="upload" label="Partilhar" onClick={onShare} />
+        <Button variant="primary" block icon="upload" label={t('Partilhar')} onClick={onShare} />
         <div>
-          <Button variant="ghost" label="Ver outra vez" onClick={onAgain} />
-          <Button variant="ghost" label="Fechar" onClick={onClose} />
+          <Button variant="ghost" label={t('Ver outra vez')} onClick={onAgain} />
+          <Button variant="ghost" label={t('Fechar')} onClick={onClose} />
         </div>
       </div>
     </>

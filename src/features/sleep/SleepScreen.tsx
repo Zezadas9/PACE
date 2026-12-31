@@ -26,14 +26,15 @@ import { Field, Input } from '../../ui/form';
 import { TimeField } from '../../ui/TimeField';
 import { PageHeader } from '../../ui/page';
 import { AskPace } from '../assistant/AskPace';
+import { t, tx } from '../../i18n';
 
 /** Cinco graus, com palavras: um número de 1 a 5 não diz o que significa. */
 const QUALITY = [
-  { value: 1, label: 'Péssima' },
-  { value: 2, label: 'Má' },
-  { value: 3, label: 'Assim-assim' },
-  { value: 4, label: 'Boa' },
-  { value: 5, label: 'Ótima' },
+  { value: 1, label: t('Péssima') },
+  { value: 2, label: t('Má') },
+  { value: 3, label: t('Assim-assim') },
+  { value: 4, label: t('Boa') },
+  { value: 5, label: t('Ótima') },
 ];
 
 function toNumber(raw: string): number | null {
@@ -63,15 +64,15 @@ export function SleepScreen(): ReactElement {
 
   const save = useCallback(() => {
     const saved = saveNight(repos, draft);
-    if (!saved) { toast('Escreve pelo menos uma coisa sobre a noite.'); return; }
+    if (!saved) { toast(t('Escreve pelo menos uma coisa sobre a noite.')); return; }
     feedback.play('complete');
-    toast('Noite registada.');
+    toast(t('Noite registada.'));
   }, [repos, draft, feedback, toast]);
 
   const remove = useCallback(() => {
     void (async () => {
       const ok = await confirm({
-        title: 'Apagar esta noite?', confirmLabel: 'Apagar', danger: true,
+        title: t('Apagar esta noite?'), confirmLabel: t('Apagar'), danger: true,
       });
       if (!ok) return;
       deleteNight(repos, today);
@@ -86,24 +87,24 @@ export function SleepScreen(): ReactElement {
   return (
     <Screen>
       <PageHeader
-        eyebrow="Descanso"
+        eyebrow={t('Descanso')}
         art="sono"
-        title="Sono"
-        subtitle="Como dormiste esta noite."
+        title={t('Sono')}
+        subtitle={t('Como dormiste esta noite.')}
       />
 
       <Card>
         <div className="grid-2">
-          <Field label="Deitei-me">
+          <Field label={t('Deitei-me')}>
             <TimeField
-              ariaLabel="Hora a que te deitaste"
+              ariaLabel={t('Hora a que te deitaste')}
               value={draft.bedtime ?? ''}
               onChange={(value) => patch({ bedtime: value || null })}
             />
           </Field>
-          <Field label="Acordei">
+          <Field label={t('Acordei')}>
             <TimeField
-              ariaLabel="Hora a que acordaste"
+              ariaLabel={t('Hora a que acordaste')}
               value={draft.wakeTime ?? ''}
               onChange={(value) => patch({ wakeTime: value || null })}
             />
@@ -113,11 +114,11 @@ export function SleepScreen(): ReactElement {
         {draft.bedtime && draft.wakeTime ? (
           <p className="t-sm muted" style={{ marginTop: 'var(--s-3)' }}>
             {duracao == null
-              ? 'Essas horas não fazem uma noite. Confere-as.'
-              : `Dormiste ${sleepText(duracao)}.`}
+              ? t('Essas horas não fazem uma noite. Confere-as.')
+              : t('Dormiste {0}.', sleepText(duracao))}
           </p>
         ) : (
-          <Field label="Ou só as horas que dormiste" hint="Se não souberes a que horas adormeceste.">
+          <Field label={t('Ou só as horas que dormiste')} hint={t('Se não souberes a que horas adormeceste.')}>
             <Input
               type="number"
               inputMode="decimal"
@@ -135,7 +136,7 @@ export function SleepScreen(): ReactElement {
         )}
       </Card>
 
-      <Field label="Como foi a noite">
+      <Field label={t('Como foi a noite')}>
         <div className="chips">
           {QUALITY.map((option) => (
             <button
@@ -155,7 +156,7 @@ export function SleepScreen(): ReactElement {
       </Field>
 
       <div className="grid-2">
-        <Field label="Acordei durante a noite" hint="Quantas vezes.">
+        <Field label={t('Acordei durante a noite')} hint={t('Quantas vezes.')}>
           <Input
             type="number"
             inputMode="numeric"
@@ -165,10 +166,10 @@ export function SleepScreen(): ReactElement {
             onChange={(value) => patch({ awakenings: toNumber(value) })}
           />
         </Field>
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={draft.notes ?? ''}
-            placeholder="Ex.: barulho na rua"
+            placeholder={t('Ex.: barulho na rua')}
             maxLength={120}
             onChange={(value) => patch({ notes: value || null })}
           />
@@ -177,12 +178,12 @@ export function SleepScreen(): ReactElement {
 
       <div className="live-actions">
         {model.today ? (
-          <Button variant="outline" block label="Apagar" onClick={remove} />
+          <Button variant="outline" block label={t('Apagar')} onClick={remove} />
         ) : null}
         <Button
           variant="primary"
           block
-          label={model.today ? 'Atualizar' : 'Registar'}
+          label={model.today ? t('Atualizar') : t('Registar')}
           onClick={save}
           disabled={!hasAnything(draft)}
         />
@@ -190,41 +191,40 @@ export function SleepScreen(): ReactElement {
 
       {model.week.nights > 0 ? (
         <section>
-          <SectionHeader title="Últimos 7 dias" />
+          <SectionHeader title={t('Últimos 7 dias')} />
           <Card variant="quiet">
             <div className="grid-2">
-              <Metric label="Média por noite" value={sleepText(model.week.averageMin)} />
+              <Metric label={t('Média por noite')} value={sleepText(model.week.averageMin)} />
               <Metric
-                label="Noites registadas"
+                label={t('Noites registadas')}
                 value={`${model.week.nights}`}
-                suffix="de 7"
+                suffix={t('de 7')}
               />
               <Metric
-                label="Noites de 7h ou mais"
+                label={t('Noites de 7h ou mais')}
                 value={`${model.week.goodNights}`}
-                suffix={model.week.measured > 0 ? `de ${model.week.measured}` : undefined}
+                suffix={model.week.measured > 0 ? t('de {0}', model.week.measured) : undefined}
               />
               <Metric
-                label="Qualidade média"
+                label={t('Qualidade média')}
                 value={model.week.averageQuality == null
                   ? '—'
                   : `${format.number(model.week.averageQuality, 1)}`}
-                suffix={model.week.averageQuality == null ? undefined : 'de 5'}
+                suffix={model.week.averageQuality == null ? undefined : t('de 5')}
               />
             </div>
 
             {model.week.bedtimeSpreadMin != null ? (
               <p className="t-sm muted-2" style={{ marginTop: 'var(--s-3)' }}>
                 {model.week.bedtimeSpreadMin <= 60
-                  ? 'Deitas-te sempre à mesma hora, com menos de uma hora de diferença.'
-                  : `A tua hora de deitar varia ${format.duration(model.week.bedtimeSpreadMin * 60)}. `
-                    + 'A regularidade conta tanto como o total.'}
+                  ? t('Deitas-te sempre à mesma hora, com menos de uma hora de diferença.')
+                  : t('A tua hora de deitar varia {0}. A regularidade conta tanto como o total.', format.duration(model.week.bedtimeSpreadMin * 60))}
               </p>
             ) : null}
 
             {model.week.measured < model.week.nights ? (
               <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>
-                A média só conta as {model.week.measured} noites com horas registadas.
+                {tx('A média só conta as {0} noites com horas registadas.', model.week.measured)}
               </p>
             ) : null}
           </Card>
@@ -232,12 +232,12 @@ export function SleepScreen(): ReactElement {
       ) : null}
 
       <section>
-        <SectionHeader title="Histórico" />
+        <SectionHeader title={t('Histórico')} />
         {model.recent.length === 0 ? (
           <EmptyState
             brand="sono"
-            title="Ainda sem noites"
-            body="Regista a primeira acima. Ao fim de uma semana já dá para ver um padrão."
+            title={t('Ainda sem noites')}
+            body={t('Regista a primeira acima. Ao fim de uma semana já dá para ver um padrão.')}
           />
         ) : (
           <Card variant="flush">
@@ -254,8 +254,8 @@ export function SleepScreen(): ReactElement {
                       entry.quality != null
                         ? QUALITY.find((q) => q.value === entry.quality)?.label ?? null
                         : null,
-                      entry.awakenings ? `${entry.awakenings}× acordado` : null,
-                    ].filter(Boolean).join(' · ') || 'Sem detalhes'}
+                      entry.awakenings ? t('acordaste {0}×', entry.awakenings) : null,
+                    ].filter(Boolean).join(' · ') || t('Sem detalhes')}
                     trail={sleepText(minutos)}
                     data-good={minutos != null && minutos >= RECOMMENDED_MIN ? 'true' : undefined}
                   />
@@ -268,16 +268,14 @@ export function SleepScreen(): ReactElement {
 
       <Card variant="quiet">
         <p className="t-sm muted">
-          Isto é um diário, não uma medição: os números são os que escreves. Quando a
-          PACE tiver ligação ao Health ou ao Health Connect, passa a ler as noites
-          sozinha — e a categoria já está no ecrã de autorizações à espera disso.
+          {t('Isto é um diário, não uma medição: os números são os que escreves. Quando a PACE tiver ligação ao Health ou ao Health Connect, passa a ler as noites sozinha — e a categoria já está no ecrã de autorizações à espera disso.')}
         </p>
       </Card>
 
       <AskPace questions={[
-        'Como tenho dormido?',
-        'Cria-me uma rotina de sono',
-        'O meu sono está a afetar os treinos?',
+        t('Como tenho dormido?'),
+        t('Cria-me uma rotina de sono'),
+        t('O meu sono está a afetar os treinos?'),
       ]} />
     </Screen>
   );

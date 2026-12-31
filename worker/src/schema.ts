@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { LANGUAGES } from './linguas';
 import { MAX_LINK_CHARS, MAX_LINKS } from './links';
 
 /* --- Pedido ------------------------------------------------------------------ */
@@ -159,6 +160,8 @@ export const requestSchema = z.object({
   links: z.array(z.string().max(MAX_LINK_CHARS)).max(MAX_LINKS).default([]),
   /** A conta de quem pede, para o limite ser por pessoa. Nunca chega ao modelo. */
   account: z.object({ id: z.string().max(64), token: z.string().max(128) }).nullable().default(null),
+  /** A língua da aplicação. Quem não a diz é uma versão antiga, em português. */
+  language: z.enum(LANGUAGES).catch('pt'),
 });
 
 export type CoachRequest = z.infer<typeof requestSchema>;

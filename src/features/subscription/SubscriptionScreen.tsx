@@ -37,30 +37,31 @@ import { Row, Rows } from '../../ui/data';
 import type { BrandIconName } from '../../ui/BrandIcon';
 import { CreateAccountSheet } from '../account/CreateAccountSheet';
 import { JoinAccountSheet } from '../account/JoinAccountSheet';
+import { t } from '../../i18n';
 
 /** O que as duas juntam. Tudo isto é a IA, que custa dinheiro a cada pergunta. */
 const FEATURES: ReadonlyArray<{ brand: BrandIconName; title: string; sub: string }> = [
-  { brand: 'ia', title: 'Treinador com IA', sub: 'Pergunta o que quiseres, com fotografias e ficheiros' },
-  { brand: 'treinos', title: 'Treinos à tua medida', sub: 'Dizes o que queres, e ele monta o treino' },
-  { brand: 'corrida', title: 'Planos de corrida', sub: 'Semana a semana, até à distância que queres' },
-  { brand: 'refeicoes', title: 'Fotografia do prato', sub: 'Uma estimativa das calorias, e tu confirmas as quantidades' },
-  { brand: 'agenda', title: 'Horários por fotografia', sub: 'Da escola ou do trabalho para a agenda' },
-  { brand: 'estatisticas', title: 'Conselhos com os teus dados', sub: 'Sono, treino e alimentação' },
+  { brand: 'ia', title: t('Treinador com IA'), sub: t('Pergunta o que quiseres, com fotografias e ficheiros') },
+  { brand: 'treinos', title: t('Treinos à tua medida'), sub: t('Dizes o que queres, e ele monta o treino') },
+  { brand: 'corrida', title: t('Planos de corrida'), sub: t('Semana a semana, até à distância que queres') },
+  { brand: 'refeicoes', title: t('Fotografia do prato'), sub: t('Uma estimativa das calorias, e tu confirmas as quantidades') },
+  { brand: 'agenda', title: t('Horários por fotografia'), sub: t('Da escola ou do trabalho para a agenda') },
+  { brand: 'estatisticas', title: t('Conselhos com os teus dados'), sub: t('Sono, treino e alimentação') },
 ];
 
 const PLANS: Record<Plan, { name: string; price: string; body: string; extras: string[] }> = {
   premium: {
-    name: 'PACE Premium', price: PRICE, body: `${PREMIUM_QUESTIONS} perguntas à IA por mês.`, extras: [],
+    name: t('PACE Premium'), price: PRICE, body: t('{0} perguntas à IA por mês.', PREMIUM_QUESTIONS), extras: [],
   },
   max: {
-    name: 'PACE Max',
+    name: t('PACE Max'),
     price: MAX_PRICE,
-    body: 'Tudo o que a premium tem, e mais:',
+    body: t('Tudo o que a premium tem, e mais:'),
     // Os limites vão escritos: chamar "sem limites" a isto seria mentira.
     extras: [
-      `${MAX_QUESTIONS} perguntas por mês com a IA mais forte.`,
-      `Depois dessas, continuas com uma IA mais simples, até ${MAX_SIMPLE_QUESTIONS} por dia.`,
-      'Todas as semanas, um resumo dos teus treinos, sono e alimentação, com o que mudar a seguir.',
+      t('{0} perguntas por mês com a IA mais forte.', MAX_QUESTIONS),
+      t('Depois dessas, continuas com uma IA mais simples, até {0} por dia.', MAX_SIMPLE_QUESTIONS),
+      t('Todas as semanas, um resumo dos teus treinos, sono e alimentação, com o que mudar a seguir.'),
     ],
   },
 };
@@ -70,23 +71,23 @@ function headline(
   state: LicenceSettings['state'], name: string, days: number | null, questions: string | null,
 ): { title: string; body: string } {
   if (state === 'lifetime') {
-    return { title: `A ${name} é tua`, body: questions ?? 'Para sempre, e sem pagar.' };
+    return { title: t('A {0} é tua', name), body: questions ?? t('Para sempre, e sem pagar.') };
   }
   if (state === 'paid') {
-    return { title: `Tens a ${name}`, body: questions ?? 'Obrigado por assinares.' };
+    return { title: t('Tens a {0}', name), body: questions ?? t('Obrigado por assinares.') };
   }
   if (state === 'trial') {
     return {
-      title: days === 1 ? 'Falta 1 dia de experiência' : `Faltam ${days ?? 0} dias de experiência`,
-      body: `Depois ficas com a versão normal, que é grátis. ${questions ?? ''}`.trim(),
+      title: days === 1 ? t('Falta 1 dia de experiência') : t('Faltam {0} dias de experiência', days ?? 0),
+      body: t('Depois ficas com a versão normal, que é grátis. {0}', questions ?? '').trim(),
     };
   }
   if (state === 'unmanaged') {
-    return { title: 'Sem assinatura', body: 'Esta cópia da PACE não tem pagamentos configurados.' };
+    return { title: t('Sem assinatura'), body: t('Esta cópia da PACE não tem pagamentos configurados.') };
   }
   return {
-    title: 'Junta a IA à PACE',
-    body: 'Tens a versão normal, que é grátis. A premium junta-lhe um treinador com IA.',
+    title: t('Junta a IA à PACE'),
+    body: t('Tens a versão normal, que é grátis. A premium junta-lhe um treinador com IA.'),
   };
 }
 
@@ -94,21 +95,21 @@ function headline(
 function terms(licence: LicenceSettings): string {
   const date = (value: string): string => longDate(value.slice(0, 10));
   if (licence.state !== 'paid') {
-    return 'IVA incluído. Cancelas quando quiseres, e ficas com o que já pagaste até ao fim do mês.';
+    return t('IVA incluído. Cancelas quando quiseres, e ficas com o que já pagaste até ao fim do mês.');
   }
-  if (licence.endsAt) return `Cancelada. Podes usar até ${date(licence.endsAt)}.`;
-  return licence.renewsAt ? `Renova a ${date(licence.renewsAt)}.` : 'A assinatura está em dia.';
+  if (licence.endsAt) return t('Cancelada. Podes usar até {0}.', date(licence.endsAt));
+  return licence.renewsAt ? t('Renova a {0}.', date(licence.renewsAt)) : t('A assinatura está em dia.');
 }
 
 function elsewhere(paid: boolean, hasAccount: boolean): string {
   if (paid) {
     return hasAccount
-      ? 'A assinatura está na tua conta PACE. Entra com o teu código noutro telemóvel, e ela vai contigo.'
-      : 'A assinatura está só neste telemóvel. Cria uma conta para não a perderes se mudares de telemóvel.';
+      ? t('A assinatura está na tua conta PACE. Entra com o teu código noutro telemóvel, e ela vai contigo.')
+      : t('A assinatura está só neste telemóvel. Cria uma conta para não a perderes se mudares de telemóvel.');
   }
   return hasAccount
-    ? 'Já assinaste noutro telemóvel com esta conta? A assinatura também serve aqui.'
-    : 'Já assinaste noutro telemóvel? Entra na tua conta e a assinatura vem com ela.';
+    ? t('Já assinaste noutro telemóvel com esta conta? A assinatura também serve aqui.')
+    : t('Já assinaste noutro telemóvel? Entra na tua conta e a assinatura vem com ela.');
 }
 
 export function SubscriptionScreen(): ReactElement {
@@ -151,31 +152,31 @@ export function SubscriptionScreen(): ReactElement {
   const buy = (plan: Plan): void => run(async () => {
     const result = await startCheckout(repos, platform, plan);
     if (typeof result === 'object') window.location.assign(result.url);
-    else if (result === 'paid') toast('Já tens essa versão.');
-    else toast('Não consegui abrir o pagamento. Tenta daqui a pouco.', 4000);
+    else if (result === 'paid') toast(t('Já tens essa versão.'));
+    else toast(t('Não consegui abrir o pagamento. Tenta daqui a pouco.'), 4000);
   });
 
   const manage = (): void => run(async () => {
     const url = await manageUrl(repos, platform);
     if (url) window.location.assign(url);
-    else toast('Não consegui abrir a página do Stripe. Tenta daqui a pouco.', 4000);
+    else toast(t('Não consegui abrir a página do Stripe. Tenta daqui a pouco.'), 4000);
   });
 
   const check = (missing: string): void => run(async () => {
     const now = await syncLicence(repos, platform);
-    toast(now.state === 'paid' ? `Já tens a ${planName(now)}. Obrigado!` : missing, 4000);
+    toast(now.state === 'paid' ? t('Já tens a {0}. Obrigado!', planName(now)) : missing, 4000);
   });
 
   const redeem = (): void => run(async () => {
     const outcome = await redeemCode(repos, platform, code);
     if (outcome === 'ok') {
-      toast(`A ${planName(repos.settings.get().licence)} é tua.`);
+      toast(t('A {0} é tua.', planName(repos.settings.get().licence)));
       navigate(DEFAULT_PATH);
       return;
     }
     toast(outcome === 'invalid'
-      ? 'Esse código não serve. Confirma se está bem escrito.'
-      : 'Não cheguei ao servidor. Tenta outra vez daqui a pouco.', 4000);
+      ? t('Esse código não serve. Confirma se está bem escrito.')
+      : t('Não cheguei ao servidor. Tenta outra vez daqui a pouco.'), 4000);
   });
 
   const backup = useCallback(() => {
@@ -200,7 +201,7 @@ export function SubscriptionScreen(): ReactElement {
 
   return (
     <Screen>
-      <PageHeader eyebrow="Assinatura" title={title} subtitle={body} art="ia" />
+      <PageHeader eyebrow={t('Assinatura')} title={title} subtitle={body} art="ia" />
 
       {selling ? plans.map((plan) => {
         const { name, price, body: what, extras } = PLANS[plan];
@@ -216,8 +217,8 @@ export function SubscriptionScreen(): ReactElement {
             {mine ? <p className="t-sm muted" style={{ marginTop: 'var(--s-3)' }}>{terms(licence)}</p> : null}
             {mine && licence.canManage ? (
               <div className="stack stack-3" style={{ marginTop: 'var(--s-4)' }}>
-                <Button variant="outline" block disabled={busy} label="Gerir ou cancelar" onClick={manage} />
-                <p className="t-sm muted-2">Abre a página do Stripe: cartão, faturas e cancelamento.</p>
+                <Button variant="outline" block disabled={busy} label={t('Gerir ou cancelar')} onClick={manage} />
+                <p className="t-sm muted-2">{t('Abre a página do Stripe: cartão, faturas e cancelamento.')}</p>
               </div>
             ) : null}
             {!mine && licence.canBuy ? (
@@ -226,12 +227,12 @@ export function SubscriptionScreen(): ReactElement {
                   variant={plan === 'premium' ? 'primary' : 'outline'}
                   block
                   disabled={busy}
-                  label={`${paid ? 'Mudar para' : 'Assinar'} a ${plan === 'max' ? 'Max' : 'premium'}`}
+                  label={t('{0} a {1}', paid ? t('Mudar para') : t('Assinar'), plan === 'max' ? t('Max') : 'premium')}
                   onClick={() => buy(plan)}
                 />
                 {paid ? (
                   <p className="t-sm muted-2" style={{ marginTop: 'var(--s-3)' }}>
-                    A página do Stripe diz quanto pagas agora, e só muda depois de confirmares lá.
+                    {t('A página do Stripe diz quanto pagas agora, e só muda depois de confirmares lá.')}
                   </p>
                 ) : null}
               </div>
@@ -247,15 +248,14 @@ export function SubscriptionScreen(): ReactElement {
               variant="outline"
               block
               disabled={busy}
-              label="Já paguei"
-              onClick={() => check('Ainda não vejo o pagamento. Espera um minuto e tenta outra vez.')}
+              label={t('Já paguei')}
+              onClick={() => check(t('Ainda não vejo o pagamento. Espera um minuto e tenta outra vez.'))}
             />
           ) : null}
           <p className="t-sm muted-2">
             {licence.canBuy
-              ? `${terms(licence)} Pagas na página do Stripe, e a PACE nunca vê o teu cartão. `
-                + 'Se tiveres um código de desconto, é lá que o escreves.'
-              : 'A loja ainda não está aberta. Assim que estiver, o botão aparece aqui.'}
+              ? t('{0} Pagas na página do Stripe, e a PACE nunca vê o teu cartão. Se tiveres um código de desconto, é lá que o escreves.', terms(licence))
+              : t('A loja ainda não está aberta. Assim que estiver, o botão aparece aqui.')}
           </p>
         </div>
       ) : null}
@@ -263,19 +263,17 @@ export function SubscriptionScreen(): ReactElement {
       {selling ? (
         <>
           <section>
-            <SectionHeader title={paid ? 'O que tens' : plans.length > 1 ? 'O que as duas juntam' : 'O que a premium junta'} />
+            <SectionHeader title={paid ? t('O que tens') : plans.length > 1 ? t('O que as duas juntam') : t('O que a premium junta')} />
             <Card variant="flush">
               <Rows>{FEATURES.map((item) => <Row key={item.title} {...item} />)}</Rows>
             </Card>
           </section>
           {!paid ? (
             <section>
-              <SectionHeader title="Na versão normal, grátis" />
+              <SectionHeader title={t('Na versão normal, grátis')} />
               <Card>
                 <p className="t-sm muted">
-                  Agenda, hábitos e sequência. Treinos com figuras e voz. Corridas com GPS e mapa.
-                  Refeições com código de barras. Sono, conquistas e música. Conta e cópia de
-                  segurança.
+                  {t('Agenda, hábitos e sequência. Treinos com figuras e voz. Corridas com GPS e mapa. Refeições com código de barras. Sono, conquistas e música. Conta e cópia de segurança.')}
                 </p>
               </Card>
             </section>
@@ -285,20 +283,20 @@ export function SubscriptionScreen(): ReactElement {
 
       {selling && platform.account.available() ? (
         <section>
-          <SectionHeader title="Noutro telemóvel" />
+          <SectionHeader title={t('Noutro telemóvel')} />
           <Card>
             <div className="stack stack-4">
               <p className="t-sm muted">{elsewhere(paid, hasAccount)}</p>
               {paid && !hasAccount ? (
-                <Button variant="outline" block label="Criar conta" onClick={() => setSheet('create')} />
+                <Button variant="outline" block label={t('Criar conta')} onClick={() => setSheet('create')} />
               ) : null}
               {!paid && !hasAccount ? (
-                <Button variant="outline" block label="Entrar na minha conta" onClick={() => setSheet('join')} />
+                <Button variant="outline" block label={t('Entrar na minha conta')} onClick={() => setSheet('join')} />
               ) : null}
               {!paid && hasAccount ? (
                 <Button
-                  variant="outline" block disabled={busy} label="Procurar a assinatura"
-                  onClick={() => check('Esta conta ainda não tem uma assinatura.')}
+                  variant="outline" block disabled={busy} label={t('Procurar a assinatura')}
+                  onClick={() => check(t('Esta conta ainda não tem uma assinatura.'))}
                 />
               ) : null}
             </div>
@@ -309,17 +307,17 @@ export function SubscriptionScreen(): ReactElement {
       {/* Quem já tem a premium por código ainda pode escrever o da Max. */}
       {!paid && state !== 'unmanaged' && !(lifetime && current === 'max') ? (
         <section>
-          <SectionHeader title="Tens um código de acesso?" />
+          <SectionHeader title={t('Tens um código de acesso?')} />
           <Card>
             <div className="stack stack-4">
-              <Field label="Código" hint="Só para quem recebeu um da PACE.">
-                <Input value={code} placeholder="Escreve aqui" maxLength={64} onChange={setCode} />
+              <Field label={t('Código')} hint={t('Só para quem recebeu um da PACE.')}>
+                <Input value={code} placeholder={t('Escreve aqui')} maxLength={64} onChange={setCode} />
               </Field>
               <Button
                 variant="outline"
                 block
                 disabled={busy || code.trim() === ''}
-                label="Usar o código"
+                label={t('Usar o código')}
                 onClick={redeem}
               />
             </div>
@@ -328,19 +326,18 @@ export function SubscriptionScreen(): ReactElement {
       ) : null}
 
       <section>
-        <SectionHeader title="Os teus dados" />
+        <SectionHeader title={t('Os teus dados')} />
         <Card>
           <p className="t-sm muted">
-            Tudo o que escreveste está guardado neste telemóvel e continua teu, com assinatura
-            ou sem ela. Podes levá-lo contigo a qualquer momento.
+            {t('Tudo o que escreveste está guardado neste telemóvel e continua teu, com assinatura ou sem ela. Podes levá-lo contigo a qualquer momento.')}
           </p>
           <div style={{ marginTop: 'var(--s-4)' }}>
-            <Button variant="ghost" icon="download" label="Exportar cópia de segurança" onClick={backup} />
+            <Button variant="ghost" icon="download" label={t('Exportar cópia de segurança')} onClick={backup} />
           </div>
         </Card>
       </section>
 
-      <Button variant="ghost" block label="Voltar" onClick={() => navigate(DEFAULT_PATH)} />
+      <Button variant="ghost" block label={t('Voltar')} onClick={() => navigate(DEFAULT_PATH)} />
 
       {sheet === 'create' ? <CreateAccountSheet onClose={() => setSheet(null)} /> : null}
       {sheet === 'join' ? (
@@ -349,7 +346,7 @@ export function SubscriptionScreen(): ReactElement {
           onClose={() => setSheet(null)}
           onDone={() => {
             setSheet(null);
-            check('Entraste na conta, mas ela ainda não tem uma assinatura.');
+            check(t('Entraste na conta, mas ela ainda não tem uma assinatura.'));
           }}
         />
       ) : null}

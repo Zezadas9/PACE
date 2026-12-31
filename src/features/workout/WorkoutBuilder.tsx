@@ -21,10 +21,11 @@ import { Field, Input } from '../../ui/form';
 import { TimeField } from '../../ui/TimeField';
 import { PlaylistField } from '../music/PlaylistField';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 /** Whole minutes read better than "1.5 min"; anything else stays in seconds. */
 function countLabel(count: number): string {
-  return count === 1 ? '1 exercício' : `${count} exercícios`;
+  return count === 1 ? t('1 exercício') : t('{0} exercícios', count);
 }
 
 function restLabel(seconds: number): string {
@@ -77,11 +78,11 @@ export function WorkoutBuilder({
 
   const save = (): void => {
     if (!draft.title.trim()) {
-      setError('Dá um nome ao treino.');
+      setError(t('Dá um nome ao treino.'));
       return;
     }
     if (draft.blocks.every((block) => !block.exerciseName.trim())) {
-      setError('Adiciona pelo menos um exercício.');
+      setError(t('Adiciona pelo menos um exercício.'));
       return;
     }
     onSave(draft);
@@ -89,17 +90,17 @@ export function WorkoutBuilder({
 
   return (
     <Sheet
-      title={draft.id ? 'Editar treino' : 'Novo treino'}
+      title={draft.id ? t('Editar treino') : t('Novo treino')}
       subtitle={countLabel(draft.blocks.filter((b) => b.exerciseName.trim()).length)}
       onClose={onClose}
       footer={
         <>
           {onArchive ? (
-            <Button variant="outline" label="Arquivar" onClick={onArchive} />
+            <Button variant="outline" label={t('Arquivar')} onClick={onArchive} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
@@ -108,14 +109,14 @@ export function WorkoutBuilder({
           <Input
             id="wk-title"
             value={draft.title}
-            placeholder="Nome do treino"
+            placeholder={t('Nome do treino')}
             maxLength={60}
             invalid={!!error}
             onChange={(value) => patch({ title: value })}
           />
         </Field>
 
-        <Field label="Tipo">
+        <Field label={t('Tipo')}>
           <div className="chips">
             {WORKOUT_TYPE_OPTIONS.map((option) => (
               <Chip
@@ -129,7 +130,7 @@ export function WorkoutBuilder({
         </Field>
 
         <div className="grid-2">
-          <Field label="Duração estimada">
+          <Field label={t('Duração estimada')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -141,34 +142,34 @@ export function WorkoutBuilder({
               onChange={(value) => patch({ estimatedMin: toNumber(value) })}
             />
           </Field>
-          <Field label="Exercícios">
+          <Field label={t('Exercícios')}>
             <div className="input" style={{ display: 'flex', alignItems: 'center' }}>
               {draft.blocks.length}
             </div>
           </Field>
         </div>
 
-        <Field label="Descrição">
+        <Field label={t('Descrição')}>
           <Input
             value={draft.description ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={160}
             onChange={(value) => patch({ description: value || null })}
           />
         </Field>
 
-        <Field label="Dias da semana" hint="Deixa vazio para um plano sem dia marcado.">
+        <Field label={t('Dias da semana')} hint={t('Deixa vazio para um plano sem dia marcado.')}>
           <WeekdayPicker
             value={draft.weekdays}
             onChange={(weekdays) => patch({ weekdays })}
           />
         </Field>
 
-        <Field label="Hora" hint="Opcional. Com hora, o treino entra no teu dia.">
+        <Field label={t('Hora')} hint={t('Opcional. Com hora, o treino entra no teu dia.')}>
           <TimeField
             value={draft.timeOfDay ?? ''}
             placeholder="18:00"
-            ariaLabel="Hora do treino"
+            ariaLabel={t('Hora do treino')}
             onChange={(value) => patch({ timeOfDay: value || null })}
           />
         </Field>
@@ -200,7 +201,7 @@ export function WorkoutBuilder({
                   variant="outline"
                   block
                   icon="plus"
-                  label={`Adicionar a ${section.label.toLowerCase()}`}
+                  label={t('Adicionar a {0}', section.label.toLowerCase())}
                   onClick={() => addBlock(section.id)}
                 />
               </div>
@@ -208,7 +209,7 @@ export function WorkoutBuilder({
           })
         ) : (
           <div className="stack stack-3">
-            <p className="t-eyebrow">Exercícios</p>
+            <p className="t-eyebrow">{t('Exercícios')}</p>
             {draft.blocks.map((block, index) => (
               <BlockEditor
                 key={block.id}
@@ -223,7 +224,7 @@ export function WorkoutBuilder({
               variant="outline"
               block
               icon="plus"
-              label="Adicionar exercício"
+              label={t('Adicionar exercício')}
               onClick={() => addBlock()}
             />
           </div>
@@ -248,7 +249,7 @@ function BlockEditor({
         <span className="block-index" aria-hidden="true">{index + 1}</span>
         <Input
           value={block.exerciseName}
-          placeholder="Nome do exercício"
+          placeholder={t('Nome do exercício')}
           maxLength={60}
           onChange={(value) => onChange({ exerciseName: value })}
         />
@@ -256,7 +257,7 @@ function BlockEditor({
           <button
             type="button"
             className="btn-icon"
-            aria-label={`Remover exercício ${index + 1}`}
+            aria-label={t('Remover exercício {0}', index + 1)}
             onClick={onRemove}
           >
             <Icon name="close" />
@@ -266,21 +267,21 @@ function BlockEditor({
 
       <div className="block-grid">
         <NumberCell
-          label="Séries"
+          label={t('Séries')}
           value={block.sets}
           min={1}
           max={20}
           onChange={(value) => onChange({ sets: Math.max(1, value ?? 1) })}
         />
         <NumberCell
-          label="Reps"
+          label={t('Reps')}
           value={block.reps}
           min={1}
           max={999}
           onChange={(value) => onChange({ reps: value })}
         />
         <NumberCell
-          label="Carga"
+          label={t('Carga')}
           unit="kg"
           value={block.loadKg}
           min={0}
@@ -289,7 +290,7 @@ function BlockEditor({
           onChange={(value) => onChange({ loadKg: value })}
         />
         <NumberCell
-          label="Duração"
+          label={t('Duração')}
           unit="s"
           value={block.durationSec}
           min={0}
@@ -300,7 +301,7 @@ function BlockEditor({
       </div>
 
       <div className="stack stack-2">
-        <span className="cell-label">Descanso</span>
+        <span className="cell-label">{t('Descanso')}</span>
         <div className="chips-scroll">
           {REST_PRESETS.map((seconds) => (
             <Chip
@@ -311,7 +312,7 @@ function BlockEditor({
             />
           ))}
           <Chip
-            label="Sem descanso"
+            label={t('Sem descanso')}
             pressed={block.restSec == null || block.restSec === 0}
             onClick={() => onChange({ restSec: null })}
           />
@@ -320,7 +321,7 @@ function BlockEditor({
 
       <Input
         value={block.note ?? ''}
-        placeholder="Notas do exercício"
+        placeholder={t('Notas do exercício')}
         maxLength={120}
         onChange={(value) => onChange({ note: value || null })}
       />

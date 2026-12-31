@@ -17,6 +17,7 @@
  */
 
 import { z } from 'zod';
+import type { Language } from './linguas';
 
 const SEARCH_URL = 'https://search.openfoodfacts.org/search';
 const PRODUCT_URL = 'https://world.openfoodfacts.org/api/v2/product';
@@ -71,8 +72,8 @@ function servingOf(product: Record<string, unknown>): number | null {
 }
 
 /** O nome pode vir em varios campos e em varias linguas. Vale o primeiro. */
-function nameOf(product: Record<string, unknown>): string | null {
-  for (const key of ['product_name_pt', 'product_name', 'generic_name_pt', 'generic_name']) {
+function nameOf(product: Record<string, unknown>, language: Language): string | null {
+  for (const key of [`product_name_${language}`, 'product_name', `generic_name_${language}`, 'generic_name']) {
     const raw = product[key];
     if (typeof raw === 'string' && raw.trim().length > 0) return raw.trim().slice(0, 80);
   }
@@ -101,9 +102,9 @@ const NO_VALUES = {
  */
 export function toFood(
   product: Record<string, unknown>,
-  { evenWithoutValues = false } = {},
+  { evenWithoutValues = false, language = 'pt' as Language } = {},
 ): FoodResult | null {
-  const name = nameOf(product);
+  const name = nameOf(product, language);
   if (!name) return null;
 
   const n = (product.nutriments ?? {}) as Record<string, unknown>;
@@ -190,10 +191,10 @@ export interface FoodError {
 }
 
 /** Os campos que interessam. Pedir tudo trazia megabytes por pesquisa. */
-const FIELDS = [
-  'code', 'product_name', 'product_name_pt', 'generic_name', 'generic_name_pt',
+const fieldsIn = (language: Language): string => encodeURIComponent([
+  'code', 'product_name', `product_name_${language}`, 'generic_name', `generic_name_${language}`,
   'brands', 'nutriments', 'serving_quantity', 'serving_quantity_unit', 'product_quantity_unit',
-].join(',');
+].join(','));
 
 /**
  * Folga para a base de dados responder.
@@ -246,19 +247,19 @@ async function fetchJson(url: string): Promise<unknown | null> {
   }
 }
 
-export async function searchFoods(query: string): Promise<FoodSuccess | FoodError> {
+export async function searchFoods(query: string, language: Language = 'pt'): Promise<FoodSuccess | FoodError> {
   const term = query.trim().slice(0, MAX_QUERY_CHARS);
   if (term.length < 2) return { ok: true, foods: [] };
 
   try {
     const url = `${SEARCH_URL}?q=${encodeURIComponent(term)}`
-      + `&page_size=${MAX_RESULTS}&fields=${encodeURIComponent(FIELDS)}`;
+      + `&page_size=${MAX_RESULTS}&fields=${fieldsIn(language)}`;
     const payload = await fetchJson(url) as { hits?: unknown[] } | null;
 
     const hits = Array.isArray(payload?.hits) ? payload.hits : [];
     const foods = hits
       .filter((hit): hit is Record<string, unknown> => !!hit && typeof hit === 'object')
-      .map((hit) => toFood(hit))
+      .map((hit) => toFood(hit, { language }))
       .filter((food): food is FoodResult => food != null);
 
     return { ok: true, foods: dedupe(foods).slice(0, MAX_RESULTS) };
@@ -269,18 +270,18 @@ export async function searchFoods(query: string): Promise<FoodSuccess | FoodErro
   }
 }
 
-export async function foodByBarcode(barcode: string): Promise<FoodSuccess | FoodError> {
+export async function foodByBarcode(barcode: string, language: Language = 'pt'): Promise<FoodSuccess | FoodError> {
   const code = barcode.replace(/[^0-9]/g, '').slice(0, 20);
   if (code.length < 8) return { ok: true, foods: [] };
 
   try {
     const payload = await fetchJson(
-      `${PRODUCT_URL}/${code}?fields=${encodeURIComponent(FIELDS)}`,
+      `${PRODUCT_URL}/${code}?fields=${fieldsIn(language)}`,
     ) as { product?: Record<string, unknown>; status?: number } | null;
 
     // Um codigo que nao existe nao e uma falha: e uma resposta vazia.
     if (!payload?.product) return { ok: true, foods: [] };
-    const food = toFood({ code, ...payload.product }, { evenWithoutValues: true });
+    const food = toFood({ code, ...payload.product }, { evenWithoutValues: true, language });
     return { ok: true, foods: food ? [food] : [] };
   } catch {
     return { ok: false, failure: 'unavailable' };

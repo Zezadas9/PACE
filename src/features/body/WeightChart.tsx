@@ -11,6 +11,7 @@ import type { DayKey } from '../../core/types';
 import { fromKey, shortDate } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
 import { scaleOf } from '../../domain/body';
+import { t } from '../../i18n';
 
 export interface ChartPoint {
   date: DayKey;
@@ -64,7 +65,7 @@ export function WeightChart({ points, unit, selected, onSelect }: {
         ))}
         <div
           ref={plot} className="weight-area" tabIndex={0} role="slider"
-          aria-label="Peso ao longo do tempo" aria-valuemin={0} aria-valuemax={last} aria-valuenow={at}
+          aria-label={t('Peso ao longo do tempo')} aria-valuemin={0} aria-valuemax={last} aria-valuenow={at}
           aria-valuetext={`${shortDate(current.date)}: ${format.number(current.value)} ${unit}`}
           onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => onSelect(null)} onKeyDown={onKey}
           onBlur={() => onSelect(null)}

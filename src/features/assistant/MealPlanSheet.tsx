@@ -16,6 +16,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Button, IconButton } from '../../ui/primitives';
 import { Input } from '../../ui/form';
 import { asText, itemKcal, toQuantity, unitText } from '../nutrition/foodRows';
+import { t, tx } from '../../i18n';
 
 export function MealPlanSheet({
   draft, onConfirm, onClose,
@@ -44,14 +45,14 @@ export function MealPlanSheet({
   return (
     <Sheet
       title={MEAL_LABELS[draft.type]}
-      subtitle="As quantidades estão certas?"
+      subtitle={t('As quantidades estão certas?')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           <Button
             variant="primary"
-            label="Registar"
+            label={t('Registar')}
             disabled={items.length === 0 || items.some(({ item }) => item.quantity === 0)}
             onClick={() => onConfirm({ ...draft, items: items.map(({ item }) => item) })}
           />
@@ -62,10 +63,9 @@ export function MealPlanSheet({
         <div className="portion-total" aria-live="polite">
           <p className="t-display">{unknown === items.length ? '—' : format.number(Math.round(total), 0)}</p>
           <p className="t-sm muted-2">
-            kcal, mais ou menos
-            {unknown > 0 && unknown < items.length
-              ? ` (${unknown === 1 ? 'falta 1 alimento' : `faltam ${unknown} alimentos`} sem valores)`
-              : ''}
+            {tx('kcal, mais ou menos{0}', unknown > 0 && unknown < items.length
+              ? t(' ({0} sem valores)', unknown === 1 ? t('falta 1 alimento') : t('faltam {0} alimentos', unknown))
+              : '')}
           </p>
         </div>
 
@@ -80,25 +80,25 @@ export function MealPlanSheet({
                 <div className="row row-between">
                   <div className="grow">
                     <p className="title">{item.foodName}</p>
-                    <p className="t-sm muted">{kcal == null ? 'Sem calorias conhecidas' : format.kcal(kcal)}</p>
+                    <p className="t-sm muted">{kcal == null ? t('Sem calorias conhecidas') : format.kcal(kcal)}</p>
                   </div>
                   <IconButton
                     icon="trash"
-                    label={`Tirar ${item.foodName}`}
+                    label={t('Tirar {0}', item.foodName)}
                     onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
                   />
                 </div>
                 <div className="meal-amount">
-                  <IconButton icon="minus" label={`Menos ${item.foodName}`} onClick={() => bump(-step)} />
+                  <IconButton icon="minus" label={t('Menos {0}', item.foodName)} onClick={() => bump(-step)} />
                   <Input
                     type="text"
                     inputMode="decimal"
                     value={rows[index]!.raw}
                     maxLength={6}
-                    ariaLabel={`Quantidade de ${item.foodName}`}
+                    ariaLabel={t('Quantidade de {0}', item.foodName)}
                     onChange={(value) => write(index, value.replace(/[^\d.,]/g, ''))}
                   />
-                  <IconButton icon="plus" label={`Mais ${item.foodName}`} onClick={() => bump(step)} />
+                  <IconButton icon="plus" label={t('Mais {0}', item.foodName)} onClick={() => bump(step)} />
                   <span className="t-sm muted">{unitText(item.quantity, item.unit)}</span>
                 </div>
               </div>

@@ -13,6 +13,7 @@ import {
 import { clock } from '../workout/useTicker';
 import { Icon } from '../../ui/Icon';
 import type { Voice } from './useVoice';
+import { t } from '../../i18n';
 
 /**
  * Diz as frases das fases à medida que o tempo passa.
@@ -93,20 +94,20 @@ export function RunGuideCard({
     : null;
 
   const eyebrow = done
-    ? 'Plano de hoje'
+    ? t('Plano de hoje')
     : phase.series != null
-      ? `Série ${phase.series} de ${phase.seriesTotal}`
+      ? t('Série {0} de {1}', phase.series, phase.seriesTotal)
       : phase.seriesTotal
-        ? `${phase.seriesTotal} séries hoje`
-        : 'Plano de hoje';
+        ? t('{0} séries hoje', phase.seriesTotal)
+        : t('Plano de hoje');
 
   const after = done
-    ? 'Carrega em terminar para a guardar.'
+    ? t('Carrega em terminar para a guardar.')
     : next
-      ? `A seguir: ${next.label.toLowerCase()}${next.durationSec ? ` · ${clock(next.durationSec)}` : ''}`
+      ? t('A seguir: {0}{1}', next.label.toLowerCase(), next.durationSec ? ` · ${clock(next.durationSec)}` : '')
       : phase.kind === 'free'
-        ? 'Acaba quando chegares à distância.'
-        : 'Última fase.';
+        ? t('Acaba quando chegares à distância.')
+        : t('Última fase.');
 
   return (
     <section className="guide-card" data-kind={done ? 'done' : phase.kind}>
@@ -116,7 +117,7 @@ export function RunGuideCard({
           <button
             type="button"
             className="btn-icon"
-            aria-label={voice.on ? 'Desligar a voz' : 'Ligar a voz'}
+            aria-label={voice.on ? t('Desligar a voz') : t('Ligar a voz')}
             aria-pressed={voice.on}
             onClick={voice.toggle}
           >
@@ -125,9 +126,9 @@ export function RunGuideCard({
         ) : null}
       </div>
       {/* Só a fase é anunciada aos leitores de ecrã: o relógio mudava a cada segundo. */}
-      <p className="guide-phase" aria-live="polite">{done ? 'Sessão feita' : phase.label}</p>
+      <p className="guide-phase" aria-live="polite">{done ? t('Sessão feita') : phase.label}</p>
       <p className="guide-clock t-num">
-        {done ? '—' : remainingInPhase == null ? 'ao teu ritmo' : clock(remainingInPhase)}
+        {done ? '—' : remainingInPhase == null ? t('ao teu ritmo') : clock(remainingInPhase)}
       </p>
       {ratio != null && !done ? (
         <div className="guide-bar" aria-hidden="true">

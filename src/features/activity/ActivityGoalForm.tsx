@@ -17,6 +17,7 @@ import { distance as distanceUnits } from '../../core/utils/units';
 import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
 import { Field, Input, Segmented } from '../../ui/form';
+import { comma, t } from '../../i18n';
 
 function toNumber(raw: string): number | null {
   if (raw.trim() === '') return null;
@@ -27,35 +28,35 @@ function toNumber(raw: string): number | null {
 /** "Correr 20 km esta semana" — built from the parts the user picked. */
 export function describeGoal(goal: ActivityGoal, unit: 'km' | 'mi'): string {
   const type = ACTIVITY_TYPE_OPTIONS.find((option) => option.id === goal.activityType);
-  const what = type ? type.label : 'Atividade';
-  const when = PERIOD_WORDS[goal.period] ?? 'esta semana';
+  const what = type ? type.label : t('Atividade');
+  const when = PERIOD_WORDS[goal.period] ?? t('esta semana');
 
   if (goal.metric === 'distance') {
     const value = distanceUnits.fromMeters(goal.target, unit) ?? 0;
     return `${what}: ${value} ${unit} ${when}`;
   }
   if (goal.metric === 'duration') {
-    return `${what}: ${Math.round(goal.target / 60)} min ${when}`;
+    return t('{0}: {1} min {2}', what, Math.round(goal.target / 60), when);
   }
   // Ritmo e velocidade são médias do período, não somas: lê-se "manter", não
   // "acumular", e a frase tem de dizer isso.
   if (goal.metric === 'pace') {
     const minutes = Math.floor(goal.target / 60);
     const seconds = String(Math.round(goal.target % 60)).padStart(2, '0');
-    return `${what}: manter ${minutes}:${seconds} por ${unit} ${when}`;
+    return t('{0}: manter {1}:{2} por {3} {4}', what, minutes, seconds, unit, when);
   }
   if (goal.metric === 'speed') {
-    return `${what}: manter ${(goal.target / 10).toFixed(1)} ${unit}/h ${when}`;
+    return t('{0}: manter {1} {2}/h {3}', what, comma((goal.target / 10).toFixed(1)), unit, when);
   }
-  const times = goal.target === 1 ? 'vez' : 'vezes';
+  const times = goal.target === 1 ? t('vez') : t('vezes');
   return `${what}: ${goal.target} ${times} ${when}`;
 }
 
 const PERIOD_WORDS: Record<string, string> = {
-  day: 'por dia',
-  week: 'esta semana',
-  month: 'este mês',
-  total: 'no total',
+  day: t('por dia'),
+  week: t('esta semana'),
+  month: t('este mês'),
+  total: t('no total'),
 };
 
 export function ActivityGoalForm({
@@ -82,25 +83,25 @@ export function ActivityGoalForm({
 
   return (
     <Sheet
-      title={existing ? 'Editar objetivo' : 'Novo objetivo'}
+      title={existing ? t('Editar objetivo') : t('Novo objetivo')}
       subtitle={describeGoal(goal, unit)}
       onClose={onClose}
       footer={
         <>
           {onDelete ? (
-            <Button variant="outline" label="Apagar" onClick={onDelete} />
+            <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
       <div className="stack stack-5">
-        <Field label="Atividade">
+        <Field label={t('Atividade')}>
           <div className="chips">
             <Chip
-              label="Qualquer"
+              label={t('Qualquer')}
               pressed={goal.activityType === null}
               onClick={() => patch({ activityType: null })}
             />
@@ -115,18 +116,18 @@ export function ActivityGoalForm({
           </div>
         </Field>
 
-        <Field label="Medir">
+        <Field label={t('Medir')}>
           <Segmented
-            ariaLabel="O que medir"
+            ariaLabel={t('O que medir')}
             value={goal.metric}
             options={ACTIVITY_GOAL_METRIC_OPTIONS}
             onChange={(metric) => patch({ metric, target: defaultTarget(metric) })}
           />
         </Field>
 
-        <Field label="Período">
+        <Field label={t('Período')}>
           <Segmented
-            ariaLabel="Período"
+            ariaLabel={t('Período')}
             value={goal.period}
             options={ACTIVITY_GOAL_PERIOD_OPTIONS}
             onChange={(period) => patch({ period })}
@@ -134,12 +135,12 @@ export function ActivityGoalForm({
         </Field>
 
         <Field
-          label="Meta"
+          label={t('Meta')}
           hint={
             goal.metric === 'pace'
-              ? 'Em minutos por ' + unit + '. Cumpre-se ficando abaixo deste ritmo.'
+              ? t('Em minutos por {0}. Cumpre-se ficando abaixo deste ritmo.', unit)
               : goal.metric === 'speed'
-                ? 'Velocidade média a manter no período.'
+                ? t('Velocidade média a manter no período.')
                 : undefined
           }
         >
@@ -158,7 +159,7 @@ export function ActivityGoalForm({
           />
         </Field>
 
-        <Field label="Nome" hint="Deixa vazio para usar a descrição automática.">
+        <Field label={t('Nome')} hint={t('Deixa vazio para usar a descrição automática.')}>
           <Input
             value={goal.title}
             placeholder={describeGoal(goal, unit)}
@@ -184,7 +185,7 @@ function targetUnit(metric: ActivityGoal['metric'], unit: 'km' | 'mi'): string {
   if (metric === 'duration') return 'min';
   if (metric === 'pace') return `min/${unit}`;
   if (metric === 'speed') return `${unit}/h`;
-  return 'vezes';
+  return t('vezes');
 }
 
 /** Targets are stored canonically (metres, seconds) and shown in user units. */

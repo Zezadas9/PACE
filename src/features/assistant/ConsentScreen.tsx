@@ -17,6 +17,7 @@ import { PageHeader } from '../../ui/page';
 import { Card, SectionHeader, Button } from '../../ui/primitives';
 import { Switch } from '../../ui/Switch';
 import { Rows } from '../../ui/data';
+import { t } from '../../i18n';
 
 interface CategoryEntry {
   id: AiDataCategory;
@@ -25,25 +26,25 @@ interface CategoryEntry {
 }
 
 const CATEGORIES: CategoryEntry[] = [
-  { id: 'profile', title: 'Perfil', subtitle: 'Idade, género, altura e peso.' },
-  { id: 'goals', title: 'Objetivos', subtitle: 'O que escolheste no perfil.' },
+  { id: 'profile', title: t('Perfil'), subtitle: t('Idade, género, altura e peso.') },
+  { id: 'goals', title: t('Objetivos'), subtitle: t('O que escolheste no perfil.') },
   {
     id: 'training',
-    title: 'Treinos',
-    subtitle: 'Planos, exercícios, cargas, repetições e RPE.',
+    title: t('Treinos'),
+    subtitle: t('Planos, exercícios, cargas, repetições e RPE.'),
   },
-  { id: 'activity', title: 'Atividade', subtitle: 'Corrida, caminhada e bicicleta.' },
-  { id: 'nutrition', title: 'Alimentação', subtitle: 'Refeições, alimentos e água.' },
-  { id: 'habits', title: 'Hábitos', subtitle: 'Hábitos e o que marcaste como feito.' },
+  { id: 'activity', title: t('Atividade'), subtitle: t('Corrida, caminhada e bicicleta.') },
+  { id: 'nutrition', title: t('Alimentação'), subtitle: t('Refeições, alimentos e água.') },
+  { id: 'habits', title: t('Hábitos'), subtitle: t('Hábitos e o que marcaste como feito.') },
   {
     id: 'feedback',
-    title: 'Feedback',
-    subtitle: 'Dificuldade e notas que escreves no fim das sessões.',
+    title: t('Feedback'),
+    subtitle: t('Dificuldade e notas que escreves no fim das sessões.'),
   },
   {
     id: 'sleep',
-    title: 'Sono',
-    subtitle: 'As noites que registas: horas, qualidade e quantas vezes acordaste.',
+    title: t('Sono'),
+    subtitle: t('As noites que registas: horas, qualidade e quantas vezes acordaste.'),
   },
 ];
 
@@ -60,7 +61,7 @@ export function ConsentScreen(): ReactElement {
   const toggleAll = useCallback((enabled: boolean) => {
     setEnabled(repos, enabled);
     feedback.touch();
-    if (!enabled) toast('Assistente desligado. Deixa de ler os teus dados.');
+    if (!enabled) toast(t('Assistente desligado. Deixa de ler os teus dados.'));
   }, [repos, feedback, toast]);
 
   /**
@@ -70,42 +71,41 @@ export function ConsentScreen(): ReactElement {
   const enableEverything = useCallback(() => {
     void (async () => {
       const ok = await confirm({
-        title: 'Dar acesso a tudo?',
-        body: 'O assistente passa a ler perfil, objetivos, treinos, atividade, '
-          + 'alimentação, hábitos, sono e feedback. Podes desligar qualquer um a seguir.',
-        confirmLabel: 'Dar acesso',
+        title: t('Dar acesso a tudo?'),
+        body: t('O assistente passa a ler perfil, objetivos, treinos, atividade, alimentação, hábitos, sono e feedback. Podes desligar qualquer um a seguir.'),
+        confirmLabel: t('Dar acesso'),
       });
       if (!ok) return;
       grantAll(repos);
       feedback.play('complete');
-      toast('Acesso dado a todas as categorias.');
+      toast(t('Acesso dado a todas as categorias.'));
     })();
   }, [confirm, repos, feedback, toast]);
 
   return (
     <Screen>
       <PageHeader
-        eyebrow="Assistente"
-        title="O que posso ler"
-        subtitle="Nada está ligado por omissão. Escolhe tu."
+        eyebrow={t('Assistente')}
+        title={t('O que posso ler')}
+        subtitle={t('Nada está ligado por omissão. Escolhe tu.')}
       />
 
       <Card>
         <Switch
           brand="cadeado"
           checked={settings.enabled}
-          title="Assistente ligado"
+          title={t('Assistente ligado')}
           subtitle={settings.enabled
-            ? 'Lê apenas as categorias que marcares abaixo.'
-            : 'Desligado: não lê nada, nem responde com base nos teus dados.'}
+            ? t('Lê apenas as categorias que marcares abaixo.')
+            : t('Desligado: não lê nada, nem responde com base nos teus dados.')}
           onChange={toggleAll}
         />
       </Card>
 
       <section>
         <SectionHeader
-          title="Categorias"
-          actionLabel={counts.on < counts.total ? 'Ativar tudo' : undefined}
+          title={t('Categorias')}
+          actionLabel={counts.on < counts.total ? t('Ativar tudo') : undefined}
           onAction={counts.on < counts.total ? enableEverything : undefined}
         />
         <Card variant="flush">
@@ -133,14 +133,12 @@ export function ConsentScreen(): ReactElement {
             ao Worker seria falso, e e exatamente aqui que nao pode ser. */}
         <p className="t-sm muted">
           {platform.assistant.isRemote()
-            ? 'Para responder, as categorias que ligares acima são enviadas ao servidor '
-              + 'da PACE, que fala com o modelo. Nada disto é guardado lá: o servidor '
-              + 'responde e esquece.'
-            : 'Esta cópia da aplicação não tem a IA ligada, por isso nada é enviado.'}
+            ? t('Para responder, as categorias que ligares acima são enviadas ao servidor da PACE, que fala com o modelo. Nada disto é guardado lá: o servidor responde e esquece.')
+            : t('Esta cópia da aplicação não tem a IA ligada, por isso nada é enviado.')}
         </p>
       </Card>
 
-      <Button variant="outline" block label="Voltar à conversa" onClick={() => navigate('/ia')} />
+      <Button variant="outline" block label={t('Voltar à conversa')} onClick={() => navigate('/ia')} />
     </Screen>
   );
 }

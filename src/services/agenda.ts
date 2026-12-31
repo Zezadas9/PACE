@@ -23,6 +23,7 @@ import {
 } from '../domain/progress';
 import { createDayEvaluator } from '../domain/streak';
 import type { Repositories } from '../data/repositories';
+import { t } from '../i18n';
 
 export function progressDataset(repos: Repositories): ProgressDataset {
   return {
@@ -53,12 +54,12 @@ export function eventsOn(events: CalendarEvent[], date: DayKey): EventOccurrence
 }
 
 const ACTIVITY_TITLES: Record<string, string> = {
-  run: 'Corrida',
-  brisk_walk: 'Caminhada rápida',
-  walk: 'Caminhada',
-  ride: 'Bicicleta',
-  hike: 'Caminhada na natureza',
-  other: 'Atividade',
+  run: t('Corrida'),
+  brisk_walk: t('Caminhada rápida'),
+  walk: t('Caminhada'),
+  ride: t('Bicicleta'),
+  hike: t('Caminhada na natureza'),
+  other: t('Atividade'),
 };
 
 /* --- Day ------------------------------------------------------------------- */
@@ -162,7 +163,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       key: `workout-${session.id}`,
       kind: 'workout',
       sourceId: session.id,
-      title: plan?.title ?? session.title ?? 'Treino',
+      title: plan?.title ?? session.title ?? t('Treino'),
       subtitle: plan?.estimatedMin ? `${plan.estimatedMin} min` : null,
       startMinutes: null,
       done: session.completed,
@@ -183,7 +184,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       key: `activity-${session.id}`,
       kind: 'activity',
       sourceId: session.id,
-      title: ACTIVITY_TITLES[session.type] ?? 'Atividade',
+      title: ACTIVITY_TITLES[session.type] ?? t('Atividade'),
       subtitle: session.durationSec
         ? `${Math.round(session.durationSec / 60)} min`
         : null,

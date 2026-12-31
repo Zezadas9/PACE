@@ -161,6 +161,11 @@
   box-shadow: var(--e-1);
 }
 
+/* Quatro nomes numa linha, também num ecrã de 320 px. */
+.languages { grid-auto-columns: auto; }
+.languages button { padding-inline: 0; }
+@media (max-width: 359px) { .languages button { font-size: var(--fs-xs); } }
+
 /* --- Chips (multi-select goals) --------------------------------------------- */
 
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }

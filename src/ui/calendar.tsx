@@ -10,6 +10,7 @@ import { MONTHS_SHORT, WEEKDAYS_SHORT } from '../core/utils/date';
 import type { DayKey } from '../core/types';
 import type { DaySummary } from '../domain/progress';
 import type { MonthCell, YearMonth } from '../services/agenda';
+import { t } from '../i18n';
 
 const WEEK_HEADS = [1, 2, 3, 4, 5, 6, 0] as const; // Monday-first
 
@@ -141,16 +142,16 @@ export function DateNavigator({
 }): ReactElement {
   return (
     <div className="date-nav">
-      <button type="button" className="btn-icon" onClick={onPrev} aria-label="Anterior">
+      <button type="button" className="btn-icon" onClick={onPrev} aria-label={t('Anterior')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
       <div className="date-nav-label">
         <span className="t-h2">{label}</span>
         {showToday ? (
-          <button type="button" className="date-nav-today" onClick={onToday}>Voltar a hoje</button>
+          <button type="button" className="date-nav-today" onClick={onToday}>{t('Voltar a hoje')}</button>
         ) : null}
       </div>
-      <button type="button" className="btn-icon" onClick={onNext} aria-label="Seguinte">
+      <button type="button" className="btn-icon" onClick={onNext} aria-label={t('Seguinte')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
     </div>

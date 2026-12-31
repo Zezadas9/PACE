@@ -21,6 +21,7 @@ import { Card, SectionHeader } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
 import { Segmented } from '../../ui/form';
 import { BarChart, TrendLine, type ChartPoint } from '../../ui/charts';
+import { t, tx } from '../../i18n';
 
 function bucketLabel(bucket: PeriodBucket): string {
   const date = fromKey(bucket.start);
@@ -60,34 +61,34 @@ export function EvolutionSection({
 
   return (
     <section>
-      <SectionHeader title="Evolução" />
+      <SectionHeader title={t('Evolução')} />
       <div className="stack stack-3">
         <Segmented
           options={PERIOD_OPTIONS.map((option) => ({ id: option.id, label: option.label }))}
           value={period}
           onChange={setPeriod}
-          ariaLabel="Período"
+          ariaLabel={t('Período')}
         />
 
         {summary.sessions === 0 ? (
           <Card variant="quiet">
-            <p className="t-sm muted">Nenhuma atividade neste período.</p>
+            <p className="t-sm muted">{t('Nenhuma atividade neste período.')}</p>
           </Card>
         ) : (
           <>
             <Card variant="quiet">
               <div className="grid-2">
-                <Metric label="Atividades" value={String(summary.sessions)} />
+                <Metric label={t('Atividades')} value={String(summary.sessions)} />
                 <Metric
-                  label="Distância"
+                  label={t('Distância')}
                   value={summary.distanceM == null ? '—' : format.distance(summary.distanceM, unit)}
                 />
                 <Metric
-                  label="Tempo"
+                  label={t('Tempo')}
                   value={summary.durationSec == null ? '—' : format.duration(summary.durationSec)}
                 />
                 <Metric
-                  label="Ritmo médio"
+                  label={t('Ritmo médio')}
                   value={summary.paceSecPerKm == null ? '—' : format.pace(summary.paceSecPerKm, unit)}
                 />
               </div>
@@ -99,23 +100,23 @@ export function EvolutionSection({
             </Card>
 
             <Card>
-              <p className="t-eyebrow">Distância por semana</p>
+              <p className="t-eyebrow">{t('Distância por semana')}</p>
               <BarChart
                 points={toPoints((b) => b.distanceM)}
                 format={(value) => format.distance(value, unit)}
               />
             </Card>
             <Card>
-              <p className="t-eyebrow">Tempo por semana</p>
+              <p className="t-eyebrow">{t('Tempo por semana')}</p>
               <BarChart points={toPoints((b) => b.durationSec)} format={format.duration} />
             </Card>
             <Card>
-              <p className="t-eyebrow">Ritmo médio</p>
+              <p className="t-eyebrow">{t('Ritmo médio')}</p>
               {/* Menor é melhor, por isso a linha vai invertida: melhorar sobe. */}
               <TrendLine
                 points={toPoints((b) => b.paceSecPerKm ?? 0)}
                 invert
-                emptyLabel="Ainda sem ritmo suficiente para uma tendência"
+                emptyLabel={t('Ainda sem ritmo suficiente para uma tendência')}
               />
             </Card>
           </>
@@ -128,13 +129,13 @@ export function EvolutionSection({
 /** A comparação com o período anterior, ou silêncio se não houver com quê. */
 function compare(current: number | null, previous: number | null, unit: DistanceUnit): string {
   if (current == null || previous == null || previous === 0) {
-    return 'Sem período anterior comparável.';
+    return t('Sem período anterior comparável.');
   }
   const delta = current - previous;
-  if (Math.abs(delta) < previous * 0.05) return 'Praticamente igual ao período anterior.';
+  if (Math.abs(delta) < previous * 0.05) return t('Praticamente igual ao período anterior.');
   return delta > 0
-    ? `${format.distance(delta, unit)} a mais do que no período anterior.`
-    : `${format.distance(-delta, unit)} a menos do que no período anterior.`;
+    ? t('{0} a mais do que no período anterior.', format.distance(delta, unit))
+    : t('{0} a menos do que no período anterior.', format.distance(-delta, unit));
 }
 
 /**
@@ -155,22 +156,22 @@ export function FrequencySection({
 
   return (
     <section>
-      <SectionHeader title="Frequência" />
+      <SectionHeader title={t('Frequência')} />
       <Card>
         <div className="grid-3">
-          <Metric label="Esta semana" value={String(frequency.thisWeek)} />
+          <Metric label={t('Esta semana')} value={String(frequency.thisWeek)} />
           <Metric
-            label="Média semanal"
+            label={t('Média semanal')}
             value={frequency.weeklyAverage == null ? '—' : format.number(frequency.weeklyAverage, 1)}
           />
           <Metric
-            label="Última"
+            label={t('Última')}
             value={
               frequency.daysSinceLast == null
                 ? '—'
                 : frequency.daysSinceLast === 0
-                  ? 'Hoje'
-                  : `há ${frequency.daysSinceLast}d`
+                  ? t('Hoje')
+                  : t('há {0}d', frequency.daysSinceLast)
             }
           />
         </div>
@@ -183,17 +184,16 @@ export function FrequencySection({
                 data-current={String(index === frequency.weeks.length - 1)}
                 data-empty={String(week.sessions === 0)}
                 style={{ height: `${Math.max(6, (week.sessions / max) * 100)}%` }}
-                title={`${week.sessions} ${week.sessions === 1 ? 'atividade' : 'atividades'}`}
+                title={`${week.sessions} ${week.sessions === 1 ? t('atividade') : t('atividades')}`}
               />
               <span className="week-strip-label t-num">{week.sessions || ''}</span>
             </div>
           ))}
         </div>
         <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>
-          Últimas 8 semanas
-          {frequency.weeks[frequency.weeks.length - 1]?.distanceM
-            ? ` · ${format.distance(frequency.weeks[frequency.weeks.length - 1]!.distanceM, unit)} esta semana`
-            : ''}
+          {tx('Últimas 8 semanas{0}', frequency.weeks[frequency.weeks.length - 1]?.distanceM
+            ? t(' · {0} esta semana', format.distance(frequency.weeks[frequency.weeks.length - 1]!.distanceM, unit))
+            : '')}
         </p>
       </Card>
     </section>
@@ -204,7 +204,7 @@ export function RecordsSection({ records }: { records: PersonalRecord[] }): Reac
   if (records.length === 0) return null;
   return (
     <section>
-      <SectionHeader title="Recordes" />
+      <SectionHeader title={t('Recordes')} />
       <Card variant="quiet">
         <div className="grid-2">
           {records.map((record) => (
@@ -224,7 +224,7 @@ export function InsightsSection({
   if (insights.length === 0) return null;
   return (
     <section>
-      <SectionHeader title="O que os dados dizem" />
+      <SectionHeader title={t('O que os dados dizem')} />
       <div className="stack stack-3">
         {insights.map((insight) => (
           <Card key={insight.id} variant="quiet">

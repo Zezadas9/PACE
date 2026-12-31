@@ -14,6 +14,7 @@ import { useUi } from '../../app/providers/uiContext';
 import { Card, Chip, SectionHeader } from '../../ui/primitives';
 import { DateField } from '../../ui/DateField';
 import { Field, Input } from '../../ui/form';
+import { t } from '../../i18n';
 
 export function IdentitySection({ user }: { user: User }): ReactElement {
   const { repos } = useApp();
@@ -24,29 +25,29 @@ export function IdentitySection({ user }: { user: User }): ReactElement {
 
   const commitBirthDate = (value: DayKey | null): void => {
     if (value === null) {
-      setError('Indica o dia, o mês e o ano.');
+      setError(t('Indica o dia, o mês e o ano.'));
       return;
     }
     if (value > todayKey()) {
-      setError('A data de nascimento está no futuro.');
+      setError(t('A data de nascimento está no futuro.'));
       return;
     }
     const next = ageFromBirthDate(value);
     if (next == null || next < MIN_AGE || next > MAX_AGE) {
-      setError(`A idade tem de estar entre ${MIN_AGE} e ${MAX_AGE} anos.`);
+      setError(t('A idade tem de estar entre {0} e {1} anos.', MIN_AGE, MAX_AGE));
       return;
     }
     setError(null);
     repos.user.update({ birthDate: value });
-    toast(`Idade atualizada: ${next} anos.`);
+    toast(t('Idade atualizada: {0} anos.', next));
   };
 
   return (
     <section>
-      <SectionHeader title="Identidade" />
+      <SectionHeader title={t('Identidade')} />
       <Card>
         <div className="stack stack-5">
-          <Field label="Nome">
+          <Field label={t('Nome')}>
             <Input
               key={`name-${user.id}`}
               defaultValue={user.name}
@@ -59,9 +60,9 @@ export function IdentitySection({ user }: { user: User }): ReactElement {
           </Field>
 
           <Field
-            label="Data de nascimento"
+            label={t('Data de nascimento')}
             error={error ?? undefined}
-            hint={!error && age != null ? `${age} anos` : undefined}
+            hint={!error && age != null ? t('{0} anos', age) : undefined}
           >
             <DateField
               idPrefix="profile-birth"
@@ -71,7 +72,7 @@ export function IdentitySection({ user }: { user: User }): ReactElement {
             />
           </Field>
 
-          <Field label="Género">
+          <Field label={t('Género')}>
             <div className="chips">
               {GENDER_OPTIONS.map((option) => (
                 <Chip

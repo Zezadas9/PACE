@@ -21,11 +21,12 @@ import { EmptyState, Metric, Row, Rows } from '../../ui/data';
 import { Segmented } from '../../ui/form';
 import { PageHeader } from '../../ui/page';
 import { iconFor } from './ActivityScreen';
+import { t } from '../../i18n';
 
 type TypeFilter = ActivityType | 'all';
 
 const TYPE_OPTIONS = [
-  { id: 'all' as TypeFilter, label: 'Todas' },
+  { id: 'all' as TypeFilter, label: t('Todas') },
   ...ACTIVITY_TYPE_OPTIONS.map((option) => ({ id: option.id as TypeFilter, label: option.label })),
 ];
 
@@ -50,9 +51,9 @@ export function ActivityHistoryScreen(): ReactElement {
   return (
     <Screen>
       <PageHeader
-        eyebrow="Atividade"
-        title="Histórico"
-        subtitle={`${sessions.length} ${sessions.length === 1 ? 'atividade' : 'atividades'}`}
+        eyebrow={t('Atividade')}
+        title={t('Histórico')}
+        subtitle={`${sessions.length} ${sessions.length === 1 ? t('atividade') : t('atividades')}`}
       />
 
       <div className="stack stack-3">
@@ -60,7 +61,7 @@ export function ActivityHistoryScreen(): ReactElement {
           options={PERIOD_OPTIONS.map((option) => ({ id: option.id, label: option.label }))}
           value={period}
           onChange={setPeriod}
-          ariaLabel="Período"
+          ariaLabel={t('Período')}
         />
         <div className="chips-scroll">
           {TYPE_OPTIONS.map((option) => (
@@ -81,17 +82,17 @@ export function ActivityHistoryScreen(): ReactElement {
       {sessions.length > 0 ? (
         <Card variant="quiet">
           <div className="grid-2">
-            <Metric label="Atividades" value={String(summary.sessions)} />
+            <Metric label={t('Atividades')} value={String(summary.sessions)} />
             <Metric
-              label="Distância"
+              label={t('Distância')}
               value={summary.distanceM == null ? '—' : format.distance(summary.distanceM, unit)}
             />
             <Metric
-              label="Tempo"
+              label={t('Tempo')}
               value={summary.durationSec == null ? '—' : format.duration(summary.durationSec)}
             />
             <Metric
-              label="Ritmo médio"
+              label={t('Ritmo médio')}
               value={summary.paceSecPerKm == null ? '—' : format.pace(summary.paceSecPerKm, unit)}
             />
           </div>
@@ -101,8 +102,8 @@ export function ActivityHistoryScreen(): ReactElement {
       {sessions.length === 0 ? (
         <EmptyState
           brand="corrida"
-          title="Nada neste filtro"
-          body="Experimenta outro período ou outro tipo de atividade."
+          title={t('Nada neste filtro')}
+          body={t('Experimenta outro período ou outro tipo de atividade.')}
         />
       ) : (
         <Card variant="flush">

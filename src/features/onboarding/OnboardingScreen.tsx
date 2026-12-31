@@ -18,6 +18,7 @@ import {
   AboutStep, BodyStep, GoalsStep, NameStep, SummaryStep, ThemeStep, UnitsStep, WelcomeStep,
 } from './steps';
 import { STEP_COUNT, useOnboardingForm, type OnboardingForm } from './useOnboardingForm';
+import { t } from '../../i18n';
 
 interface StepCopy {
   eyebrow?: string;
@@ -28,39 +29,39 @@ interface StepCopy {
 }
 
 const COPY: StepCopy[] = [
-  { action: 'Começar', hint: 'Demora menos de um minuto.' },
-  { eyebrow: 'Passo 1 de 7', title: 'Como te chamamos?', action: 'Continuar' },
+  { action: t('Começar'), hint: t('Demora menos de um minuto.') },
+  { eyebrow: t('Passo 1 de 7'), title: t('Como te chamamos?'), action: t('Continuar') },
   {
-    eyebrow: 'Passo 2 de 7',
-    title: 'Um pouco sobre ti',
-    subtitle: 'A idade ajuda a contextualizar as tuas métricas.',
-    action: 'Continuar',
+    eyebrow: t('Passo 2 de 7'),
+    title: t('Um pouco sobre ti'),
+    subtitle: t('A idade ajuda a contextualizar as tuas métricas.'),
+    action: t('Continuar'),
   },
   {
-    eyebrow: 'Passo 3 de 7',
-    title: 'Que unidades preferes?',
-    subtitle: 'Podes mudar a qualquer momento no perfil.',
-    action: 'Continuar',
+    eyebrow: t('Passo 3 de 7'),
+    title: t('Que unidades preferes?'),
+    subtitle: t('Podes mudar a qualquer momento no perfil.'),
+    action: t('Continuar'),
   },
   {
-    eyebrow: 'Passo 4 de 7',
-    title: 'Altura e peso',
-    subtitle: 'Só para estimar as tuas métricas iniciais.',
-    action: 'Continuar',
+    eyebrow: t('Passo 4 de 7'),
+    title: t('Altura e peso'),
+    subtitle: t('Só para estimar as tuas métricas iniciais.'),
+    action: t('Continuar'),
   },
   {
-    eyebrow: 'Passo 5 de 7',
-    title: 'O que queres alcançar?',
-    subtitle: 'Escolhe tudo o que se aplica.',
-    action: 'Continuar',
+    eyebrow: t('Passo 5 de 7'),
+    title: t('O que queres alcançar?'),
+    subtitle: t('Escolhe tudo o que se aplica.'),
+    action: t('Continuar'),
   },
   {
-    eyebrow: 'Passo 6 de 7',
-    title: 'Como preferes usar a PACE?',
-    subtitle: 'Escolhe o tema. Fica assim até tu quereres outra coisa.',
-    action: 'Continuar',
+    eyebrow: t('Passo 6 de 7'),
+    title: t('Como preferes usar a PACE?'),
+    subtitle: t('Escolhe o tema. Fica assim até tu quereres outra coisa.'),
+    action: t('Continuar'),
   },
-  { eyebrow: 'Passo 7 de 7', title: 'As tuas métricas iniciais', action: 'Entrar na PACE' },
+  { eyebrow: t('Passo 7 de 7'), title: t('As tuas métricas iniciais'), action: t('Entrar na PACE') },
 ];
 
 function StepBody({ step, form }: { step: number; form: OnboardingForm }): ReactElement {
@@ -100,7 +101,7 @@ export function OnboardingScreen(): ReactElement {
     <div className="screen" data-state="entering">
       <div className="ob" data-step={form.step}>
         <div className="ob-top" style={{ visibility: form.step === 0 ? 'hidden' : 'visible' }}>
-          <IconButton icon="chevronLeft" label="Voltar" onClick={form.back} />
+          <IconButton icon="chevronLeft" label={t('Voltar')} onClick={form.back} />
           <div className="ob-progress">
             <i style={{ width: `${Math.round(form.progress * 100)}%` }} />
           </div>
@@ -127,7 +128,7 @@ export function OnboardingScreen(): ReactElement {
           />
           {copy.hint ? <p className="t-sm muted-2 center">{copy.hint}</p> : null}
           {form.step === 0 && platform.account.available() ? (
-            <Button variant="ghost" block label="Já tenho uma conta" onClick={() => setJoining(true)} />
+            <Button variant="ghost" block label={t('Já tenho uma conta')} onClick={() => setJoining(true)} />
           ) : null}
         </div>
       </div>
@@ -138,7 +139,7 @@ export function OnboardingScreen(): ReactElement {
           onClose={() => setJoining(false)}
           onDone={() => {
             navigate(DEFAULT_PATH, { replace: true });
-            toast('Está tudo como deixaste.');
+            toast(t('Está tudo como deixaste.'));
           }}
         />
       ) : null}

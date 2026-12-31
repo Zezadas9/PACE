@@ -12,6 +12,7 @@ import { Button, Chip } from '../../../ui/primitives';
 import { Field, Input, Segmented } from '../../../ui/form';
 import { TimeField } from '../../../ui/TimeField';
 import { EssentialToggle } from './EssentialToggle';
+import { t } from '../../../i18n';
 
 export function TaskForm({
   date, existing, onSave, onDelete, onClose,
@@ -32,7 +33,7 @@ export function TaskForm({
 
   const save = (): void => {
     if (!draft.title.trim()) {
-      setError('Dá um título à tarefa.');
+      setError(t('Dá um título à tarefa.'));
       return;
     }
     onSave({ ...draft, title: draft.title.trim() });
@@ -40,16 +41,16 @@ export function TaskForm({
 
   return (
     <Sheet
-      title={existing ? 'Editar tarefa' : 'Nova tarefa'}
+      title={existing ? t('Editar tarefa') : t('Nova tarefa')}
       onClose={onClose}
       footer={
         <>
           {onDelete ? (
-            <Button variant="outline" label="Apagar" onClick={onDelete} />
+            <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
@@ -58,7 +59,7 @@ export function TaskForm({
           <Input
             id="task-title"
             value={draft.title}
-            placeholder="O que precisas de fazer"
+            placeholder={t('O que precisas de fazer')}
             maxLength={80}
             invalid={!!error}
             onChange={(value) => patch({ title: value })}
@@ -66,7 +67,7 @@ export function TaskForm({
         </Field>
 
         <div className="grid-2">
-          <Field label="Data" htmlFor="task-date">
+          <Field label={t('Data')} htmlFor="task-date">
             <Input
               id="task-date"
               type="date"
@@ -74,26 +75,26 @@ export function TaskForm({
               onChange={(value) => patch({ date: value || null })}
             />
           </Field>
-          <Field label="Hora">
+          <Field label={t('Hora')}>
             <TimeField
               value={draft.time ?? ''}
               placeholder="18:30"
-              ariaLabel="Hora da tarefa"
+              ariaLabel={t('Hora da tarefa')}
               onChange={(value) => patch({ time: value || null })}
             />
           </Field>
         </div>
 
-        <Field label="Prioridade">
+        <Field label={t('Prioridade')}>
           <Segmented
-            ariaLabel="Prioridade"
+            ariaLabel={t('Prioridade')}
             value={draft.priority}
             options={TASK_PRIORITY_OPTIONS}
             onChange={(id) => patch({ priority: id })}
           />
         </Field>
 
-        <Field label="Categoria">
+        <Field label={t('Categoria')}>
           <div className="chips">
             {TASK_CATEGORY_OPTIONS.map((option) => (
               <Chip
@@ -111,10 +112,10 @@ export function TaskForm({
           onChange={(essential) => patch({ essential })}
         />
 
-        <Field label="Lembrete" hint="Só dispara se as notificações estiverem ligadas.">
+        <Field label={t('Lembrete')} hint={t('Só dispara se as notificações estiverem ligadas.')}>
           <div className="chips">
             <Chip
-              label="Sem lembrete"
+              label={t('Sem lembrete')}
               pressed={!draft.reminder?.enabled}
               onClick={() => patch({ reminder: null })}
             />
@@ -139,10 +140,10 @@ export function TaskForm({
           </div>
         </Field>
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={draft.notes ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={200}
             onChange={(value) => patch({ notes: value || null })}
           />

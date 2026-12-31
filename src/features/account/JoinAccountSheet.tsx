@@ -6,12 +6,13 @@ import { useApp, useFeedback } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
+import { t } from '../../i18n';
 
 const PROBLEMS: Record<Exclude<JoinOutcome, 'ok'>, string> = {
-  invalid: 'O código tem 20 letras e números, depois de PACE.',
-  unknown: 'Não encontro nenhuma conta com esse código.',
-  offline: 'Não cheguei ao servidor. Tenta outra vez daqui a pouco.',
-  outdated: 'O outro telemóvel tem uma PACE mais recente. Fecha e volta a abrir a aplicação.',
+  invalid: t('O código tem 20 letras e números, depois de PACE.'),
+  unknown: t('Não encontro nenhuma conta com esse código.'),
+  offline: t('Não cheguei ao servidor. Tenta outra vez daqui a pouco.'),
+  outdated: t('O outro telemóvel tem uma PACE mais recente. Fecha e volta a abrir a aplicação.'),
 };
 
 export function JoinAccountSheet({
@@ -42,17 +43,17 @@ export function JoinAccountSheet({
 
   return (
     <Sheet
-      title="Entrar na conta"
+      title={t('Entrar na conta')}
       onClose={onClose}
       footer={(
         <Button
           variant="primary" block disabled={busy || code.trim() === ''}
-          label={busy ? 'A entrar…' : 'Entrar'} onClick={join}
+          label={busy ? t('A entrar…') : t('Entrar')} onClick={join}
         />
       )}
     >
       <div className="stack stack-5">
-        <Field label="Código da conta" hint={problem ?? 'Está no outro telemóvel, em Perfil, na conta.'}>
+        <Field label={t('Código da conta')} hint={problem ?? t('Está no outro telemóvel, em Perfil, na conta.')}>
           <Input
             value={code} placeholder="PACE-…" maxLength={40} invalid={problem !== null}
             onChange={setCode}
@@ -60,8 +61,7 @@ export function JoinAccountSheet({
         </Field>
         {hasData ? (
           <p className="t-sm muted">
-            O que já registaste neste telemóvel junta-se ao que está na conta. O perfil fica
-            o da conta.
+            {t('O que já registaste neste telemóvel junta-se ao que está na conta. O perfil fica o da conta.')}
           </p>
         ) : null}
       </div>

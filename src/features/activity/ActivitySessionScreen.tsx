@@ -40,6 +40,7 @@ import { sportOfActivity } from '../../services/quickLog';
 import type { DoneInfo } from '../rewards/DoneSheet';
 import { MusicButton } from '../music/MusicButton';
 import { setRunPlaylist } from '../../services/music';
+import { t } from '../../i18n';
 
 export function ActivitySessionScreen(): ReactElement {
   const { repos, platform } = useApp();
@@ -105,9 +106,9 @@ export function ActivitySessionScreen(): ReactElement {
   const leave = useCallback(async () => {
     if (!session) { navigate('/atividade', { replace: true }); return; }
     const ok = await confirm({
-      title: 'Descartar atividade?',
-      body: 'O que já foi registado é apagado.',
-      confirmLabel: 'Descartar',
+      title: t('Descartar atividade?'),
+      body: t('O que já foi registado é apagado.'),
+      confirmLabel: t('Descartar'),
       danger: true,
     });
     if (!ok) return;
@@ -120,8 +121,8 @@ export function ActivitySessionScreen(): ReactElement {
     return (
       <div className="screen session-screen">
         <div className="day-empty">
-          <p className="t-h2">Nenhuma atividade a decorrer</p>
-          <Button variant="outline" label="Voltar" onClick={() => navigate('/atividade')} />
+          <p className="t-h2">{t('Nenhuma atividade a decorrer')}</p>
+          <Button variant="outline" label={t('Voltar')} onClick={() => navigate('/atividade')} />
         </div>
       </div>
     );
@@ -135,16 +136,16 @@ export function ActivitySessionScreen(): ReactElement {
   return (
     <div className="screen session-screen" data-state="entering">
       <header className="session-top">
-        <button type="button" className="btn-icon" aria-label="Descartar" onClick={() => void leave()}>
+        <button type="button" className="btn-icon" aria-label={t('Descartar')} onClick={() => void leave()}>
           <Icon name="close" />
         </button>
         <div className="session-title">
           <span className="t-eyebrow">{ACTIVITY_LABELS[session.type]}</span>
-          <span className="t-h2">{paused ? 'Em pausa' : 'A decorrer'}</span>
+          <span className="t-h2">{paused ? t('Em pausa') : t('A decorrer')}</span>
         </div>
         <span className={`gps-badge gps-${gps}`}>
           <Icon name="pin" />
-          <span>{gps === 'live' ? 'GPS' : gps === 'off' ? 'Sem GPS' : '…'}</span>
+          <span>{gps === 'live' ? 'GPS' : gps === 'off' ? t('Sem GPS') : '…'}</span>
         </span>
       </header>
 
@@ -152,13 +153,13 @@ export function ActivitySessionScreen(): ReactElement {
 
       <MusicButton
         playlistId={runPlaylistId}
-        pickTitle="Música para correr"
+        pickTitle={t('Música para correr')}
         onAttach={(id) => setRunPlaylist(repos, id)}
       />
 
       <div className="live-primary">
         <span className="live-value t-num">{clock(metrics.durationSec)}</span>
-        <span className="live-label">Tempo</span>
+        <span className="live-label">{t('Tempo')}</span>
       </div>
 
       <div className="live-grid">
@@ -179,14 +180,13 @@ export function ActivitySessionScreen(): ReactElement {
           <span className="value t-num">
             {metrics.elevationGainM == null ? '—' : format.number(metrics.elevationGainM, 0)}
           </span>
-          <span className="label">m subida</span>
+          <span className="label">{t('m subida')}</span>
         </div>
       </div>
 
       {gps === 'off' ? (
         <p className="t-sm muted-2 center">
-          Sem localização. O tempo continua a contar; a distância terá de ser
-          escrita no fim.
+          {t('Sem localização. O tempo continua a contar; a distância terá de ser escrita no fim.')}
         </p>
       ) : null}
 
@@ -198,11 +198,11 @@ export function ActivitySessionScreen(): ReactElement {
             variant="accent"
             block
             icon="play"
-            label="Retomar"
+            label={t('Retomar')}
             onClick={() => {
               resumeSession(repos, session.id);
               feedback.touch('medium');
-              if (guide) voice.say('Vamos continuar.', true);
+              if (guide) voice.say(t('Vamos continuar.'), true);
             }}
           />
         ) : (
@@ -210,15 +210,15 @@ export function ActivitySessionScreen(): ReactElement {
             variant="outline"
             block
             icon="pause"
-            label="Pausa"
+            label={t('Pausa')}
             onClick={() => {
               pauseSession(repos, session.id);
               feedback.touch('medium');
-              if (guide) voice.say('Pausa.', true);
+              if (guide) voice.say(t('Pausa.'), true);
             }}
           />
         )}
-        <Button variant="primary" block icon="stop" label="Terminar" onClick={() => setFinishing(true)} />
+        <Button variant="primary" block icon="stop" label={t('Terminar')} onClick={() => setFinishing(true)} />
       </div>
 
       {finishing ? (

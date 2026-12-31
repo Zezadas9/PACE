@@ -15,11 +15,12 @@ import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
 import type { ShareCard } from './card';
 import { drawShareCard, type ShareStyle } from './draw';
+import { t } from '../../i18n';
 
 const STYLES: ReadonlyArray<{ id: ShareStyle; label: string }> = [
-  { id: 'noite', label: 'Noite' },
-  { id: 'cor', label: 'Cor' },
-  { id: 'claro', label: 'Claro' },
+  { id: 'noite', label: t('Noite') },
+  { id: 'cor', label: t('Cor') },
+  { id: 'claro', label: t('Claro') },
 ];
 
 const FILENAME = 'pace.png';
@@ -58,38 +59,37 @@ export function ShareSheet({ card: initial, onClose }: {
     if (!image) return;
     feedback.touch();
     void platform.share.image(image.blob, FILENAME).then((outcome) => {
-      if (outcome === 'saved') toast('Imagem guardada.');
+      if (outcome === 'saved') toast(t('Imagem guardada.'));
       if (outcome === 'shared') onClose();
     });
   };
 
   return (
     <Sheet
-      title="Partilhar"
+      title={t('Partilhar')}
       onClose={onClose}
       footer={(
         <>
           <Button
-            variant="outline" icon="download" label="Guardar" disabled={!image}
+            variant="outline" icon="download" label={t('Guardar')} disabled={!image}
             onClick={() => {
               if (!image) return;
               platform.share.save(image.blob, FILENAME);
-              toast('Imagem guardada.');
+              toast(t('Imagem guardada.'));
             }}
           />
-          <Button variant="primary" icon="upload" label="Partilhar" disabled={!image} onClick={share} />
+          <Button variant="primary" icon="upload" label={t('Partilhar')} disabled={!image} onClick={share} />
         </>
       )}
     >
       <div className="stack stack-4 share-body">
-        <Segmented ariaLabel="Fundo da imagem" value={style} options={STYLES} onChange={setStyle} />
+        <Segmented ariaLabel={t('Fundo da imagem')} value={style} options={STYLES} onChange={setStyle} />
         <div className="share-preview">
           {image ? <img src={image.url} alt={`${card.eyebrow}: ${card.big} ${card.unit ?? ''}`} /> : null}
-          {failed ? <p className="t-sm muted">Não consegui criar a imagem neste browser.</p> : null}
+          {failed ? <p className="t-sm muted">{t('Não consegui criar a imagem neste browser.')}</p> : null}
         </div>
         <p className="t-sm muted share-hint">
-          Para uma story, toca em Partilhar e escolhe o Instagram. Se ele não aparecer,
-          guarda a imagem e junta-a à story a partir das fotografias.
+          {t('Para uma story, toca em Partilhar e escolhe o Instagram. Se ele não aparecer, guarda a imagem e junta-a à story a partir das fotografias.')}
         </p>
       </div>
       {/* O desenho de onde a imagem é tirada. Fora da vista, mas na página. */}

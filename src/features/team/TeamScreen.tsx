@@ -39,6 +39,7 @@ import { useTeam } from './useTeam';
 import {
   daysTogether, flameLine, goalLine, memberState, newsTitle, PRIVACY, TEAM_PROBLEMS, timesLine, touchesLine,
 } from './words';
+import { t, tx } from '../../i18n';
 
 export function TeamScreen(): ReactElement {
   const { team, view, problem } = useTeam();
@@ -50,9 +51,9 @@ export function TeamScreen(): ReactElement {
 /* --- Sem equipa ------------------------------------------------------------------------- */
 
 const POINTS = [
-  { icon: 'sequencia', title: 'Uma chama em comum', body: 'Cresce nos dias em que toda a gente faz alguma coisa.' },
-  { icon: 'lembretes', title: 'Um toque a quem falta', body: 'Um por dia. Dá vontade, sem chatear.' },
-  { icon: 'corrida', title: 'Uma meta no mapa', body: 'Os km de cada pessoa somam-se. A meta é percorrer o teu país de ponta a ponta.' },
+  { icon: 'sequencia', title: t('Uma chama em comum'), body: t('Cresce nos dias em que toda a gente faz alguma coisa.') },
+  { icon: 'lembretes', title: t('Um toque a quem falta'), body: t('Um por dia. Dá vontade, sem chatear.') },
+  { icon: 'corrida', title: t('Uma meta no mapa'), body: t('Os km de cada pessoa somam-se. A meta é percorrer o teu país de ponta a ponta.') },
 ] as const;
 
 function TeamWelcome({ invite }: { invite: string | null }): ReactElement {
@@ -65,8 +66,8 @@ function TeamWelcome({ invite }: { invite: string | null }): ReactElement {
     <>
       <Screen>
         <PageHeader
-          eyebrow="Equipa" title="Mais gente, mais longe" art="equipa"
-          subtitle="Junta até 6 pessoas e mantenham a chama acesa."
+          eyebrow={t('Equipa')} title={t('Mais gente, mais longe')} art="equipa"
+          subtitle={t('Junta até 6 pessoas e mantenham a chama acesa.')}
         />
         <Card>
           <div className="stack stack-5">
@@ -83,8 +84,8 @@ function TeamWelcome({ invite }: { invite: string | null }): ReactElement {
         </Card>
         {available ? (
           <div className="stack stack-3">
-            <Button variant="primary" block label="Criar equipa" onClick={() => setSheet('create')} />
-            <Button variant="outline" block label="Tenho um código" onClick={() => setSheet('join')} />
+            <Button variant="primary" block label={t('Criar equipa')} onClick={() => setSheet('create')} />
+            <Button variant="outline" block label={t('Tenho um código')} onClick={() => setSheet('join')} />
           </div>
         ) : <p className="t-sm muted">{TEAM_PROBLEMS.unsupported}</p>}
         <p className="t-sm muted">{PRIVACY}</p>
@@ -92,13 +93,13 @@ function TeamWelcome({ invite }: { invite: string | null }): ReactElement {
       {sheet === 'create' ? (
         <CreateTeamSheet
           onClose={() => setSheet(null)}
-          onDone={() => { setSheet(null); toast('Equipa criada. Agora convida alguém.'); }}
+          onDone={() => { setSheet(null); toast(t('Equipa criada. Agora convida alguém.')); }}
         />
       ) : null}
       {sheet === 'join' ? (
         <JoinTeamSheet
           invite={invite} onClose={() => setSheet(null)}
-          onDone={() => { setSheet(null); toast('Já fazes parte da equipa.'); }}
+          onDone={() => { setSheet(null); toast(t('Já fazes parte da equipa.')); }}
         />
       ) : null}
     </>
@@ -110,12 +111,12 @@ function TeamWaiting({ problem }: { problem: TeamProblem | null }): ReactElement
   const app = useApp();
   return (
     <Screen>
-      <PageHeader eyebrow="Equipa" title="A tua equipa" art="equipa" />
+      <PageHeader eyebrow={t('Equipa')} title={t('A tua equipa')} art="equipa" />
       <Card>
         <div className="stack stack-4">
-          <p>{problem ? TEAM_PROBLEMS[problem] : 'A chamar a equipa…'}</p>
+          <p>{problem ? TEAM_PROBLEMS[problem] : t('A chamar a equipa…')}</p>
           {problem ? (
-            <Button variant="outline" label="Tentar outra vez" onClick={() => void syncTeam(app)} />
+            <Button variant="outline" label={t('Tentar outra vez')} onClick={() => void syncTeam(app)} />
           ) : null}
         </div>
       </Card>
@@ -153,19 +154,19 @@ function TeamHome({ view, problem, invite, seen }: {
 
   const leave = async (): Promise<void> => {
     const ok = await confirm({
-      title: 'Sair da equipa?',
-      body: 'Os km que deste à equipa ficam lá. Para voltares a entrar precisas do código.',
-      confirmLabel: 'Sair', danger: true,
+      title: t('Sair da equipa?'),
+      body: t('Os km que deste à equipa ficam lá. Para voltares a entrar precisas do código.'),
+      confirmLabel: t('Sair'), danger: true,
     });
     if (!ok) return;
     const failed = await leaveTeam(app);
-    toast(failed ? TEAM_PROBLEMS[failed] : 'Saíste da equipa.');
+    toast(failed ? TEAM_PROBLEMS[failed] : t('Saíste da equipa.'));
   };
 
   return (
     <>
       <Screen>
-        <PageHeader eyebrow="Equipa" title={view.name} art="equipa" />
+        <PageHeader eyebrow={t('Equipa')} title={view.name} art="equipa" />
         {invite && invite !== view.code ? <OtherInvite code={invite} /> : null}
         {news ? <News news={news} country={country} /> : null}
         <FlameCard view={view} />
@@ -173,11 +174,11 @@ function TeamHome({ view, problem, invite, seen }: {
           <Card>
             <div className="stack stack-4">
               <div>
-                <p className="t-h2">Falta gente</p>
-                <p className="t-sm muted">Envia o convite a quem queres na equipa. O código é este:</p>
+                <p className="t-h2">{t('Falta gente')}</p>
+                <p className="t-sm muted">{t('Envia o convite a quem queres na equipa. O código é este:')}</p>
               </div>
               <p className="team-code">{showTeamCode(view.code)}</p>
-              <Button variant="primary" block icon="upload" label="Enviar convite" onClick={() => share(view.code)} />
+              <Button variant="primary" block icon="upload" label={t('Enviar convite')} onClick={() => share(view.code)} />
             </div>
           </Card>
         ) : null}
@@ -185,20 +186,20 @@ function TeamHome({ view, problem, invite, seen }: {
         <GoalCard view={view} country={country} onChange={() => { setNews(null); setSheet('country'); }} />
         <TouchNotices />
         <section>
-          <SectionHeader title="A tua equipa" />
+          <SectionHeader title={t('A tua equipa')} />
           <Card variant="flush">
             <Rows>
               {room ? (
                 <Row
-                  brand="equipa" title="Convidar" sub={`Código ${showTeamCode(view.code)}`} chevron
+                  brand="equipa" title={t('Convidar')} sub={t('Código {0}', showTeamCode(view.code))} chevron
                   onClick={() => share(view.code)}
                 />
               ) : null}
               <Row
-                icon="edit" title="Mudar a alcunha" sub={view.members.find((member) => member.me)?.nick}
+                icon="edit" title={t('Mudar a alcunha')} sub={view.members.find((member) => member.me)?.nick}
                 onClick={() => setSheet('nick')}
               />
-              <Row icon="close" title="Sair da equipa" onClick={() => void leave()} />
+              <Row icon="close" title={t('Sair da equipa')} onClick={() => void leave()} />
             </Rows>
           </Card>
         </section>
@@ -228,13 +229,13 @@ function FlameCard({ view }: { view: TeamView }): ReactElement {
         </span>
       </div>
       {touches.length > 0 ? (
-        <p className="team-touched">{touchesLine(touches)}. Basta uma coisa hoje.</p>
+        <p className="team-touched">{tx('{0}. Basta uma coisa hoje.', touchesLine(touches))}</p>
       ) : null}
       {best > 0 || rest > 0 ? (
         <p className="t-sm muted">
           {[
-            best > 0 ? `Recorde: ${daysTogether(best)}` : null,
-            rest > 0 ? (rest === 1 ? '1 folga guardada' : `${rest} folgas guardadas`) : null,
+            best > 0 ? t('Recorde: {0}', daysTogether(best)) : null,
+            rest > 0 ? (rest === 1 ? t('1 folga guardada') : t('{0} folgas guardadas', rest)) : null,
           ].filter(Boolean).join(' · ')}
         </p>
       ) : null}
@@ -255,15 +256,15 @@ function Members({ view }: { view: TeamView }): ReactElement {
       feedback.touch('medium');
       const failed = await touchMember(app, member.id);
       setBusy(null);
-      toast(failed ? TEAM_PROBLEMS[failed] : `Toque enviado a ${member.nick}.`);
+      toast(failed ? TEAM_PROBLEMS[failed] : t('Toque enviado a {0}.', member.nick));
     })();
   };
 
   const remove = async (member: TeamMember): Promise<void> => {
     const ok = await confirm({
-      title: `Tirar ${member.nick} da equipa?`,
-      body: 'Não dá notícias há mais de duas semanas. Os km que deu à equipa ficam.',
-      confirmLabel: 'Tirar', danger: true,
+      title: t('Tirar {0} da equipa?', member.nick),
+      body: t('Não dá notícias há mais de duas semanas. Os km que deu à equipa ficam.'),
+      confirmLabel: t('Tirar'), danger: true,
     });
     if (!ok) return;
     const failed = await removeMember(app, member.id);
@@ -272,27 +273,27 @@ function Members({ view }: { view: TeamView }): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Hoje" actionLabel={`${view.members.filter((member) => member.done).length}/${view.members.length}`} />
+      <SectionHeader title={t('Hoje')} actionLabel={`${view.members.filter((member) => member.done).length}/${view.members.length}`} />
       <Card className="team-members">
         {view.members.map((member, index) => (
           <div className="team-member" key={member.id}>
             <Person member={member} index={index} />
             <span className="grow">
-              <span className="title">{member.nick}{member.me ? ' (tu)' : ''}</span>
+              <span className="title">{member.nick}{member.me ? t(' (tu)') : ''}</span>
               <span className="sub">{memberState(member)} · {distance(member.metres, unit)}</span>
             </span>
             {member.removable ? (
               <button type="button" className="team-touch" data-quiet="true" onClick={() => void remove(member)}>
-                Tirar
+                {t('Tirar')}
               </button>
             ) : null}
             {!member.me && !member.done && !member.removable ? (
               <button
                 type="button" className="team-touch" disabled={member.touched || busy !== null}
-                aria-label={member.touched ? `Já deste um toque a ${member.nick}` : `Dar um toque a ${member.nick}`}
+                aria-label={member.touched ? t('Já deste um toque a {0}', member.nick) : t('Dar um toque a {0}', member.nick)}
                 onClick={() => touch(member)}
               >
-                {member.touched ? 'Enviado' : 'Dar toque'}
+                {member.touched ? t('Enviado') : t('Dar toque')}
               </button>
             ) : null}
           </div>
@@ -312,17 +313,17 @@ function GoalCard({ view, country, onChange }: {
 
   return (
     <section>
-      <SectionHeader title="Os km da equipa" actionLabel="Mudar de país" onAction={onChange} />
+      <SectionHeader title={t('Os km da equipa')} actionLabel={t('Mudar de país')} onAction={onChange} />
       <Card className="team-trip">
         <CountryMap country={country} goal={goal} />
         <div className="team-trip-body">
           <p className="team-total">{longDistance(view.metres, unit)}</p>
           <div>
-            <p className="title">Meta: {countryName(country)} de ponta a ponta, {longDistance(goal.length, unit)}</p>
+            <p className="title">{tx('Meta: {0} de ponta a ponta, {1}', countryName(country), longDistance(goal.length, unit))}</p>
             <p className="t-sm muted">{goalLine(goal, unit)}</p>
           </div>
           <ProgressBar ratio={goal.ratio} />
-          <p className="t-sm muted">Contam os km que registas na Atividade. O país mede-se em linha reta.</p>
+          <p className="t-sm muted">{t('Contam os km que registas na Atividade. O país mede-se em linha reta.')}</p>
         </div>
       </Card>
     </section>
@@ -337,8 +338,8 @@ function News({ news, country }: { news: GoalNews; country: string }): ReactElem
         <span className="title">{newsTitle(news)}</span>
         <span className="sub">
           {news.kind === 'finish'
-            ? `${countryName(country)} de ponta a ponta, ${timesLine(news.times)}, com os km de toda a gente.`
-            : 'Foi com os km de toda a gente.'}
+            ? t('{0} de ponta a ponta, {1}, com os km de toda a gente.', countryName(country), timesLine(news.times))
+            : t('Foi com os km de toda a gente.')}
         </span>
       </span>
     </div>
@@ -352,12 +353,12 @@ function OtherInvite({ code }: { code: string }): ReactElement {
     <Card>
       <div className="stack stack-4">
         <div>
-          <p className="t-h2">Tens um convite para outra equipa</p>
+          <p className="t-h2">{t('Tens um convite para outra equipa')}</p>
           <p className="t-sm muted">
-            Só dá para estar numa de cada vez. Para entrares com o código {showTeamCode(code)}, sai primeiro desta.
+            {tx('Só dá para estar numa de cada vez. Para entrares com o código {0}, sai primeiro desta.', showTeamCode(code))}
           </p>
         </div>
-        <Button variant="ghost" label="Ignorar o convite" onClick={() => repos.settings.updateTeam({ invite: null })} />
+        <Button variant="ghost" label={t('Ignorar o convite')} onClick={() => repos.settings.updateTeam({ invite: null })} />
       </div>
     </Card>
   );
@@ -373,11 +374,11 @@ function TouchNotices(): ReactElement | null {
   const turnOn = async (): Promise<void> => {
     const permission = await setEnabled(repos, platform, true);
     if (permission !== 'granted') {
-      toast('Sem permissão para avisos. Dá-a nas definições do telemóvel.', 3600);
+      toast(t('Sem permissão para avisos. Dá-a nas definições do telemóvel.'), 3600);
       return;
     }
     repos.settings.update({ streakReminder: true });
-    toast('Avisos ligados. Também recebes o lembrete da tua chama.');
+    toast(t('Avisos ligados. Também recebes o lembrete da tua chama.'));
   };
 
   return (
@@ -386,16 +387,16 @@ function TouchNotices(): ReactElement | null {
         <div className="team-point">
           <BrandIcon name="lembretes" size={44} />
           <span>
-            <span className="title">Recebe os toques na hora</span>
+            <span className="title">{t('Recebe os toques na hora')}</span>
             <span className="sub">
               {platform.push.supported()
-                ? 'Sem os avisos ligados, só vês os toques quando abres a PACE.'
-                : 'No iPhone, os avisos só chegam com a PACE no ecrã principal.'}
+                ? t('Sem os avisos ligados, só vês os toques quando abres a PACE.')
+                : t('No iPhone, os avisos só chegam com a PACE no ecrã principal.')}
             </span>
           </span>
         </div>
         {platform.push.supported() ? (
-          <Button variant="outline" block label="Ligar os avisos" onClick={() => void turnOn()} />
+          <Button variant="outline" block label={t('Ligar os avisos')} onClick={() => void turnOn()} />
         ) : null}
       </div>
     </Card>
@@ -407,15 +408,15 @@ function NickSheet({ onClose }: { onClose: () => void }): ReactElement {
   const [nick, setNick] = useState(app.repos.settings.get().team.nick ?? '');
   return (
     <Sheet
-      title="A tua alcunha" subtitle="É o nome que a equipa vê" onClose={onClose}
+      title={t('A tua alcunha')} subtitle={t('É o nome que a equipa vê')} onClose={onClose}
       footer={(
         <Button
-          variant="primary" block disabled={!nick.trim()} label="Guardar"
+          variant="primary" block disabled={!nick.trim()} label={t('Guardar')}
           onClick={() => { void rename(app, nick); onClose(); }}
         />
       )}
     >
-      <Field label="Alcunha"><Input value={nick} maxLength={NICK_MAX} onChange={setNick} /></Field>
+      <Field label={t('Alcunha')}><Input value={nick} maxLength={NICK_MAX} onChange={setNick} /></Field>
     </Sheet>
   );
 }

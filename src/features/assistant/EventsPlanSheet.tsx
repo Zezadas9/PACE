@@ -14,6 +14,7 @@
  * confirma deixa quem o mandou sem saber onde ele foi parar.
  */
 
+import { calendar } from '../../i18n/calendar';
 import { useMemo, useState, type ReactElement } from 'react';
 import type { EventsDraft } from '../../domain/coach/types';
 import { clashes, groupEventItems, weeklyCount } from '../../domain/timetable';
@@ -22,22 +23,23 @@ import { useApp } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
+import { t, tx } from '../../i18n';
 
-const SHORT_DAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const SHORT_DAYS = calendar().weekdaysShort;
 
 const CATEGORY_LABEL: Record<string, string> = {
-  school: 'Escola',
-  work: 'Trabalho',
-  appointment: 'Consulta',
-  meeting: 'Reunião',
-  commitment: 'Compromisso',
-  personal: 'Pessoal',
+  school: t('Escola'),
+  work: t('Trabalho'),
+  appointment: t('Consulta'),
+  meeting: t('Reunião'),
+  commitment: t('Compromisso'),
+  personal: t('Pessoal'),
 };
 
 function describeDays(weekdays: number[]): string {
-  if (weekdays.length === 7) return 'todos os dias';
+  if (weekdays.length === 7) return t('todos os dias');
   if (weekdays.length === 5 && [1, 2, 3, 4, 5].every((day) => weekdays.includes(day))) {
-    return 'dias úteis';
+    return t('dias úteis');
   }
   return weekdays.map((day) => SHORT_DAYS[day]).join(', ');
 }
@@ -94,26 +96,25 @@ export function EventsPlanSheet({
   return (
     <Sheet
       title={draft.title}
-      subtitle={`${total} ${total === 1 ? 'marcação' : 'marcações'} por semana · a partir de ${pt(from)}`
-        + (draft.until ? ` · até ${pt(draft.until)}` : '')}
+      subtitle={t('{0} {1} por semana · a partir de {2}{3}', total, total === 1 ? t('marcação') : t('marcações'), pt(from), draft.until ? t(' · até {0}', pt(draft.until)) : '')}
       onClose={onClose}
       footer={placed ? (
         <>
-          <Button variant="ghost" label="Fechar" onClick={onClose} />
+          <Button variant="ghost" label={t('Fechar')} onClick={onClose} />
           <Button
             variant="primary"
             icon="calendar"
-            label="Ver na agenda"
+            label={t('Ver na agenda')}
             disabled={!placed.path}
             onClick={() => placed.path && onView(placed.path)}
           />
         </>
       ) : (
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           <Button
             variant="primary"
-            label={chosen.length === 0 ? 'Nada a pôr' : 'Pôr na agenda'}
+            label={chosen.length === 0 ? t('Nada a pôr') : t('Pôr na agenda')}
             disabled={chosen.length === 0}
             onClick={confirm}
           />
@@ -124,19 +125,16 @@ export function EventsPlanSheet({
         {placed ? (
           <div className="timetable-note" data-tone="done">
             <p className="t-sm">
-              <strong>Está na agenda.</strong>{' '}
-              {total === 1 ? 'Uma marcação' : `${total} marcações`} por semana, a
-              repetir todas as semanas a partir de {pt(from)}.
+              <strong>{t('Está na agenda.')}</strong>{' '}
+              {tx('{0} por semana, a repetir todas as semanas a partir de {1}.', total === 1 ? t('Uma marcação') : t('{0} marcações', total), pt(from))}
             </p>
             <p className="t-sm muted">
-              Aparece no dia de cada aula, à hora dela. Podes mudar ou apagar
-              qualquer uma na agenda, como as outras.
+              {t('Aparece no dia de cada aula, à hora dela. Podes mudar ou apagar qualquer uma na agenda, como as outras.')}
             </p>
           </div>
         ) : (
           <p className="t-sm muted">
-            Confirma se foi bem lido. Toca numa linha para a tirar — o que já está na
-            tua agenda fica como está.
+            {t('Confirma se foi bem lido. Toca numa linha para a tirar — o que já está na tua agenda fica como está.')}
           </p>
         )}
 
@@ -174,26 +172,26 @@ export function EventsPlanSheet({
         {overlaps.length > 0 && !placed ? (
           <div className="timetable-note" data-tone="caution">
             <p className="t-sm">
-              <strong>Sobrepõe-se ao que já tens:</strong>
+              <strong>{t('Sobrepõe-se ao que já tens:')}</strong>
             </p>
             <ul>
               {overlaps.slice(0, 6).map((clash, index) => (
                 <li key={index} className="t-sm">
-                  {clash.item.title} com {clash.with}
+                  {tx('{0} com {1}', clash.item.title, clash.with)}
                 </li>
               ))}
             </ul>
-            <p className="t-sm muted">Fica tudo marcado. Decides tu o que fazer com cada um.</p>
+            <p className="t-sm muted">{t('Fica tudo marcado. Decides tu o que fazer com cada um.')}</p>
           </div>
         ) : null}
 
         {draft.unreadable.length > 0 && !placed ? (
           <div className="timetable-note">
-            <p className="t-sm"><strong>Não consegui ler:</strong></p>
+            <p className="t-sm"><strong>{t('Não consegui ler:')}</strong></p>
             <ul>
               {draft.unreadable.map((line, index) => <li key={index} className="t-sm">{line}</li>)}
             </ul>
-            <p className="t-sm muted">Isto não entra. Podes acrescentá-lo à mão na agenda.</p>
+            <p className="t-sm muted">{t('Isto não entra. Podes acrescentá-lo à mão na agenda.')}</p>
           </div>
         ) : null}
       </div>

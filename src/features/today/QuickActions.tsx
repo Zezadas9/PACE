@@ -2,6 +2,7 @@
 
 import type { ReactElement } from 'react';
 import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
+import { t } from '../../i18n';
 
 export interface QuickAction {
   icon: BrandIconName;
@@ -13,7 +14,7 @@ export interface QuickAction {
 
 export function QuickActions({ actions }: { actions: QuickAction[] }): ReactElement {
   return (
-    <div className="quick-actions" role="group" aria-label="Registar depressa">
+    <div className="quick-actions" role="group" aria-label={t('Registar depressa')}>
       {actions.map((action) => (
         <button key={action.label} type="button" className="quick-action" data-tone={action.tone} onClick={action.onClick}>
           <span className="quick-art"><BrandIcon name={action.icon} size={38} /></span>

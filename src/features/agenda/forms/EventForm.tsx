@@ -13,6 +13,7 @@ import { Button, Chip } from '../../../ui/primitives';
 import { Field, Input, Segmented } from '../../../ui/form';
 import { TimeField } from '../../../ui/TimeField';
 import { WeekdayPicker } from './WeekdayPicker';
+import { t } from '../../../i18n';
 
 export function EventForm({
   date, existing, onSave, onDelete, onClose,
@@ -35,11 +36,11 @@ export function EventForm({
 
   const save = (): void => {
     if (!draft.title.trim()) {
-      setError('Dá um título ao evento.');
+      setError(t('Dá um título ao evento.'));
       return;
     }
     if (!draft.allDay && draft.endTime && draft.endTime < draft.startTime) {
-      setError('A hora de fim é anterior à de início.');
+      setError(t('A hora de fim é anterior à de início.'));
       return;
     }
     onSave({ ...draft, title: draft.title.trim() });
@@ -49,17 +50,17 @@ export function EventForm({
 
   return (
     <Sheet
-      title={existing ? 'Editar evento' : 'Novo evento'}
+      title={existing ? t('Editar evento') : t('Novo evento')}
       subtitle={describeRecurrence(recurrence, draft.date)}
       onClose={onClose}
       footer={
         <>
           {onDelete ? (
-            <Button variant="outline" label="Apagar" onClick={onDelete} />
+            <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
@@ -68,14 +69,14 @@ export function EventForm({
           <Input
             id="ev-title"
             value={draft.title}
-            placeholder="Título"
+            placeholder={t('Título')}
             maxLength={80}
             invalid={!!error}
             onChange={(value) => patch({ title: value })}
           />
         </Field>
 
-        <Field label="Categoria">
+        <Field label={t('Categoria')}>
           <div className="chips">
             {EVENT_CATEGORY_OPTIONS.map((option) => (
               <Chip
@@ -88,7 +89,7 @@ export function EventForm({
           </div>
         </Field>
 
-        <Field label="Data" htmlFor="ev-date">
+        <Field label={t('Data')} htmlFor="ev-date">
           <Input
             id="ev-date"
             type="date"
@@ -97,14 +98,14 @@ export function EventForm({
           />
         </Field>
 
-        <Field label="Horário">
+        <Field label={t('Horário')}>
           <div className="stack stack-3">
             <Segmented
-              ariaLabel="Duração"
+              ariaLabel={t('Duração')}
               value={draft.allDay ? 'allday' : 'timed'}
               options={[
-                { id: 'timed', label: 'Com hora' },
-                { id: 'allday', label: 'Dia inteiro' },
+                { id: 'timed', label: t('Com hora') },
+                { id: 'allday', label: t('Dia inteiro') },
               ]}
               onChange={(id) => patch({ allDay: id === 'allday' })}
             />
@@ -113,13 +114,13 @@ export function EventForm({
                 <TimeField
                   value={draft.startTime}
                   placeholder="09:00"
-                  ariaLabel="Hora de início"
+                  ariaLabel={t('Hora de início')}
                   onChange={(value) => patch({ startTime: value })}
                 />
                 <TimeField
                   value={draft.endTime ?? ''}
                   placeholder="10:00"
-                  ariaLabel="Hora de fim"
+                  ariaLabel={t('Hora de fim')}
                   onChange={(value) => patch({ endTime: value || null })}
                 />
               </div>
@@ -127,7 +128,7 @@ export function EventForm({
           </div>
         </Field>
 
-        <Field label="Repetição">
+        <Field label={t('Repetição')}>
           <div className="stack stack-3">
             <div className="chips">
               {RECURRENCE_OPTIONS.map((option) => (
@@ -162,10 +163,10 @@ export function EventForm({
           </div>
         </Field>
 
-        <Field label="Lembrete" hint="Só dispara se as notificações estiverem ligadas.">
+        <Field label={t('Lembrete')} hint={t('Só dispara se as notificações estiverem ligadas.')}>
           <div className="chips">
             <Chip
-              label="Sem lembrete"
+              label={t('Sem lembrete')}
               pressed={!draft.reminder?.enabled}
               onClick={() => patch({ reminder: null })}
             />
@@ -191,10 +192,10 @@ export function EventForm({
           </div>
         </Field>
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={draft.description ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={200}
             onChange={(value) => patch({ description: value || null })}
           />
@@ -205,8 +206,8 @@ export function EventForm({
 }
 
 function intervalUnit(kind: string): string {
-  if (kind === 'daily') return 'dias';
-  if (kind === 'weekly') return 'semanas';
-  if (kind === 'monthly') return 'meses';
-  return 'anos';
+  if (kind === 'daily') return t('dias');
+  if (kind === 'weekly') return t('semanas');
+  if (kind === 'monthly') return t('meses');
+  return t('anos');
 }

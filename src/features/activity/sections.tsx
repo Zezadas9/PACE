@@ -10,6 +10,7 @@ import { distance as distanceUnits } from '../../core/utils/units';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { EmptyState, Metric, ProgressBar } from '../../ui/data';
 import { describeGoal } from './ActivityGoalForm';
+import { t } from '../../i18n';
 
 export function GoalsSection({
   goals, unit, onAdd, onEdit,
@@ -21,13 +22,13 @@ export function GoalsSection({
 }): ReactElement {
   return (
     <section>
-      <SectionHeader title="Objetivos" actionLabel="Novo" onAction={onAdd} />
+      <SectionHeader title={t('Objetivos')} actionLabel={t('Novo')} onAction={onAdd} />
       {goals.length === 0 ? (
         <EmptyState
           brand="objetivos"
-          title="Sem objetivos"
-          body="Ex.: correr 20 km esta semana, ou caminhar 30 minutos por dia."
-          actionLabel="Criar objetivo"
+          title={t('Sem objetivos')}
+          body={t('Ex.: correr 20 km esta semana, ou caminhar 30 minutos por dia.')}
+          actionLabel={t('Criar objetivo')}
           onAction={onAdd}
         />
       ) : (
@@ -49,12 +50,12 @@ export function GoalsSection({
               <ProgressBar ratio={progress.ratio} />
               <span className="sub t-sm muted">
                 {progress.current == null
-                  ? 'Ainda sem registos neste período'
+                  ? t('Ainda sem registos neste período')
                   : progress.complete
-                    ? 'Concluído'
+                    ? t('Concluído')
                     : progress.lowerIsBetter
-                      ? `${formatAmount(progress.goal, progress.remaining, unit)} acima do alvo`
-                      : `Faltam ${formatAmount(progress.goal, progress.remaining, unit)}`}
+                      ? t('{0} acima do alvo', formatAmount(progress.goal, progress.remaining, unit))
+                      : t('Faltam {0}', formatAmount(progress.goal, progress.remaining, unit))}
               </span>
             </button>
           ))}
@@ -70,7 +71,7 @@ function formatAmount(goal: ActivityGoal, value: number, unit: DistanceUnit): st
   if (goal.metric === 'duration') return format.duration(value);
   if (goal.metric === 'pace') return `${format.duration(value)}/${unit}`;
   if (goal.metric === 'speed') return `${format.number(value / 10, 1)} ${unit}/h`;
-  return `${value} ${value === 1 ? 'vez' : 'vezes'}`;
+  return `${value} ${value === 1 ? t('vez') : t('vezes')}`;
 }
 
 export function SummarySection({
@@ -82,17 +83,17 @@ export function SummarySection({
   if (totals.sessions === 0) return null;
   return (
     <section>
-      <SectionHeader title="Totais" />
+      <SectionHeader title={t('Totais')} />
       <Card variant="quiet">
         <div className="grid-2">
-          <Metric label="Distância" value={format.distance(totals.distanceM, unit)} />
-          <Metric label="Tempo" value={format.duration(totals.durationSec)} />
+          <Metric label={t('Distância')} value={format.distance(totals.distanceM, unit)} />
+          <Metric label={t('Tempo')} value={format.duration(totals.durationSec)} />
           <Metric
-            label="Melhor ritmo"
+            label={t('Melhor ritmo')}
             value={totals.bestPaceSecPerKm ? format.pace(totals.bestPaceSecPerKm, unit) : '—'}
           />
           <Metric
-            label="Mais longe"
+            label={t('Mais longe')}
             value={totals.longestDistanceM ? format.distance(totals.longestDistanceM, unit) : '—'}
           />
         </div>

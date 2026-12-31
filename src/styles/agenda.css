@@ -554,6 +554,10 @@
   text-transform: capitalize;
 }
 .date-field input { text-align: center; }
+@media (max-width: 359px) {
+  .date-field { grid-template-columns: 3.25rem minmax(0, 1fr) 4.25rem; }
+  .date-field .input { padding-inline: var(--s-2); }
+}
 .date-field[aria-invalid='true'] .input { border-color: var(--c-danger); }
 
 /* --- Workout builder --------------------------------------------------------- */

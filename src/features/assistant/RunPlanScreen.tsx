@@ -22,15 +22,15 @@ import { Button, Card, Chip, SectionHeader } from '../../ui/primitives';
 import { EmptyState, ProgressBar, Row, Rows } from '../../ui/data';
 import { Sheet } from '../../ui/Sheet';
 import { Field, Input } from '../../ui/form';
+import { t } from '../../i18n';
 
 export function describeSession(session: RunPlanSession, unit: 'km' | 'mi'): string {
   if (session.kind === 'walk_run') {
     const first = session.segments[0];
-    if (!first) return 'Corrida e caminhada';
-    return `${first.repeats}× (${format.shortDuration(first.runSec)} a correr / `
-      + `${format.shortDuration(first.walkSec)} a caminhar)`;
+    if (!first) return t('Corrida e caminhada');
+    return t('{0}× ({1} a correr / {2} a caminhar)', first.repeats, format.shortDuration(first.runSec), format.shortDuration(first.walkSec));
   }
-  if (session.targetDistanceM == null) return 'Descanso';
+  if (session.targetDistanceM == null) return t('Descanso');
   return format.distance(session.targetDistanceM, unit);
 }
 
@@ -57,18 +57,18 @@ export function RunPlanScreen(): ReactElement {
     const adjustment = result?.lastAdjustment;
     toast(adjustment && adjustment.fromSessionIndex === session.index + 1
       ? adjustment.reason
-      : 'Sessão registada.');
+      : t('Sessão registada.'));
   }, [repos, feedback, toast]);
 
   if (!view) {
     return (
       <Screen>
-        <PageHeader eyebrow="Atividade" title="Plano de corrida" />
+        <PageHeader eyebrow={t('Atividade')} title={t('Plano de corrida')} />
         <EmptyState
           brand="corrida"
-          title="Sem plano ativo"
-          body="Diz-me a distância que queres alcançar e eu monto a progressão."
-          actionLabel="Falar com o assistente"
+          title={t('Sem plano ativo')}
+          body={t('Diz-me a distância que queres alcançar e eu monto a progressão.')}
+          actionLabel={t('Falar com o assistente')}
           onAction={() => navigate('/ia')}
         />
       </Screen>
@@ -85,9 +85,9 @@ export function RunPlanScreen(): ReactElement {
     <>
       <Screen>
         <PageHeader
-          eyebrow="Atividade"
+          eyebrow={t('Atividade')}
           title={plan.title}
-          subtitle={`${doneCount} de ${total} sessões concluídas`}
+          subtitle={t('{0} de {1} sessões concluídas', doneCount, total)}
         />
 
         <Card>
@@ -95,7 +95,7 @@ export function RunPlanScreen(): ReactElement {
           {next ? (
             <div style={{ marginTop: '1rem' }}>
               <p className="t-eyebrow">
-                {next.date === today ? 'Hoje' : mediumDate(next.date)}
+                {next.date === today ? t('Hoje') : mediumDate(next.date)}
               </p>
               <p className="t-h1" style={{ marginTop: '0.25rem' }}>
                 {describeSession(next, unit)}
@@ -106,20 +106,20 @@ export function RunPlanScreen(): ReactElement {
                   variant="primary"
                   block
                   icon="run"
-                  label="Começar corrida"
+                  label={t('Começar corrida')}
                   onClick={() => navigate(`/atividade/preparar/run?plano=${next.id}`)}
                 />
               </div>
               <div className="row" style={{ gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>
-                <Button variant="outline" label="Já corri" onClick={() => setFeedbackFor(next)} />
+                <Button variant="outline" label={t('Já corri')} onClick={() => setFeedbackFor(next)} />
                 <Button
                   variant="outline"
-                  label="Saltar"
+                  label={t('Saltar')}
                   onClick={() => void (async () => {
                     const ok = await confirm({
-                      title: 'Saltar esta sessão?',
-                      body: 'Fica marcada como não feita e o plano segue em frente.',
-                      confirmLabel: 'Saltar',
+                      title: t('Saltar esta sessão?'),
+                      body: t('Fica marcada como não feita e o plano segue em frente.'),
+                      confirmLabel: t('Saltar'),
                     });
                     if (ok) skipRunSession(repos, next.id);
                   })()}
@@ -128,20 +128,20 @@ export function RunPlanScreen(): ReactElement {
             </div>
           ) : (
             <p className="t-sm muted" style={{ marginTop: '1rem' }}>
-              Plano concluído. Se quiseres uma distância maior, é só pedires.
+              {t('Plano concluído. Se quiseres uma distância maior, é só pedires.')}
             </p>
           )}
         </Card>
 
         {view.lastAdjustment ? (
           <Card variant="quiet">
-            <p className="t-eyebrow">Último ajuste</p>
+            <p className="t-eyebrow">{t('Último ajuste')}</p>
             <p className="t-sm" style={{ marginTop: '0.35rem' }}>{view.lastAdjustment.reason}</p>
           </Card>
         ) : null}
 
         <section>
-          <SectionHeader title="A seguir" />
+          <SectionHeader title={t('A seguir')} />
           <Card variant="flush">
             <Rows>
               {upcoming.map((session) => (
@@ -149,8 +149,8 @@ export function RunPlanScreen(): ReactElement {
                   key={session.id}
                   icon="run"
                   title={describeSession(session, unit)}
-                  sub={`Semana ${session.weekIndex + 1} · ${mediumDate(session.date)}`}
-                  trail={session.kind === 'long_run' ? 'longa' : undefined}
+                  sub={t('Semana {0} · {1}', session.weekIndex + 1, mediumDate(session.date))}
+                  trail={session.kind === 'long_run' ? t('longa') : undefined}
                 />
               ))}
             </Rows>
@@ -159,7 +159,7 @@ export function RunPlanScreen(): ReactElement {
 
         {past.length > 0 ? (
           <section>
-            <SectionHeader title="Feito" />
+            <SectionHeader title={t('Feito')} />
             <Card variant="flush">
               <Rows>
                 {past.map((session) => (
@@ -169,8 +169,8 @@ export function RunPlanScreen(): ReactElement {
                     title={describeSession(session, unit)}
                     sub={mediumDate(session.date)}
                     trail={session.feedback
-                      ? { easy: 'fácil', right: 'no ponto', hard: 'difícil' }[session.feedback.difficulty]
-                      : 'saltada'}
+                      ? { easy: t('fácil'), right: t('no ponto'), hard: t('difícil') }[session.feedback.difficulty]
+                      : t('saltada')}
                   />
                 ))}
               </Rows>
@@ -181,12 +181,12 @@ export function RunPlanScreen(): ReactElement {
         <Button
           variant="outline"
           block
-          label="Terminar plano"
+          label={t('Terminar plano')}
           onClick={() => void (async () => {
             const ok = await confirm({
-              title: 'Terminar o plano?',
-              body: 'Deixa de aparecer, e o histórico das sessões fica.',
-              confirmLabel: 'Terminar',
+              title: t('Terminar o plano?'),
+              body: t('Deixa de aparecer, e o histórico das sessões fica.'),
+              confirmLabel: t('Terminar'),
               danger: true,
             });
             if (ok) { endRunPlan(repos); navigate('/atividade'); }
@@ -221,25 +221,25 @@ function FeedbackSheet({
 
   return (
     <Sheet
-      title="Como correu?"
+      title={t('Como correu?')}
       subtitle={describeSession(session, unit)}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             onClick={() => onSave(difficulty, rpe, note.trim() || null)}
           />
         </>
       }
     >
       <div className="stack stack-5">
-        <Field label="Dificuldade">
+        <Field label={t('Dificuldade')}>
           <div className="chips">
             {([
-              ['easy', 'Fácil'], ['right', 'No ponto'], ['hard', 'Difícil'],
+              ['easy', t('Fácil')], ['right', t('No ponto')], ['hard', t('Difícil')],
             ] as Array<[SessionDifficulty, string]>).map(([id, label]) => (
               <Chip
                 key={id}
@@ -251,7 +251,7 @@ function FeedbackSheet({
           </div>
         </Field>
 
-        <Field label="Esforço (1 a 10)" hint="Opcional. É o que dá para medir a carga.">
+        <Field label={t('Esforço (1 a 10)')} hint={t('Opcional. É o que dá para medir a carga.')}>
           <Input
             type="number"
             inputMode="numeric"
@@ -265,10 +265,10 @@ function FeedbackSheet({
           />
         </Field>
 
-        <Field label="Nota">
+        <Field label={t('Nota')}>
           <Input
             value={note}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={160}
             onChange={setNote}
           />

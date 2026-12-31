@@ -10,6 +10,8 @@
  * impostos nem de formas de pagamento, que nesse modo são recusados.
  */
 
+import type { Language } from './linguas';
+
 const API = 'https://api.stripe.com/v1';
 /** Fixa, para uma mudança do lado deles não mexer nas respostas daqui. */
 const VERSION = '2026-09-30.endive';
@@ -130,7 +132,7 @@ export class Stripe {
   }
 
   async startCheckout(order: {
-    price: string; device: string; successUrl: string; cancelUrl: string;
+    price: string; device: string; successUrl: string; cancelUrl: string; language: Language;
   }): Promise<Answer<Session>> {
     const raw = await this.call<RawSession>('/checkout/sessions', {
       mode: 'subscription',
@@ -141,7 +143,7 @@ export class Stripe {
       client_reference_id: order.device,
       // Os códigos de desconto escrevem-se na página do Stripe.
       allow_promotion_codes: 'true',
-      locale: 'pt',
+      locale: order.language,
       success_url: order.successUrl,
       cancel_url: order.cancelUrl,
     });
@@ -156,10 +158,10 @@ export class Stripe {
 
   /** A página onde se muda o cartão, se vêem as facturas e se cancela. */
   async portal(
-    customer: string, returnUrl: string, flow: Record<string, string> = {},
+    customer: string, returnUrl: string, language: Language, flow: Record<string, string> = {},
   ): Promise<string | null> {
     const raw = await this.call<{ url?: string }>('/billing_portal/sessions', {
-      customer, return_url: returnUrl, locale: 'pt', ...flow,
+      customer, return_url: returnUrl, locale: language, ...flow,
     });
     return typeof raw === 'string' ? null : raw.url ?? null;
   }
@@ -172,10 +174,10 @@ export class Stripe {
    */
   async changePlan(order: {
     customer: string; subscription: string; item: string; price: string;
-    returnUrl: string; doneUrl: string;
+    returnUrl: string; doneUrl: string; language: Language;
   }): Promise<string | null> {
     const change = 'flow_data[subscription_update_confirm]';
-    return this.portal(order.customer, order.returnUrl, {
+    return this.portal(order.customer, order.returnUrl, order.language, {
       'flow_data[type]': 'subscription_update_confirm',
       [`${change}[subscription]`]: order.subscription,
       [`${change}[items][0][id]`]: order.item,

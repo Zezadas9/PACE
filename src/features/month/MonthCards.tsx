@@ -7,6 +7,7 @@ import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { SectionHeader } from '../../ui/primitives';
 import { MonthDots } from './MonthDots';
 import { monthName, monthPath } from './pages';
+import { t, tx } from '../../i18n';
 
 /** Só nos primeiros dias do mês, e até ser aberto. */
 export function MonthInvite(): ReactElement | null {
@@ -20,10 +21,10 @@ export function MonthInvite(): ReactElement | null {
     <button type="button" className="month-invite" onClick={() => void navigate(monthPath(recap.month))}>
       <MonthDots recap={recap} />
       <span>
-        <span className="title">O teu {monthName(recap)} está pronto</span>
-        <span className="sub">O que fizeste no mês todo, para ver e partilhar.</span>
+        <span className="title">{tx('O teu {0} está pronto', monthName(recap))}</span>
+        <span className="sub">{t('O que fizeste no mês todo, para ver e partilhar.')}</span>
       </span>
-      <span className="today-cta">Ver</span>
+      <span className="today-cta">{t('Ver')}</span>
     </button>
   );
 }
@@ -37,7 +38,7 @@ export function MonthsSection(): ReactElement | null {
 
   return (
     <section>
-      <SectionHeader title="Os teus meses" />
+      <SectionHeader title={t('Os teus meses')} />
       <div className="months">
         {/* São no máximo doze: o nome do mês chega, sem o ano. */}
         {months.map((recap) => (
@@ -48,7 +49,7 @@ export function MonthsSection(): ReactElement | null {
             <span className="title">{monthName(recap)}</span>
             <MonthDots recap={recap} />
             <span className="sub">
-              {recap.over ? (recap.activeDays === 1 ? '1 dia ativo' : `${recap.activeDays} dias ativos`) : 'A decorrer'}
+              {recap.over ? (recap.activeDays === 1 ? t('1 dia ativo') : t('{0} dias ativos', recap.activeDays)) : t('A decorrer')}
             </span>
           </button>
         ))}

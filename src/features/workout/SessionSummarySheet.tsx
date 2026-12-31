@@ -11,6 +11,7 @@ import { Sheet } from '../../ui/Sheet';
 import { Button, Chip } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
 import { Field, Input } from '../../ui/form';
+import { t } from '../../i18n';
 
 export function SessionSummarySheet({
   session, workout, elapsedSec, onClose, onDone,
@@ -44,43 +45,43 @@ export function SessionSummarySheet({
 
   return (
     <Sheet
-      title="Treino terminado"
-      subtitle={workout?.title ?? 'Treino'}
+      title={t('Treino terminado')}
+      subtitle={workout?.title ?? t('Treino')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Continuar" onClick={onClose} />
-          <Button variant="primary" label="Guardar" onClick={save} />
+          <Button variant="outline" label={t('Continuar')} onClick={onClose} />
+          <Button variant="primary" label={t('Guardar')} onClick={save} />
         </>
       }
     >
       <div className="stack stack-5">
         {progress.setsTotal === 0 ? (
-          <Metric label="Duração" value={format.duration(elapsedSec)} />
+          <Metric label={t('Duração')} value={format.duration(elapsedSec)} />
         ) : (
         <div className="grid-2">
-          <Metric label="Duração" value={format.duration(elapsedSec)} />
+          <Metric label={t('Duração')} value={format.duration(elapsedSec)} />
           <Metric
-            label="Exercícios"
+            label={t('Exercícios')}
             value={`${progress.blocksCompleted}/${progress.blocksTotal}`}
           />
-          <Metric label="Séries" value={`${progress.setsCompleted}/${progress.setsTotal}`} />
+          <Metric label={t('Séries')} value={`${progress.setsCompleted}/${progress.setsTotal}`} />
           {showVolume ? (
-            <Metric label="Volume" value={format.number(volume, 0)} suffix="kg" />
+            <Metric label={t('Volume')} value={format.number(volume, 0)} suffix="kg" />
           ) : (
-            <Metric label="Repetições" value={String(training.sessionReps(session, workout))} />
+            <Metric label={t('Repetições')} value={String(training.sessionReps(session, workout))} />
           )}
         </div>
         )}
 
-        <Field label="Esforço percebido" hint={rpeLabel(rpe)}>
+        <Field label={t('Esforço percebido')} hint={rpeLabel(rpe)}>
           <div className="rpe-scale">
             {RPE_SCALE.map((step) => (
               <button
                 key={step.value}
                 type="button"
                 aria-pressed={rpe === step.value}
-                aria-label={`RPE ${step.value}`}
+                aria-label={t('RPE {0}', step.value)}
                 onClick={() => setRpe(rpe === step.value ? null : step.value)}
               >
                 {step.value}
@@ -89,7 +90,7 @@ export function SessionSummarySheet({
           </div>
         </Field>
 
-        <Field label="Dificuldade">
+        <Field label={t('Dificuldade')}>
           <div className="chips">
             {SESSION_DIFFICULTY_OPTIONS.map((option) => (
               <Chip
@@ -102,10 +103,10 @@ export function SessionSummarySheet({
           </div>
         </Field>
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={notes}
-            placeholder="Como correu?"
+            placeholder={t('Como correu?')}
             maxLength={200}
             onChange={setNotes}
           />
@@ -118,5 +119,5 @@ export function SessionSummarySheet({
 function rpeLabel(value: number | null): string | undefined {
   if (value == null) return undefined;
   const step = RPE_SCALE.find((candidate) => candidate.value === value);
-  return step?.label || `Nível ${value}`;
+  return step?.label || t('Nível {0}', value);
 }

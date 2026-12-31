@@ -1,11 +1,12 @@
-/** Display formatting. Portuguese by default, unit-aware. */
+/** Display formatting. in the chosen language, unit-aware. */
 
+import { locale, t } from '../../i18n';
 import type { DistanceUnit, HeightUnit, WeightUnit } from '../types';
 import { distance as distanceUnits, length, mass } from './units';
 
 export function number(value: number | null | undefined, places?: number): string {
   if (value == null || Number.isNaN(value)) return '—';
-  return Number(value).toLocaleString('pt-PT', {
+  return Number(value).toLocaleString(locale(), {
     minimumFractionDigits: places ?? 0,
     maximumFractionDigits: places ?? 1,
   });
@@ -22,7 +23,7 @@ export function height(cm: number | null, unit: HeightUnit): string {
   if (cm == null) return '—';
   if (unit === 'ft_in') {
     const { feet, inches } = length.cmToFtIn(cm);
-    return `${feet} ft ${inches} in`;
+    return t('{0} ft {1} in', feet, inches);
   }
   return `${number(cm, 0)} cm`;
 }
@@ -60,7 +61,7 @@ export function shortDuration(seconds: number): string {
   const min = Math.floor(total / 60);
   const sec = total % 60;
   if (min === 0) return `${sec} s`;
-  return sec === 0 ? `${min} min` : `${min} min ${sec} s`;
+  return sec === 0 ? `${min} min` : t('{0} min {1} s', min, sec);
 }
 
 /** Seconds per km -> "5:24 /km" */

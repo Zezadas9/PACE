@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import {
   countryName, countryShape, MAP_HEIGHT, MAP_WIDTH, type CountryShape, type Crossing,
 } from '../../domain/countries';
+import { t } from '../../i18n';
 
 export function CountryMap({ country, goal }: { country: string; goal: Crossing }): ReactElement {
   const [found, setFound] = useState<{ country: string; shape: CountryShape | null } | null>(null);
@@ -29,7 +30,7 @@ export function CountryMap({ country, goal }: { country: string; goal: Crossing 
   return (
     <svg
       className="team-map" viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img"
-      aria-label={`${countryName(country)}: ${Math.floor(goal.ratio * 100)}% do caminho de ponta a ponta.`}
+      aria-label={t('{0}: {1}% do caminho de ponta a ponta.', countryName(country), Math.floor(goal.ratio * 100))}
     >
       {shape && from && to && here ? (
         <>

@@ -10,6 +10,7 @@
  * a ninguém — é o estado em que o repositório vive antes de a loja existir.
  */
 
+import { language } from '../../i18n';
 import type {
   AccountCredentials, CheckoutResult, LicenceInfo, LicencePort, Plan, RedeemResult,
 } from '../types';
@@ -66,7 +67,7 @@ export class RemoteLicencePort implements LicencePort {
     device: string, account: AccountCredentials | null, standalone: boolean, plan: Plan,
   ): Promise<CheckoutResult> {
     const response = await post(
-      this.url('/api/pagamento/checkout'), { device, account, standalone, plan },
+      this.url('/api/pagamento/checkout'), { device, account, standalone, plan, language: language() },
     );
     if (response?.status === 409) return 'paid';
     const url = await address(response);
@@ -74,7 +75,7 @@ export class RemoteLicencePort implements LicencePort {
   }
 
   async manage(device: string): Promise<string | null> {
-    return address(await post(this.url('/api/pagamento/gerir'), { device }));
+    return address(await post(this.url('/api/pagamento/gerir'), { device, language: language() }));
   }
 }
 

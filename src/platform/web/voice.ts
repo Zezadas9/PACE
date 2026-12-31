@@ -2,8 +2,8 @@
  * A voz que guia as sessões.
  *
  * Usa a síntese de voz do próprio telemóvel, que funciona sem rede e sem
- * servidor nenhum. Escolhe uma voz de Portugal quando o aparelho a tem; senão,
- * qualquer voz portuguesa; senão, a que houver, com a língua pedida.
+ * servidor nenhum. Escolhe uma voz da língua e do país da PACE quando o aparelho
+ * a tem; senão, outra da mesma língua; senão, a que houver, com a língua pedida.
  *
  * O iPhone só deixa uma página falar depois de um toque. Por isso existe
  * `unlock()`, que tem de ser chamado dentro do toque que começa a sessão —
@@ -15,9 +15,10 @@
  * ao sistema para não adormecer enquanto ela decorre.
  */
 
+import { language, locale } from '../../i18n';
 import type { VoicePort } from '../types';
 
-const LANG = 'pt-PT';
+const LANG = locale();
 
 export class WebVoicePort implements VoicePort {
   private voice: SpeechSynthesisVoice | null = null;
@@ -38,7 +39,7 @@ export class WebVoicePort implements VoicePort {
   private pick(): void {
     const voices = window.speechSynthesis.getVoices();
     this.voice = voices.find((voice) => voice.lang.replace('_', '-') === LANG)
-      ?? voices.find((voice) => voice.lang.toLowerCase().startsWith('pt'))
+      ?? voices.find((voice) => voice.lang.toLowerCase().startsWith(language()))
       ?? null;
   }
 

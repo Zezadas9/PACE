@@ -27,29 +27,30 @@ import { flameVars, paletteFor } from '../../ui/art';
 import { BrandIcon, STREAK_STEPS, streakIcon } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
 import { useCountUpInt } from '../../ui/useCountUp';
+import { t, tx } from '../../i18n';
 
 /** A frase por baixo do número. Uma só, a mais útil das que se aplicam. */
 export function streakLine(stats: StreakDetail): string {
   if (stats.current === 0) {
     return stats.best > 1
-      ? `Faz uma coisa hoje e recomeça. O teu recorde é de ${stats.best} dias.`
-      : 'Faz uma coisa hoje e a chama acende.';
+      ? t('Faz uma coisa hoje e recomeça. O teu recorde é de {0} dias.', stats.best)
+      : t('Faz uma coisa hoje e a chama acende.');
   }
   if (!stats.keptToday) {
-    return `Uma coisa hoje e chegas aos ${stats.current + 1} dias.`;
+    return t('Uma coisa hoje e chegas aos {0} dias.', stats.current + 1);
   }
   if (stats.toRecord != null) {
     return stats.toRecord === 1
-      ? 'Hoje já conta. Mais 1 dia e bates o teu recorde.'
-      : `Hoje já conta. Faltam ${stats.toRecord} dias para o recorde.`;
+      ? t('Hoje já conta. Mais 1 dia e bates o teu recorde.')
+      : t('Hoje já conta. Faltam {0} dias para o recorde.', stats.toRecord);
   }
   if (stats.nextMilestone) {
     const left = stats.nextMilestone - stats.current;
     return left === 1
-      ? `Hoje já conta. Amanhã chegas aos ${stats.nextMilestone}.`
-      : `Hoje já conta. Faltam ${left} dias para os ${stats.nextMilestone}.`;
+      ? t('Hoje já conta. Amanhã chegas aos {0}.', stats.nextMilestone)
+      : t('Hoje já conta. Faltam {0} dias para os {1}.', left, stats.nextMilestone);
   }
-  return 'Hoje já conta.';
+  return t('Hoje já conta.');
 }
 
 /**
@@ -128,7 +129,7 @@ export function StreakCard({ stats, onOpen, onShare }: {
           <span className="streak-count-wrap">
             <span className={rises > 0 ? 'streak-count is-rising' : 'streak-count'} key={rises}>
               {current}
-              <span>{stats.current === 1 ? ' dia' : ' dias'}</span>
+              <span>{stats.current === 1 ? t(' dia') : t(' dias')}</span>
             </span>
             {rises > 0 ? (
               <span className="streak-plus" key={`mais-${rises}`} aria-hidden="true">+1</span>
@@ -142,11 +143,11 @@ export function StreakCard({ stats, onOpen, onShare }: {
 
       {stats.restDays > 0 ? (
         <span className="t-sm muted">
-          {stats.restDays === 1 ? '1 folga guardada' : `${stats.restDays} folgas guardadas`}
+          {stats.restDays === 1 ? t('1 folga guardada') : t('{0} folgas guardadas', stats.restDays)}
         </span>
       ) : null}
       {hot ? (
-        <button type="button" className="streak-share-icon" aria-label="Partilhar a sequência" onClick={onShare}>
+        <button type="button" className="streak-share-icon" aria-label={t('Partilhar a sequência')} onClick={onShare}>
           <Icon name="upload" />
         </button>
       ) : null}
@@ -158,11 +159,11 @@ export function StreakCard({ stats, onOpen, onShare }: {
 export function StreakStats({ stats }: { stats: StreakDetail }): ReactElement {
   return (
     <div className="streak-stats">
-      <Stat icon="melhor-sequencia" label="Melhor" value={String(stats.best)} />
-      <Stat icon="dias-perfeitos" label="Perfeitos" value={String(stats.perfectDays)} />
+      <Stat icon="melhor-sequencia" label={t('Melhor')} value={String(stats.best)} />
+      <Stat icon="dias-perfeitos" label={t('Perfeitos')} value={String(stats.perfectDays)} />
       <Stat
         icon="consistencia"
-        label="Consistência"
+        label={t('Consistência')}
         value={stats.qualifyingDays === 0 ? '—' : percent(stats.consistency)}
       />
     </div>
@@ -186,16 +187,16 @@ export function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement
         <div className="streak-next">
           <div className="row row-between">
             <span className="t-sm">
-              Próximo marco: <strong>{progress.to} dias</strong>
+              {t('Próximo marco:')}{' '}<strong>{tx('{0} dias', progress.to)}</strong>
             </span>
             <span className="t-sm muted">
-              {progress.left === 1 ? 'falta 1' : `faltam ${progress.left}`}
+              {progress.left === 1 ? t('falta 1') : t('faltam {0}', progress.left)}
             </span>
           </div>
           <div
             className="streak-next-bar"
             role="progressbar"
-            aria-label="Caminho até ao próximo marco"
+            aria-label={t('Caminho até ao próximo marco')}
             aria-valuemin={progress.from}
             aria-valuemax={progress.to}
             aria-valuenow={stats.current}
@@ -205,7 +206,7 @@ export function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement
         </div>
       ) : null}
 
-      <ol className="streak-ladder own-flame" aria-label="Marcos da sequência">
+      <ol className="streak-ladder own-flame" aria-label={t('Marcos da sequência')}>
         {STREAK_STEPS.map((step, index) => {
           const reached = stats.best >= step.days;
           return (
@@ -215,8 +216,8 @@ export function MilestoneTrack({ stats }: { stats: StreakDetail }): ReactElement
               data-reached={String(reached)}
               data-current={String(step.icon === currentIcon)}
               style={{ '--i': index } as CSSProperties}
-              aria-label={`${step.days} ${step.days === 1 ? 'dia' : 'dias'}${
-                reached ? ', alcançado' : ''
+              aria-label={`${step.days} ${step.days === 1 ? t('dia') : t('dias')}${
+                reached ? t(', alcançado') : ''
               }`}
             >
               <span className="rung-art" aria-hidden="true">
@@ -275,11 +276,11 @@ function WeekStrip({ stats }: { stats: StreakDetail }): ReactElement {
 }
 
 const DAY_WORDS = {
-  perfect: 'dia perfeito',
-  kept: 'contou',
-  rested: 'coberto por uma folga',
-  neutral: 'sem nada marcado',
-  open: 'por fechar',
+  perfect: t('dia perfeito'),
+  kept: t('contou'),
+  rested: t('coberto por uma folga'),
+  neutral: t('sem nada marcado'),
+  open: t('por fechar'),
 } as const;
 
 function Stat({

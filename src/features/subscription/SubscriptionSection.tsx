@@ -14,18 +14,19 @@ import { hasPremium, planName, trialDaysLeft } from '../../services/subscription
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Row } from '../../ui/data';
+import { t } from '../../i18n';
 
 function summary(licence: LicenceSettings): string {
-  if (licence.state === 'lifetime') return 'Tua para sempre';
-  if (!hasPremium(licence)) return 'Tens a versão normal. Vê o que as pagas juntam';
+  if (licence.state === 'lifetime') return t('Tua para sempre');
+  if (!hasPremium(licence)) return t('Tens a versão normal. Vê o que as pagas juntam');
   if (licence.state === 'paid') {
     return licence.endsAt
-      ? `Cancelada. Podes usar até ${longDate(licence.endsAt.slice(0, 10))}`
-      : 'Ativa. Gerir ou cancelar';
+      ? t('Cancelada. Podes usar até {0}', longDate(licence.endsAt.slice(0, 10)))
+      : t('Ativa. Gerir ou cancelar');
   }
   const days = trialDaysLeft(licence);
-  if (days === null) return 'Ver como funciona';
-  return days === 1 ? 'Falta 1 dia de experiência' : `Faltam ${days} dias de experiência`;
+  if (days === null) return t('Ver como funciona');
+  return days === 1 ? t('Falta 1 dia de experiência') : t('Faltam {0} dias de experiência', days);
 }
 
 export function SubscriptionSection(): ReactElement | null {
@@ -38,10 +39,10 @@ export function SubscriptionSection(): ReactElement | null {
 
   return (
     <section>
-      <SectionHeader title="Assinatura" />
+      <SectionHeader title={t('Assinatura')} />
       <Card variant="flush">
         <Row
-          brand="planos" title={planName(licence) === 'Max' ? 'PACE Max' : 'PACE Premium'}
+          brand="planos" title={planName(licence) === 'Max' ? t('PACE Max') : t('PACE Premium')}
           sub={summary(licence)} chevron
           onClick={() => navigate(SUBSCRIPTION_PATH)}
         />

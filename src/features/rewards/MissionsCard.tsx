@@ -8,6 +8,7 @@ import { ProgressBar } from '../../ui/data';
 import { Icon } from '../../ui/Icon';
 import { useCountUpInt } from '../../ui/useCountUp';
 import { MISSION_ART } from './look';
+import { t, tx } from '../../i18n';
 
 export function LevelBar({ level }: { level: Level }): ReactElement {
   const into = useCountUpInt(level.into);
@@ -16,7 +17,7 @@ export function LevelBar({ level }: { level: Level }): ReactElement {
       <span className="level-badge" aria-hidden="true">{level.level}</span>
       <span className="grow">
         <span className="row row-between">
-          <span className="title">Nível {level.level} · {level.name}</span>
+          <span className="title">{tx('Nível {0} · {1}', level.level, level.name)}</span>
           <span className="t-sm muted t-num">
             {format.number(into, 0)}/{format.number(level.span, 0)}
           </span>
@@ -24,7 +25,7 @@ export function LevelBar({ level }: { level: Level }): ReactElement {
         <span
           className="level-bar"
           role="progressbar"
-          aria-label={`Caminho até ao nível ${level.level + 1}`}
+          aria-label={t('Caminho até ao nível {0}', level.level + 1)}
           aria-valuemin={0}
           aria-valuemax={level.span}
           aria-valuenow={level.into}
@@ -50,7 +51,7 @@ export function MissionRow({ mission, explain = false }: {
         <ProgressBar ratio={mission.value / mission.target} />
       </span>
       {mission.done ? (
-        <span className="mission-check" aria-label="Cumprida"><Icon name="check" /></span>
+        <span className="mission-check" aria-label={t('Cumprida')}><Icon name="check" /></span>
       ) : (
         <span className="t-num">{mission.value}/{mission.target}</span>
       )}

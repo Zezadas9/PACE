@@ -9,6 +9,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
+import { t } from '../../i18n';
 
 export interface Voice {
   on: boolean;
@@ -34,7 +35,7 @@ export function useVoice(): Voice {
     if (next) {
       // O toque que liga a voz é também o que a desbloqueia no iPhone.
       platform.voice.unlock();
-      platform.voice.speak('Voz ligada.', { interrupt: true });
+      platform.voice.speak(t('Voz ligada.'), { interrupt: true });
     } else {
       platform.voice.cancel();
     }

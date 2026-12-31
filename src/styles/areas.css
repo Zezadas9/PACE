@@ -202,6 +202,10 @@
 
 .day-tile-art { position: absolute; z-index: -1; top: 0.35rem; right: 0.35rem; }
 .day-tile[data-wide='true'] .day-tile-art { top: 50%; right: -0.75rem; margin-top: -5rem; }
+/* Num ecrã estreito o nome precisa do espaço: "Mouvement" batia no ténis. */
+@media (max-width: 359px) {
+  .day-tile:not([data-wide='true']) .day-tile-art { scale: 0.68; transform-origin: top right; }
+}
 
 /* A água enche o bloco; o resto tem uma barra. Só com uma meta: sem ela, não há
    um "cheio" para mostrar. */

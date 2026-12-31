@@ -11,6 +11,7 @@ import { backupDue, snoozeBackup } from '../../services/backup';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Button, Card } from '../../ui/primitives';
 import { BrandIcon } from '../../ui/BrandIcon';
+import { t } from '../../i18n';
 
 export function BackupNudge(): ReactElement | null {
   const { repos, store, platform } = useApp();
@@ -25,16 +26,16 @@ export function BackupNudge(): ReactElement | null {
       <div className="row">
         <BrandIcon name="cadeado" size={40} />
         <div className="grow">
-          <p className="t-h2">Guarda os teus dados</p>
+          <p className="t-h2">{t('Guarda os teus dados')}</p>
           <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>
-            Só existem neste telemóvel. Se o perderes, perdes tudo.
+            {t('Só existem neste telemóvel. Se o perderes, perdes tudo.')}
           </p>
         </div>
       </div>
       <div className="grid-2" style={{ marginTop: 'var(--s-4)' }}>
-        <Button variant="ghost" block label="Agora não" onClick={() => snoozeBackup(repos)} />
+        <Button variant="ghost" block label={t('Agora não')} onClick={() => snoozeBackup(repos)} />
         <Button
-          variant="primary" block label={accounts ? 'Criar conta' : 'Fazer cópia'}
+          variant="primary" block label={accounts ? t('Criar conta') : t('Fazer cópia')}
           onClick={() => navigate('/perfil', { state: { conta: accounts } })}
         />
       </div>

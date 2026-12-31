@@ -18,6 +18,7 @@ import { useApp, useFeedback } from '../../app/providers/appContext';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Field, Input } from '../../ui/form';
+import { t, tx } from '../../i18n';
 
 type Phase =
   | { kind: 'camera' }
@@ -27,9 +28,9 @@ type Phase =
   | { kind: 'offline'; code: string };
 
 const CAMERA_NOTES: Record<ScannerFailure, string> = {
-  denied: 'A PACE não tem autorização para usar a câmara. Podes dá-la nas definições do browser, tirar uma fotografia ao código ou escrever o número.',
-  no_camera: 'Não encontrei uma câmara aqui. Escreve o número que está por baixo das barras.',
-  failed: 'A câmara não abriu. Tira uma fotografia ao código ou escreve o número.',
+  denied: t('A PACE não tem autorização para usar a câmara. Podes dá-la nas definições do browser, tirar uma fotografia ao código ou escrever o número.'),
+  no_camera: t('Não encontrei uma câmara aqui. Escreve o número que está por baixo das barras.'),
+  failed: t('A câmara não abriu. Tira uma fotografia ao código ou escreve o número.'),
 };
 
 export function BarcodeStep({
@@ -80,7 +81,7 @@ export function BarcodeStep({
     void platform.scanner.fromImage(file).then((code) => {
       if (!mounted.current) return;
       if (code) look(code);
-      else setProblem('Não consegui ler o código nessa fotografia. Aproxima mais, com boa luz, ou escreve o número.');
+      else setProblem(t('Não consegui ler o código nessa fotografia. Aproxima mais, com boa luz, ou escreve o número.'));
     });
   };
 
@@ -88,18 +89,18 @@ export function BarcodeStep({
 
   return (
     <Sheet
-      title="Código de barras"
+      title={t('Código de barras')}
       onClose={onClose}
       footer={settled ? (
         <>
-          <Button variant="outline" label="Ler outro" onClick={() => setPhase({ kind: 'camera' })} />
+          <Button variant="outline" label={t('Ler outro')} onClick={() => setPhase({ kind: 'camera' })} />
           <Button
             variant="primary"
-            label="Criar alimento"
+            label={t('Criar alimento')}
             onClick={() => onCreate(createFood({ barcode: phase.code, source: 'manual' }))}
           />
         </>
-      ) : <Button variant="outline" label="Voltar" onClick={onBack} />}
+      ) : <Button variant="outline" label={t('Voltar')} onClick={onBack} />}
     >
       <div className="stack stack-5">
         {phase.kind === 'camera' ? (
@@ -114,16 +115,16 @@ export function BarcodeStep({
         ) : null}
 
         {phase.kind === 'looking' ? (
-          <p className="t-body muted" role="status">A procurar o {phase.code}…</p>
+          <p className="t-body muted" role="status">{tx('A procurar o {0}…', phase.code)}</p>
         ) : null}
 
         {phase.kind === 'missing' ? (
           <div className="stack stack-2" role="status">
-            <p className="t-h2">Este produto não está na base de dados</p>
+            <p className="t-h2">{t('Este produto não está na base de dados')}</p>
             <p className="t-body muted">
               {isStoreCode(phase.code)
-                ? 'É um código da própria loja, de um produto pesado ou embalado lá. Cria-o com os valores do rótulo.'
-                : 'Copia os valores do rótulo uma vez, e da próxima o código já o encontra.'}
+                ? t('É um código da própria loja, de um produto pesado ou embalado lá. Cria-o com os valores do rótulo.')
+                : t('Copia os valores do rótulo uma vez, e da próxima o código já o encontra.')}
             </p>
             <p className="t-sm muted-2">{phase.code}</p>
           </div>
@@ -131,13 +132,12 @@ export function BarcodeStep({
 
         {phase.kind === 'offline' ? (
           <div className="stack stack-3" role="status">
-            <p className="t-h2">Não consegui procurar</p>
+            <p className="t-h2">{t('Não consegui procurar')}</p>
             <p className="t-body muted">
-              Falta ligação à base de dados. Tenta outra vez, ou cria o alimento com os
-              valores do rótulo.
+              {t('Falta ligação à base de dados. Tenta outra vez, ou cria o alimento com os valores do rótulo.')}
             </p>
             <Button
-              variant="ghost" icon="repeat" label="Tentar outra vez"
+              variant="ghost" icon="repeat" label={t('Tentar outra vez')}
               onClick={() => look(phase.code)}
             />
           </div>
@@ -146,10 +146,10 @@ export function BarcodeStep({
         {phase.kind === 'camera' || phase.kind === 'no_camera' ? (
           <>
             <Field
-              label="Ou escreve o número"
+              label={t('Ou escreve o número')}
               htmlFor="barcode-number"
               error={typed.replace(/\D/g, '').length >= 13 && !typedCode
-                ? 'Este número não bate certo. Confirma os algarismos.'
+                ? t('Este número não bate certo. Confirma os algarismos.')
                 : undefined}
             >
               <div className="food-search">
@@ -163,7 +163,7 @@ export function BarcodeStep({
                 />
                 <Button
                   variant="primary"
-                  label="Procurar"
+                  label={t('Procurar')}
                   disabled={!typedCode}
                   onClick={() => { if (typedCode) look(typedCode); }}
                 />
@@ -171,7 +171,7 @@ export function BarcodeStep({
             </Field>
 
             <label className="btn btn-ghost btn-block photo-pick">
-              <span>Usar uma fotografia do código</span>
+              <span>{t('Usar uma fotografia do código')}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -231,7 +231,7 @@ function CameraView({
   return (
     <div className="stack stack-3">
       <div className="scanner" data-ready={String(session != null)}>
-        <video ref={video} muted playsInline aria-label="Imagem da câmara" />
+        <video ref={video} muted playsInline aria-label={t('Imagem da câmara')} />
         <span className="scanner-frame" aria-hidden="true" />
         {session?.torch ? (
           <button
@@ -243,12 +243,12 @@ function CameraView({
               void session.torch?.(next).then(() => setLight(next), () => undefined);
             }}
           >
-            Luz
+            {t('Luz')}
           </button>
         ) : null}
       </div>
       <p className="t-sm muted-2 center" role="status">
-        {session ? 'Aponta para as barras, a um palmo de distância.' : 'A abrir a câmara…'}
+        {session ? t('Aponta para as barras, a um palmo de distância.') : t('A abrir a câmara…')}
       </p>
     </div>
   );

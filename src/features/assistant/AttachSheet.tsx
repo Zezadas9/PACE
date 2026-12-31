@@ -11,6 +11,7 @@ import { Row, Rows } from '../../ui/data';
 import { Field } from '../../ui/form';
 import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
+import { t } from '../../i18n';
 
 export function AttachSheet({ onMedia, onFiles, onLink, onClose }: {
   onMedia: () => void;
@@ -22,10 +23,10 @@ export function AttachSheet({ onMedia, onFiles, onLink, onClose }: {
   const [invalid, setInvalid] = useState(false);
 
   return (
-    <Sheet title="Juntar à mensagem" onClose={onClose}>
+    <Sheet title={t('Juntar à mensagem')} onClose={onClose}>
       <Rows>
-        <Row icon="image" title="Fotos e vídeos" sub="Da galeria, ou tiradas agora" chevron onClick={onMedia} />
-        <Row icon="file" title="Ficheiros" sub="PDF, Word, Excel, PowerPoint ou texto" chevron onClick={onFiles} />
+        <Row icon="image" title={t('Fotos e vídeos')} sub={t('Da galeria, ou tiradas agora')} chevron onClick={onMedia} />
+        <Row icon="file" title={t('Ficheiros')} sub={t('PDF, Word, Excel, PowerPoint ou texto')} chevron onClick={onFiles} />
       </Rows>
       <form
         className="attach-link"
@@ -39,10 +40,10 @@ export function AttachSheet({ onMedia, onFiles, onLink, onClose }: {
         }}
       >
         <Field
-          label="Link"
+          label={t('Link')}
           htmlFor="attach-link"
-          hint="A PACE abre a página e a IA lê o que lá está."
-          error={invalid ? 'Isso não parece um link. Copia-o inteiro, por exemplo receitas.pt/sopa.' : undefined}
+          hint={t('A PACE abre a página e a IA lê o que lá está.')}
+          error={invalid ? t('Isso não parece um link. Copia-o inteiro, por exemplo receitas.pt/sopa.') : undefined}
         >
           <div className="attach-link-row">
             <input
@@ -51,13 +52,13 @@ export function AttachSheet({ onMedia, onFiles, onLink, onClose }: {
               type="url"
               inputMode="url"
               value={link}
-              placeholder="Cola aqui o link"
+              placeholder={t('Cola aqui o link')}
               autoComplete="off"
               autoCapitalize="none"
               aria-invalid={invalid || undefined}
               onChange={(event) => { setLink(event.target.value); setInvalid(false); }}
             />
-            <Button type="submit" label="Juntar" disabled={link.trim() === ''} />
+            <Button type="submit" label={t('Juntar')} disabled={link.trim() === ''} />
           </div>
         </Field>
       </form>

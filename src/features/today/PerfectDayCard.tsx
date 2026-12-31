@@ -14,6 +14,7 @@ import type { StreakDetail } from '../../domain/streak';
 import { BrandIcon, streakIcon } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/primitives';
+import { t, tx } from '../../i18n';
 
 export function PerfectDayCard({
   essentials, streak, milestone, onShare,
@@ -37,9 +38,9 @@ export function PerfectDayCard({
         <BrandIcon name="melhor-sequencia" size={54} float />
       </div>
 
-      <p className="t-eyebrow">Dia perfeito</p>
+      <p className="t-eyebrow">{t('Dia perfeito')}</p>
       <h2 className="perfect-title">
-        {milestone ? `${milestone} dias consecutivos.` : 'Cumpriste todos os teus essenciais.'}
+        {milestone ? t('{0} dias consecutivos.', milestone) : t('Cumpriste todos os teus essenciais.')}
       </h2>
 
       <ul className="perfect-list">
@@ -54,15 +55,15 @@ export function PerfectDayCard({
       <div className="perfect-streak">
         <span>
           <BrandIcon name={streakIcon(streak.current)} size={24} />
-          Sequência: {streak.current} {streak.current === 1 ? 'dia' : 'dias'}
+          {tx('Sequência: {0} {1}', streak.current, streak.current === 1 ? t('dia') : t('dias'))}
         </span>
         <span>
           <BrandIcon name="melhor-sequencia" size={24} />
-          Melhor: {streak.best} {streak.best === 1 ? 'dia' : 'dias'}
+          {tx('Melhor: {0} {1}', streak.best, streak.best === 1 ? t('dia') : t('dias'))}
         </span>
       </div>
 
-      <Button variant="outline" icon="upload" label="Partilhar" onClick={onShare} />
+      <Button variant="outline" icon="upload" label={t('Partilhar')} onClick={onShare} />
     </section>
   );
 }

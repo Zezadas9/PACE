@@ -20,6 +20,7 @@ import {
 } from '../domain/notifications';
 import type { Repositories } from '../data/repositories';
 import type { Platform, PermissionState } from '../platform/types';
+import { t } from '../i18n';
 
 /** How far ahead reminders are scheduled. Refreshed whenever data changes. */
 export const SCHEDULE_HORIZON_DAYS = 3;
@@ -155,7 +156,7 @@ export function checkHabitVolume(
     count,
     high,
     message: high
-      ? `Esta configuração gera ${count} notificações por dia para "${habit.title || 'este hábito'}". Queres mesmo?`
-      : `${count} notificação${count === 1 ? '' : 's'} por dia.`,
+      ? t('Esta configuração gera {0} notificações por dia para "{1}". Queres mesmo?', count, habit.title || t('este hábito'))
+      : count === 1 ? t('1 notificação por dia.') : t('{0} notificações por dia.', count),
   };
 }

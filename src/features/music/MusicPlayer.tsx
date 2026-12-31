@@ -15,6 +15,7 @@ import { useApp } from '../../app/providers/appContext';
 import { Icon } from '../../ui/Icon';
 import { openMusicLink } from './PlaylistSheet';
 import { stopHere, useNowPlaying } from './player';
+import { t, tx } from '../../i18n';
 
 export function MusicPlayer(): ReactElement | null {
   const playing = useNowPlaying();
@@ -39,32 +40,30 @@ export function MusicPlayer(): ReactElement | null {
   const app = appOfLink(playing.url);
   const blocked = refused === playing.url;
   return (
-    <aside className="player" aria-label="Música a tocar">
+    <aside className="player" aria-label={t('Música a tocar')}>
       <div className="player-top">
         <span className="player-title">{playing.title}</span>
-        <button type="button" onClick={() => openMusicLink(playing.url)}>Abrir no {app}</button>
+        <button type="button" onClick={() => openMusicLink(playing.url)}>{tx('Abrir no {0}', app)}</button>
         {embed.tall && !blocked ? (
           <button
             type="button" className="player-icon" data-open={String(tall)}
-            aria-label={tall ? 'Encolher o leitor' : 'Ver as músicas'}
+            aria-label={tall ? t('Encolher o leitor') : t('Ver as músicas')}
             onClick={() => setTall((value) => !value)}
           >
             <Icon name="chevron" size={18} />
           </button>
         ) : null}
-        <button type="button" className="player-icon" aria-label="Parar a música" onClick={stopHere}>
+        <button type="button" className="player-icon" aria-label={t('Parar a música')} onClick={stopHere}>
           <Icon name="close" size={18} />
         </button>
       </div>
       {blocked ? (
         <p className="player-refused" role="alert">
-          O {app} não deixa ouvir esta playlist fora da app dele. Costuma ser por estar
-          privada: torna-a pública para tocar aqui, ou abre-a no {app} e volta, que a
-          música continua.
+          {tx('O {0} não deixa ouvir esta playlist fora da app dele. Costuma ser por estar privada: torna-a pública para tocar aqui, ou abre-a no {1} e volta, que a música continua.', app, app)}
         </p>
       ) : <iframe
         key={embed.src}
-        title={`Leitor do ${app}`}
+        title={t('Leitor do {0}', app)}
         src={embed.src}
         height={tall && embed.tall ? embed.tall : embed.height}
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"

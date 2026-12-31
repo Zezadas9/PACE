@@ -6,17 +6,15 @@
  * tomorrow — a bug that only shows up for users west of Greenwich, at night.
  */
 
+import { t } from '../../i18n';
+import { calendar } from '../../i18n/calendar';
 import type { DayKey } from '../types';
 
-export const WEEKDAYS_SHORT = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
-export const WEEKDAYS_LONG = [
-  'domingo', 'segunda-feira', 'terça-feira', 'quarta-feira',
-  'quinta-feira', 'sexta-feira', 'sábado',
-] as const;
-export const MONTHS_LONG = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-] as const;
+/** Os nomes na língua escolhida, que já está carregada quando isto se lê. */
+export const WEEKDAYS_SHORT = calendar().weekdayLetters;
+export const WEEKDAYS_LONG = calendar().weekdays;
+export const MONTHS_LONG = calendar().months;
+export const MONTHS_SHORT = calendar().monthsShort;
 
 const pad = (n: number): string => (n < 10 ? `0${n}` : String(n));
 
@@ -87,7 +85,7 @@ export function weekdayShort(key: DayKey): string {
 export function longDate(key: DayKey): string {
   const date = fromKey(key);
   if (!date) return '';
-  return `${WEEKDAYS_LONG[date.getDay()]}, ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}`;
+  return t('{0}, {1} de {2}', WEEKDAYS_LONG[date.getDay()], date.getDate(), MONTHS_LONG[date.getMonth()]);
 }
 
 export function dayOfMonth(key: DayKey): number | null {
@@ -96,17 +94,12 @@ export function dayOfMonth(key: DayKey): number | null {
 
 export function greeting(date: Date = new Date()): string {
   const hour = date.getHours();
-  if (hour < 12) return 'Bom dia';
-  if (hour < 20) return 'Boa tarde';
-  return 'Boa noite';
+  if (hour < 12) return t('Bom dia');
+  if (hour < 20) return t('Boa tarde');
+  return t('Boa noite');
 }
 
 /* --- Month and year arithmetic -------------------------------------------- */
-
-export const MONTHS_SHORT = [
-  'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
-  'jul', 'ago', 'set', 'out', 'nov', 'dez',
-] as const;
 
 export function startOfMonthKey(key: DayKey): DayKey {
   const date = fromKey(key);
@@ -155,7 +148,8 @@ export function startOfWeekKey(key: DayKey): DayKey {
 export function monthLabel(key: DayKey): string {
   const date = fromKey(key);
   if (!date) return '';
-  return `${MONTHS_LONG[date.getMonth()]} de ${date.getFullYear()}`;
+  /** Com os numeros trocados: '{0} de {1}' ja e "3 de 5", que noutras linguas se diz de outra maneira. */
+  return t('{1} de {0}', date.getFullYear(), MONTHS_LONG[date.getMonth()]);
 }
 
 /** "24 – 30 de agosto" */
@@ -164,7 +158,7 @@ export function weekLabel(key: DayKey): string {
   const end = fromKey(addDaysToKey(startOfWeekKey(key), 6));
   if (!start || !end) return '';
   if (start.getMonth() === end.getMonth()) {
-    return `${start.getDate()} – ${end.getDate()} de ${MONTHS_LONG[start.getMonth()]}`;
+    return t('{0} – {1} de {2}', start.getDate(), end.getDate(), MONTHS_LONG[start.getMonth()]);
   }
   return `${start.getDate()} ${MONTHS_SHORT[start.getMonth()]} – ${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
 }
@@ -173,8 +167,8 @@ export function weekLabel(key: DayKey): string {
 export function mediumDate(key: DayKey): string {
   const date = fromKey(key);
   if (!date) return '';
-  const weekday = WEEKDAYS_LONG[date.getDay()]!.replace('-feira', '');
-  return `${weekday}, ${date.getDate()} de ${MONTHS_LONG[date.getMonth()]}`;
+  const weekday = calendar().weekdaysPlain[date.getDay()];
+  return t('{0}, {1} de {2}', weekday, date.getDate(), MONTHS_LONG[date.getMonth()]);
 }
 
 /** "12 dez", e o ano quando não é o de agora. */

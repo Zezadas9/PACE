@@ -26,16 +26,17 @@ import { RouteMap } from './RouteMap';
 import { GapNote } from './GapNote';
 import { ActivityForm } from './ActivityForm';
 import { useState } from 'react';
+import { t, tx } from '../../i18n';
 
 const EFFORT_WORDS: Record<number, string> = {
-  1: 'muito leve', 2: 'muito leve', 3: 'leve', 4: 'moderado', 5: 'moderado',
-  6: 'algo difícil', 7: 'difícil', 8: 'difícil', 9: 'muito difícil', 10: 'máximo',
+  1: t('muito leve'), 2: t('muito leve'), 3: t('leve'), 4: t('moderado'), 5: t('moderado'),
+  6: t('algo difícil'), 7: t('difícil'), 8: t('difícil'), 9: t('muito difícil'), 10: t('máximo'),
 };
 
 const DIFFICULTY_WORDS = {
-  easy: 'Correu fácil',
-  right: 'Foi na medida certa',
-  hard: 'Custou',
+  easy: t('Correu fácil'),
+  right: t('Foi na medida certa'),
+  hard: t('Custou'),
 } as const;
 
 export function ActivityDetailScreen(): ReactElement {
@@ -56,11 +57,11 @@ export function ActivityDetailScreen(): ReactElement {
   if (!detail) {
     return (
       <Screen>
-        <PageHeader eyebrow="Atividade" title="Não encontrada" />
+        <PageHeader eyebrow={t('Atividade')} title={t('Não encontrada')} />
         <Card variant="quiet">
-          <p className="t-sm muted">Esta atividade já não existe.</p>
+          <p className="t-sm muted">{t('Esta atividade já não existe.')}</p>
         </Card>
-        <Button variant="outline" block label="Voltar" onClick={() => navigate('/atividade')} />
+        <Button variant="outline" block label={t('Voltar')} onClick={() => navigate('/atividade')} />
       </Screen>
     );
   }
@@ -72,7 +73,7 @@ export function ActivityDetailScreen(): ReactElement {
   const remove = (): void => {
     void (async () => {
       const ok = await confirm({
-        title: 'Apagar atividade?', confirmLabel: 'Apagar', danger: true,
+        title: t('Apagar atividade?'), confirmLabel: t('Apagar'), danger: true,
       });
       if (!ok) return;
       deleteSession(repos, session.id);
@@ -86,7 +87,7 @@ export function ActivityDetailScreen(): ReactElement {
         <PageHeader
           eyebrow={mediumDate(session.date)}
           title={ACTIVITY_LABELS[session.type]}
-          subtitle={session.source === 'manual' ? 'Registo manual' : `Importado de ${session.source}`}
+          subtitle={session.source === 'manual' ? t('Registo manual') : t('Importado de {0}', session.source)}
         />
 
         {session.track.length > 1 ? (
@@ -97,21 +98,21 @@ export function ActivityDetailScreen(): ReactElement {
         ) : (
           <Card variant="quiet">
             <p className="t-sm muted-2">
-              Sem percurso — a localização não esteve disponível nesta atividade.
+              {t('Sem percurso — a localização não esteve disponível nesta atividade.')}
             </p>
           </Card>
         )}
 
         <Card>
           <div className="grid-2">
-            <Metric label="Tempo" value={format.duration(m.durationSec)} />
+            <Metric label={t('Tempo')} value={format.duration(m.durationSec)} />
             <Metric
-              label="Distância"
+              label={t('Distância')}
               value={m.distanceM ? format.distance(m.distanceM, unit) : '—'}
             />
             {m.paceMode !== 'none' ? (
               <Metric
-                label={showPace ? 'Ritmo médio' : 'Velocidade média'}
+                label={showPace ? t('Ritmo médio') : t('Velocidade média')}
                 value={
                   m.distanceM
                     ? showPace
@@ -122,36 +123,36 @@ export function ActivityDetailScreen(): ReactElement {
               />
             ) : null}
             <Metric
-              label="Subida"
+              label={t('Subida')}
               value={m.elevationGainM == null ? '—' : format.number(m.elevationGainM, 0)}
               suffix={m.elevationGainM == null ? undefined : 'm'}
             />
             <Metric
-              label="Freq. cardíaca"
-              value={session.avgHeartRate == null ? 'Não disponível' : String(session.avgHeartRate)}
+              label={t('Freq. cardíaca')}
+              value={session.avgHeartRate == null ? t('Não disponível') : String(session.avgHeartRate)}
               suffix={session.avgHeartRate == null ? undefined : 'bpm'}
             />
             <Metric
-              label={session.caloriesSource === 'estimated' ? 'Calorias (estimadas)' : 'Calorias'}
-              value={session.calories == null ? 'Não disponível' : format.number(session.calories, 0)}
+              label={session.caloriesSource === 'estimated' ? t('Calorias (estimadas)') : t('Calorias')}
+              value={session.calories == null ? t('Não disponível') : format.number(session.calories, 0)}
               suffix={session.calories == null ? undefined : 'kcal'}
             />
           </div>
           {session.caloriesSource === 'estimated' ? (
             <p className="t-sm muted-2" style={{ marginTop: 'var(--s-3)' }}>
-              Valor estimado a partir do peso e da duração. Não foi medido.
+              {t('Valor estimado a partir do peso e da duração. Não foi medido.')}
             </p>
           ) : null}
           {session.steps != null ? (
             <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>
-              {format.number(session.steps, 0)} passos.
+              {tx('{0} passos.', format.number(session.steps, 0))}
             </p>
           ) : null}
         </Card>
 
         {session.perceivedEffort != null || session.difficulty != null ? (
           <Card variant="quiet">
-            <p className="t-eyebrow">Esforço</p>
+            <p className="t-eyebrow">{t('Esforço')}</p>
             {session.perceivedEffort != null ? (
               <p className="t-h3" style={{ marginTop: '0.25rem' }}>
                 {session.perceivedEffort}/10 · {EFFORT_WORDS[session.perceivedEffort] ?? ''}
@@ -164,8 +165,7 @@ export function ActivityDetailScreen(): ReactElement {
             ) : null}
             {session.discomfort ? (
               <p className="t-sm muted" style={{ marginTop: '0.35rem' }}>
-                Desconforto registado: {session.discomfort}. Se persistir, fala com um
-                profissional de saúde.
+                {tx('Desconforto registado: {0}. Se persistir, fala com um profissional de saúde.', session.discomfort)}
               </p>
             ) : null}
           </Card>
@@ -173,29 +173,30 @@ export function ActivityDetailScreen(): ReactElement {
 
         {detail.typicalPaceSecPerKm != null && m.paceSecPerKm != null ? (
           <Card variant="quiet">
-            <p className="t-eyebrow">Comparação</p>
+            <p className="t-eyebrow">{t('Comparação')}</p>
             <p className="t-sm" style={{ marginTop: '0.35rem' }}>
               {comparison(m.paceSecPerKm, detail.typicalPaceSecPerKm, unit)}
             </p>
             <p className="t-sm muted-2" style={{ marginTop: '0.25rem' }}>
-              Média de {detail.comparedWith} {ACTIVITY_LABELS[session.type].toLowerCase()}
-              {detail.comparedWith === 1 ? '' : 's'} anteriores.
+              {detail.comparedWith === 1
+                ? t('Comparado com a vez anterior.')
+                : t('Comparado com a média das {0} vezes anteriores.', detail.comparedWith)}
             </p>
           </Card>
         ) : null}
 
         {session.notes ? (
           <Card variant="quiet">
-            <p className="t-eyebrow">Notas</p>
+            <p className="t-eyebrow">{t('Notas')}</p>
             <p className="t-sm muted" style={{ marginTop: 'var(--s-2)' }}>{session.notes}</p>
           </Card>
         ) : null}
 
         <div className="live-actions">
-          <Button variant="outline" block label="Apagar" onClick={remove} />
-          <Button variant="outline" block label="Editar" onClick={() => setEditing(true)} />
+          <Button variant="outline" block label={t('Apagar')} onClick={remove} />
+          <Button variant="outline" block label={t('Editar')} onClick={() => setEditing(true)} />
         </div>
-        <Button variant="primary" block icon="upload" label="Partilhar" onClick={() => setSharing(true)} />
+        <Button variant="primary" block icon="upload" label={t('Partilhar')} onClick={() => setSharing(true)} />
       </Screen>
 
       {sharing ? (
@@ -221,7 +222,7 @@ export function ActivityDetailScreen(): ReactElement {
           onSave={(entry) => {
             saveManual(repos, entry, session.id);
             setEditing(false);
-            toast('Atividade atualizada.');
+            toast(t('Atividade atualizada.'));
           }}
         />
       ) : null}
@@ -232,10 +233,10 @@ export function ActivityDetailScreen(): ReactElement {
 /** Uma frase, e só quando a diferença é grande o suficiente para significar algo. */
 function comparison(pace: number, typical: number, unit: 'km' | 'mi'): string {
   const delta = typical - pace;
-  if (Math.abs(delta) < 5) return 'Praticamente no teu ritmo habitual.';
+  if (Math.abs(delta) < 5) return t('Praticamente no teu ritmo habitual.');
   return delta > 0
-    ? `${gap(delta)} por ${unit} mais rápido do que o habitual.`
-    : `${gap(-delta)} por ${unit} mais lento do que o habitual.`;
+    ? t('{0} por {1} mais rápido do que o habitual.', gap(delta), unit)
+    : t('{0} por {1} mais lento do que o habitual.', gap(-delta), unit);
 }
 
 /**

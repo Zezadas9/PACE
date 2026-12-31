@@ -12,6 +12,7 @@ import { hasPremium, PRICE } from '../../services/subscription';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { Button, Card } from '../../ui/primitives';
 import { BrandIcon } from '../../ui/BrandIcon';
+import { t, tx } from '../../i18n';
 
 export function usePremium(): boolean {
   const { repos } = useApp();
@@ -28,9 +29,9 @@ export function PremiumRow({ title }: { title: string }): ReactElement {
         <BrandIcon name="ia" size={30} />
         <div className="grow" style={{ marginLeft: 'var(--s-3)' }}>
           <p className="t-eyebrow">{title}</p>
-          <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>Faz parte da PACE Premium.</p>
+          <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>{t('Faz parte da PACE Premium.')}</p>
         </div>
-        <span className="today-cta">Ver</span>
+        <span className="today-cta">{t('Ver')}</span>
       </div>
     </Card>
   );
@@ -41,12 +42,11 @@ export function PremiumCard(): ReactElement {
   const navigate = useNavigate();
   return (
     <Card>
-      <p className="t-h2">O treinador faz parte da PACE Premium</p>
+      <p className="t-h2">{t('O treinador faz parte da PACE Premium')}</p>
       <p className="t-sm muted" style={{ margin: '0.4rem 0 1rem' }}>
-        Faz-te treinos e planos de corrida, vê uma refeição por uma fotografia e responde com
-        base nos teus dados. São {PRICE}. O resto da PACE é grátis.
+        {tx('Faz-te treinos e planos de corrida, vê uma refeição por uma fotografia e responde com base nos teus dados. São {0}. O resto da PACE é grátis.', PRICE)}
       </p>
-      <Button variant="primary" block label="Ver a premium" onClick={() => navigate(SUBSCRIPTION_PATH)} />
+      <Button variant="primary" block label={t('Ver a premium')} onClick={() => navigate(SUBSCRIPTION_PATH)} />
     </Card>
   );
 }

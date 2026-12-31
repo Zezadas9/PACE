@@ -28,6 +28,7 @@ import { useAccountSync } from './useAccountSync';
 import { useLicenceSync } from './useLicenceSync';
 import { useReminderSync } from './useReminderSync';
 import { useTeamSync } from './useTeamSync';
+import { t } from '../i18n';
 
 export function AppFrame(): ReactElement {
   const location = useLocation();
@@ -186,7 +187,7 @@ function useDegradedStorageWarning(): void {
   useEffect(() => {
     if (!store.degraded) return;
     const id = window.setTimeout(() => {
-      toast('Armazenamento indisponível: os dados não vão persistir.', 4200);
+      toast(t('Armazenamento indisponível: os dados não vão persistir.'), 4200);
     }, 800);
     return () => window.clearTimeout(id);
   }, [store, toast]);

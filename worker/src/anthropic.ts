@@ -10,7 +10,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { summarizeContext } from './context';
 import type { LinkFailure, OpenedLink } from './links';
-import { SYSTEM_PROMPT } from './prompt';
+import { NOTICES, type Language } from './linguas';
+import { SYSTEM_PROMPT, languagePrompt } from './prompt';
 import { REFERENCE_IDS } from './references';
 import {
   ACTION_KINDS, MAX_ACTIONS, MAX_BLOCKS, MAX_BLOCK_CHARS, MAX_FOLLOW_UPS, OPEN_PATHS,
@@ -457,16 +458,16 @@ export async function askClaude(
   // Só se repete o que uma segunda tentativa pode resolver: uma resposta que não
   // se percebeu, ou uma proposta que se perdeu pelo caminho.
   const worthRetrying = first.ok ? first.lostActions : first.failure === 'invalid_response';
-  if (!worthRetrying || Date.now() - started > RETRY_BEFORE_MS) return finish(first);
+  if (!worthRetrying || Date.now() - started > RETRY_BEFORE_MS) return finish(first, request.language);
 
   const second = await attempt(client, request, model, debug, pages);
-  if (second.ok && !second.lostActions) return finish(second);
-  return finish(first.ok ? first : second);
+  if (second.ok && !second.lostActions) return finish(second, request.language);
+  return finish(first.ok ? first : second, request.language);
 }
 
 type Attempt = (CoachSuccess & { lostActions: boolean }) | CoachError;
 
-function finish(result: Attempt): CoachSuccess | CoachError {
+function finish(result: Attempt, language: Language): CoachSuccess | CoachError {
   if (!result.ok) return result;
   if (!result.lostActions) return { ok: true, turn: result.turn, usage: result.usage };
   // O texto diz "aqui está o treino" e o botão não vem. Dizer porquê é melhor
@@ -481,7 +482,7 @@ function finish(result: Attempt): CoachSuccess | CoachError {
         {
           kind: 'notice',
           tone: 'info',
-          text: 'A proposta não ficou completa e por isso não aparece o botão. Pede outra vez, por favor.',
+          text: NOTICES[language].lostAction,
         },
       ],
     },
@@ -505,7 +506,10 @@ async function attempt(
       thinking: { type: 'disabled' },
       // As instruções e a ferramenta são iguais para toda a gente. Guardadas uns
       // minutos do lado da Anthropic, só a primeira pergunta as paga por inteiro.
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: [
+        { type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+        { type: 'text', text: languagePrompt(request.language) },
+      ],
       messages: buildMessages(request, pages),
       tools: [TOOL],
       tool_choice: { type: 'tool', name: TOOL_NAME },
@@ -547,7 +551,7 @@ async function attempt(
   );
   if (!call) return { ok: false, failure: 'invalid_response' };
 
-  const repaired = repairTurn(call.input);
+  const repaired = repairTurn(call.input, request.language);
   if (!repaired) return { ok: false, failure: 'invalid_response' };
 
   const turn = sanitizeTurn(repaired.turn, REFERENCE_IDS);

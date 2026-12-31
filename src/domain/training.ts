@@ -15,6 +15,7 @@ import type {
 } from '../core/types';
 import { addDaysToKey, fromKey, startOfWeekKey, todayKey } from '../core/utils/date';
 import { daysBetween } from './recurrence';
+import { t } from '../i18n';
 
 /* --- Sets ------------------------------------------------------------------ */
 
@@ -211,7 +212,7 @@ export function summarizeSession(
   return {
     session,
     workout,
-    title: workout?.title ?? session.title ?? 'Treino',
+    title: workout?.title ?? session.title ?? t('Treino'),
     durationSec: session.durationSec ?? 0,
     volumeKg: sessionVolumeKg(session, workout),
     reps: sessionReps(session, workout),

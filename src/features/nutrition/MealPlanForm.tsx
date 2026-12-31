@@ -17,6 +17,7 @@ import { Field, Input } from '../../ui/form';
 import { TimeField } from '../../ui/TimeField';
 import { WeekdayPicker } from '../agenda/forms/WeekdayPicker';
 import { ItemsEditor } from './MealForm';
+import { t } from '../../i18n';
 
 export interface PlanEntryDraft {
   id: string | null;
@@ -44,17 +45,17 @@ export function MealPlanForm({
 
   return (
     <Sheet
-      title={draft.id ? 'Editar refeição do plano' : 'Nova refeição do plano'}
-      subtitle="Fica no plano até a apagares. Marcas como feita no dia."
+      title={draft.id ? t('Editar refeição do plano') : t('Nova refeição do plano')}
+      subtitle={t('Fica no plano até a apagares. Marcas como feita no dia.')}
       onClose={onClose}
       footer={
         <>
           {onDelete
-            ? <Button variant="outline" label="Apagar" onClick={onDelete} />
-            : <Button variant="outline" label="Cancelar" onClick={onClose} />}
+            ? <Button variant="outline" label={t('Apagar')} onClick={onDelete} />
+            : <Button variant="outline" label={t('Cancelar')} onClick={onClose} />}
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             disabled={!ready}
             onClick={() => onSave(draft)}
           />
@@ -62,7 +63,7 @@ export function MealPlanForm({
       }
     >
       <div className="stack stack-5">
-        <Field label="Refeição">
+        <Field label={t('Refeição')}>
           <div className="chips">
             {MEAL_TYPE_OPTIONS.map((option) => (
               <Chip
@@ -75,18 +76,18 @@ export function MealPlanForm({
           </div>
         </Field>
 
-        <Field label="Dias da semana">
+        <Field label={t('Dias da semana')}>
           <WeekdayPicker
             value={draft.weekdays}
             onChange={(weekdays) => patch({ weekdays })}
           />
         </Field>
 
-        <Field label="Hora" htmlFor="plan-time">
+        <Field label={t('Hora')} htmlFor="plan-time">
           <TimeField
             id="plan-time"
             value={draft.time ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             onChange={(time) => patch({ time: time || null })}
           />
         </Field>
@@ -98,11 +99,11 @@ export function MealPlanForm({
           onEditItem={onEditItem}
         />
 
-        <Field label="Notas" htmlFor="plan-notes">
+        <Field label={t('Notas')} htmlFor="plan-notes">
           <Input
             id="plan-notes"
             value={draft.notes ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={160}
             onChange={(notes) => patch({ notes: notes.trimStart() || null })}
           />

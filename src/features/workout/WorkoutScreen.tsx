@@ -5,6 +5,7 @@
  * workout, then pick another plan, then look back.
  */
 
+import { calendar } from '../../i18n/calendar';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Workout } from '../../core/types';
@@ -31,12 +32,13 @@ import { QuickLogSheet } from '../rewards/QuickLogSheet';
 import { WorkoutBuilder } from './WorkoutBuilder';
 import { HistorySection } from './HistorySection';
 import { AskPace } from '../assistant/AskPace';
+import { t, tx } from '../../i18n';
 
 /** "seg, qua, sex" — or nothing at all when the plan is not on a schedule. */
 function describeWeekdays(weekdays: number[]): string | null {
   if (weekdays.length === 0) return null;
-  if (weekdays.length === 7) return 'todos os dias';
-  const names = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  if (weekdays.length === 7) return t('todos os dias');
+  const names = calendar().weekdaysShort;
   return weekdays
     .slice()
     .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
@@ -47,7 +49,7 @@ function describeWeekdays(weekdays: number[]): string | null {
 /** "a partir de 04/01", enquanto esse dia não chega. */
 function startsLater(workout: Workout, today: string): string | null {
   if (!workout.startDate || workout.startDate <= today) return null;
-  return `a partir de ${workout.startDate.slice(8)}/${workout.startDate.slice(5, 7)}`;
+  return t('a partir de {0}/{1}', workout.startDate.slice(8), workout.startDate.slice(5, 7));
 }
 
 export function WorkoutScreen(): ReactElement {
@@ -89,16 +91,16 @@ export function WorkoutScreen(): ReactElement {
     <>
       <Screen>
         <PageHeader
-          eyebrow="Força e movimento"
+          eyebrow={t('Força e movimento')}
           art="treinos"
-          title="Treino"
-          subtitle="Planos, sessões e progressão."
+          title={t('Treino')}
+          subtitle={t('Planos, sessões e progressão.')}
         />
         <TrainingSwitch value="/treino" />
 
         <section>
-          <SectionHeader title="Já treinaste?" />
-          <div className="quick-actions" role="group" aria-label="Registar um treino feito">
+          <SectionHeader title={t('Já treinaste?')} />
+          <div className="quick-actions" role="group" aria-label={t('Registar um treino feito')}>
             {favourites.map((sport) => (
               <button
                 key={sport.id} type="button" className="quick-action"
@@ -112,7 +114,7 @@ export function WorkoutScreen(): ReactElement {
             ))}
             <button type="button" className="quick-action" onClick={() => setLogging({})}>
               <span className="quick-art"><Icon name="plus" size={24} /></span>
-              <span>Outro</span>
+              <span>{t('Outro')}</span>
             </button>
           </div>
         </section>
@@ -126,12 +128,12 @@ export function WorkoutScreen(): ReactElement {
         />
 
         <section>
-          <SectionHeader title="Planos" actionLabel={String(data.workouts.length)} />
+          <SectionHeader title={t('Planos')} actionLabel={String(data.workouts.length)} />
           {data.workouts.length === 0 ? (
             <EmptyState
               brand="planos"
-              title="Sem planos de treino"
-              body="Cria o primeiro com o botão +."
+              title={t('Sem planos de treino')}
+              body={t('Cria o primeiro com o botão +.')}
             />
           ) : (
             <Card variant="flush">
@@ -153,7 +155,7 @@ export function WorkoutScreen(): ReactElement {
                       setBuilder({ draft: draftFromWorkout(workout, repos.exercises.all()) })}
                   />
                   <button
-                    type="button" className="workout-play" aria-label={`Começar ${workout.title}`}
+                    type="button" className="workout-play" aria-label={t('Começar {0}', workout.title)}
                     onClick={() => (running ? navigate('/treino/sessao') : begin(workout))}
                   >
                     <Icon name="play" />
@@ -168,13 +170,13 @@ export function WorkoutScreen(): ReactElement {
         <FrequencySection stats={data.stats} weeks={data.weeks} />
         <HistorySection />
         <AskPace questions={[
-          'Cria-me um treino de 45 minutos',
-          'Como está a minha evolução no treino?',
-          'Que treino devo fazer hoje?',
+          t('Cria-me um treino de 45 minutos'),
+          t('Como está a minha evolução no treino?'),
+          t('Que treino devo fazer hoje?'),
         ]} />
       </Screen>
 
-      <Fab label="Novo treino" onClick={() => setBuilder({})} />
+      <Fab label={t('Novo treino')} onClick={() => setBuilder({})} />
 
       {logging ? (
         <QuickLogSheet
@@ -189,7 +191,7 @@ export function WorkoutScreen(): ReactElement {
           onSave={(draft) => {
             const workout = saveWorkout(repos, draft);
             setBuilder(null);
-            toast(draft.id ? 'Treino atualizado.' : 'Treino criado.');
+            toast(draft.id ? t('Treino atualizado.') : t('Treino criado.'));
             // Um treino com dias marcados aparece nos seus dias. Só um sem dia
             // nenhum fica para hoje.
             if (!draft.id && workout.weekdays.length === 0) planSession(repos, workout.id, today);
@@ -199,9 +201,9 @@ export function WorkoutScreen(): ReactElement {
               ? () => {
                   void (async () => {
                     const ok = await confirm({
-                      title: 'Arquivar treino?',
-                      body: 'Sai da lista, mas o histórico das sessões fica intacto.',
-                      confirmLabel: 'Arquivar',
+                      title: t('Arquivar treino?'),
+                      body: t('Sai da lista, mas o histórico das sessões fica intacto.'),
+                      confirmLabel: t('Arquivar'),
                     });
                     if (!ok) return;
                     archiveWorkout(repos, builder.draft!.id!);
@@ -228,11 +230,11 @@ function TodayCard({
   if (!workout) {
     return (
       <section>
-        <SectionHeader title="Hoje" />
+        <SectionHeader title={t('Hoje')} />
         <EmptyState
           brand="treinos"
-          title="Sem treino marcado"
-          body="Escolhe um plano abaixo ou cria um novo."
+          title={t('Sem treino marcado')}
+          body={t('Escolhe um plano abaixo ou cria um novo.')}
         />
       </section>
     );
@@ -245,7 +247,7 @@ function TodayCard({
 
   return (
     <section>
-      <SectionHeader title="Hoje" />
+      <SectionHeader title={t('Hoje')} />
       <Card onClick={running ? onResume : onStart}>
         <div className="row row-between">
           <GlyphMark glyph={workoutGlyph(workout)} size={48} className="today-mark" />
@@ -257,21 +259,21 @@ function TodayCard({
             </p>
           </div>
           <span className="today-cta">
-            {session?.completed ? 'Feito' : running ? 'Continuar' : 'Começar'}
+            {session?.completed ? t('Feito') : running ? t('Continuar') : t('Começar')}
           </span>
         </div>
         {progress.setsTotal > 0 && (running || session?.completed) ? (
           <div style={{ marginTop: 'var(--s-4)' }}>
             <ProgressBar ratio={progress.ratio} />
             <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>
-              {progress.setsCompleted} de {progress.setsTotal} séries
+              {tx('{0} de {1} séries', progress.setsCompleted, progress.setsTotal)}
             </p>
           </div>
         ) : null}
       </Card>
       {running || session?.completed ? null : (
         <div style={{ marginTop: 'var(--s-3)' }}>
-          <Button variant="outline" block icon="check" label="Já fiz este treino" onClick={onDone} />
+          <Button variant="outline" block icon="check" label={t('Já fiz este treino')} onClick={onDone} />
         </div>
       )}
     </section>
@@ -289,24 +291,24 @@ function FrequencySection({
 
   return (
     <section>
-      <SectionHeader title="Frequência" />
+      <SectionHeader title={t('Frequência')} />
       <Card variant="quiet">
         <div className="grid-2">
-          <Metric label="Esta semana" value={String(stats.last7)} />
-          <Metric label="Por semana" value={format.number(stats.perWeek, 1)} />
+          <Metric label={t('Esta semana')} value={String(stats.last7)} />
+          <Metric label={t('Por semana')} value={format.number(stats.perWeek, 1)} />
           <Metric
-            label="Total"
+            label={t('Total')}
             value={String(stats.totalSessions)}
-            suffix={stats.totalSessions === 1 ? 'sessão' : 'sessões'}
+            suffix={stats.totalSessions === 1 ? t('sessão') : t('sessões')}
           />
           <Metric
-            label="Último"
+            label={t('Último')}
             value={
               stats.daysSinceLast == null
                 ? '—'
                 : stats.daysSinceLast === 0
-                  ? 'Hoje'
-                  : `há ${stats.daysSinceLast}d`
+                  ? t('Hoje')
+                  : t('há {0}d', stats.daysSinceLast)
             }
           />
         </div>
@@ -318,7 +320,7 @@ function FrequencySection({
           ))}
         </div>
         <p className="t-sm muted-2" style={{ marginTop: 'var(--s-2)' }}>
-          Últimas 8 semanas
+          {t('Últimas 8 semanas')}
         </p>
       </Card>
     </section>

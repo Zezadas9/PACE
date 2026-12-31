@@ -9,17 +9,18 @@
 import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Segmented } from '../../ui/form';
+import { t } from '../../i18n';
 
 const SIDES = [
-  { id: '/treino', label: 'Treinos' },
-  { id: '/atividade', label: 'Atividade' },
+  { id: '/treino', label: t('Treinos') },
+  { id: '/atividade', label: t('Atividade') },
 ] as const;
 
 export function TrainingSwitch({ value }: { value: (typeof SIDES)[number]['id'] }): ReactElement {
   const navigate = useNavigate();
   return (
     <Segmented
-      ariaLabel="Treinos ou atividade"
+      ariaLabel={t('Treinos ou atividade')}
       value={value}
       options={SIDES}
       onChange={(path) => { if (path !== value) navigate(path, { replace: true }); }}

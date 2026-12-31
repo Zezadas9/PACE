@@ -18,6 +18,7 @@
  */
 
 import type { MusicApp, PlaylistTrack } from '../core/types';
+import { t } from '../i18n';
 
 export const MUSIC_APPS: Record<MusicApp, { label: string; search: (query: string) => string }> = {
   spotify: {
@@ -83,7 +84,7 @@ export function cleanMusicLink(input: string): string | null {
 
 /** "Spotify", "Apple Music" — de onde é um link, para o botão o poder dizer. */
 export function appOfLink(url: string): string {
-  return hostOf(url)?.label ?? 'Música';
+  return hostOf(url)?.label ?? t('Música');
 }
 
 /** Um leitor que cabe dentro da PACE. */
@@ -134,7 +135,7 @@ export const READY_PLAYLISTS: ReadonlyArray<{ id: string; title: string; mood: M
   { id: '37i9dQZF1DX9oh43oAzkyx', title: 'Beast Mode Hip-Hop', mood: 'Força' },
   { id: '37i9dQZF1DWUVpAXiEPK8P', title: 'Power Workout', mood: 'Força' },
   { id: '37i9dQZF1DX35oM5SPECmN', title: 'Run Wild', mood: 'Corrida' },
-  { id: '37i9dQZF1DWSJHnPb1f0X3', title: 'Cardio', mood: 'Corrida' },
+  { id: '37i9dQZF1DWSJHnPb1f0X3', title: t('Cardio'), mood: 'Corrida' },
   { id: '37i9dQZF1DWZq91oLsHZvy', title: 'Indie Running', mood: 'Corrida' },
   { id: '37i9dQZF1DXcBWIGoYBM5M', title: "Today's Top Hits", mood: 'Energia' },
   { id: '37i9dQZF1DX0XUsuxWHRQd', title: 'RapCaviar', mood: 'Energia' },

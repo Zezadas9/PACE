@@ -11,6 +11,7 @@
 
 import { useMemo, type ReactElement } from 'react';
 import type { ActivityTrackPoint } from '../../core/types';
+import { t } from '../../i18n';
 
 const PAD = 8;
 
@@ -29,7 +30,7 @@ export function RouteMap({
         viewBox={`0 0 ${path.width} ${path.height}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label="Percurso"
+        aria-label={t('Percurso')}
       >
         {/* A wider, dimmer stroke under the line reads as a shadow on the map. */}
         <polyline className="route-shadow" points={path.points} />

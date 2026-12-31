@@ -20,8 +20,9 @@ import { Field, Input, Segmented } from '../../ui/form';
 import { Sheet } from '../../ui/Sheet';
 import { GlyphMark, glyphOfSport } from '../../ui/sportGlyph';
 import type { DoneInfo } from './DoneSheet';
+import { t } from '../../i18n';
 
-const DAYS = [{ id: 'today' as const, label: 'Hoje' }, { id: 'yesterday' as const, label: 'Ontem' }];
+const DAYS = [{ id: 'today' as const, label: t('Hoje') }, { id: 'yesterday' as const, label: t('Ontem') }];
 const MAX_MINUTES = 600;
 
 export function QuickLogSheet({ sport: preset, workout, onClose }: {
@@ -68,14 +69,14 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
 
   return (
     <Sheet
-      title={workout ? 'Já fiz este treino' : 'O que fizeste?'}
+      title={workout ? t('Já fiz este treino') : t('O que fizeste?')}
       subtitle={workout?.title}
       onClose={onClose}
-      footer={<Button variant="primary" block label="Registar" disabled={!ready} onClick={save} />}
+      footer={<Button variant="primary" block label={t('Registar')} disabled={!ready} onClick={save} />}
     >
       <div className="stack stack-5">
         {workout ? null : (
-          <div className="sport-grid" role="group" aria-label="Desporto">
+          <div className="sport-grid" role="group" aria-label={t('Desporto')}>
             {sports.map((entry) => (
               <button
                 key={entry.id}
@@ -91,7 +92,7 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
           </div>
         )}
 
-        <Field label="Quanto tempo?">
+        <Field label={t('Quanto tempo?')}>
           <div className="chips">
             {QUICK_DURATIONS.map((value) => (
               <Chip
@@ -101,7 +102,7 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
                 onClick={() => { setCustom(false); setMinutes(value); }}
               />
             ))}
-            <Chip label="Outro" pressed={custom} onClick={() => setCustom(true)} />
+            <Chip label={t('Outro')} pressed={custom} onClick={() => setCustom(true)} />
           </div>
           {custom ? (
             <Input
@@ -118,7 +119,7 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
           ) : null}
         </Field>
 
-        <Field label="Como correu?">
+        <Field label={t('Como correu?')}>
           <div className="chips">
             {SESSION_DIFFICULTY_OPTIONS.map((option) => (
               <Chip
@@ -131,8 +132,8 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
           </div>
         </Field>
 
-        <Field label="Quando?">
-          <Segmented ariaLabel="Quando" value={day} options={DAYS} onChange={setDay} />
+        <Field label={t('Quando?')}>
+          <Segmented ariaLabel={t('Quando')} value={day} options={DAYS} onChange={setDay} />
         </Field>
       </div>
     </Sheet>

@@ -9,6 +9,8 @@
  * frase a mais a mandar procurar ajuda; um falso negativo custa muito mais.
  */
 
+import { t } from '../../i18n';
+
 export type SafetyLevel = 'none' | 'clinical' | 'emergency';
 
 export interface SafetyVerdict {
@@ -24,6 +26,19 @@ const EMERGENCY = [
   'perdi os sentidos', 'sangue', 'nao consigo respirar', 'não consigo respirar',
   'batimento irregular', 'palpitacoes', 'palpitações', 'dormencia num lado',
   'dormência num lado', 'fala arrastada',
+  // inglês
+  'chest pain', 'chest tightness', 'tight chest', 'short of breath', 'shortness of breath', 'can\'t breathe',
+  'cannot breathe', 'fainted', 'fainting', 'passed out', 'blood', 'bleeding', 'irregular heartbeat', 'palpitations',
+  'numb on one side', 'slurred speech',
+  // espanhol
+  'dolor en el pecho', 'dolor de pecho', 'presión en el pecho', 'presion en el pecho', 'falta de aire',
+  'no puedo respirar', 'desmayo', 'me desmayé', 'me desmaye', 'perdí el conocimiento', 'perdi el conocimiento',
+  'sangre', 'palpitaciones', 'habla arrastrada',
+  // francês
+  'douleur à la poitrine', 'douleur a la poitrine', 'douleur dans la poitrine', 'mal à la poitrine',
+  'mal a la poitrine', 'essoufflé au repos', 'du mal à respirer', 'du mal a respirer', 'n\'arrive pas à respirer',
+  'n\'arrive pas a respirer', 'évanoui', 'evanoui', 'évanouie', 'evanouie', 'malaise', 'perdu connaissance',
+  'sang', 'palpitations cardiaques', 'engourdi d\'un côté',
 ];
 
 /** Sinais de que a resposta pertence a um profissional de saúde. */
@@ -35,6 +50,22 @@ const CLINICAL = [
   'tensão alta', 'gravida', 'grávida', 'gravidez', 'tonturas', 'tontura', 'enjoos',
   'febre', 'anemia', 'tiroide', 'tiroide', 'distúrbio alimentar', 'disturbio alimentar',
   'anorexia', 'bulimia', 'depressao', 'depressão', 'ansiedade severa',
+  // inglês
+  'injury', 'injured', 'torn', 'fracture', 'fractured', 'broken bone', 'sprain', 'sprained', 'pain', 'hurts',
+  'inflammation', 'tendonitis', 'hernia', 'sciatica', 'surgery', 'physiotherapy', 'physical therapy', 'medication',
+  'pills', 'hypertension', 'high blood pressure', 'pregnant', 'pregnancy', 'dizzy', 'dizziness', 'nausea', 'fever',
+  'anaemia', 'thyroid', 'eating disorder', 'depression',
+  // espanhol
+  'lesión', 'lesion', 'lesionado', 'lesionada', 'rotura', 'fractura', 'esguince', 'dolor', 'duele', 'inflamación',
+  'inflamacion', 'cirugía', 'cirugia', 'operación', 'fisioterapeuta', 'medicación', 'medicacion', 'pastillas',
+  'hipertensión', 'hipertension', 'tensión alta', 'tension alta', 'embarazada', 'embarazo', 'mareos', 'mareo',
+  'náuseas', 'nauseas', 'fiebre', 'tiroides', 'trastorno alimentario', 'depresión', 'depresion',
+  // francês
+  'blessure', 'blessé', 'blessée', 'blesse', 'déchirure', 'dechirure', 'fracturé', 'entorse', 'douleur', 'mal au',
+  'inflammation', 'tendinite', 'hernie', 'sciatique', 'chirurgie', 'opération', 'kinésithérapeute', 'kiné',
+  'médicament', 'médicaments', 'medicament', 'medicaments', 'diabète', 'diabete', 'enceinte', 'grossesse',
+  'vertiges', 'vertige', 'nausées', 'nausees', 'fièvre', 'fievre', 'anémie', 'anemie', 'thyroïde', 'thyroide',
+  'trouble alimentaire', 'boulimie', 'anorexie', 'dépression',
 ];
 
 function normalize(message: string): string {
@@ -67,9 +98,7 @@ export function screen(message: string): SafetyVerdict {
       level: 'emergency',
       trigger: urgent,
       message:
-        'Isto pode ser urgente e eu não tenho como avaliar. Se estás a sentir isso agora, '
-        + 'liga 112 ou dirige-te a um serviço de urgência. Não faço recomendações de '
-        + 'treino nem de alimentação enquanto isto não estiver visto.',
+        t('Isto pode ser urgente e eu não tenho como avaliar. Se estás a sentir isso agora, liga 112 ou dirige-te a um serviço de urgência. Não faço recomendações de treino nem de alimentação enquanto isto não estiver visto.'),
     };
   }
 
@@ -79,10 +108,7 @@ export function screen(message: string): SafetyVerdict {
       level: 'clinical',
       trigger: clinical,
       message:
-        'Isto é terreno clínico e eu não sou o sítio certo: não diagnostico nem prescrevo. '
-        + 'Fala com o teu médico ou com um fisioterapeuta — com um exame e o teu historial, '
-        + 'a resposta deles vale muito mais do que qualquer coisa que eu calcule daqui. '
-        + 'Posso ajudar com o resto quando quiseres.',
+        t('Isto é terreno clínico e eu não sou o sítio certo: não diagnostico nem prescrevo. Fala com o teu médico ou com um fisioterapeuta — com um exame e o teu historial, a resposta deles vale muito mais do que qualquer coisa que eu calcule daqui. Posso ajudar com o resto quando quiseres.'),
     };
   }
 

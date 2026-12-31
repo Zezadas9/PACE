@@ -17,6 +17,7 @@ import { Button } from '../../ui/primitives';
 import { badgeCard, levelCard, type ShareCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
 import { badgeArt } from './look';
+import { t, tx } from '../../i18n';
 
 /** Acima disto não foi uma coisa feita: foi uma cópia de segurança restaurada. */
 const MAX_GAIN = 600;
@@ -74,7 +75,7 @@ export function RewardWatcher({ paused }: {
   return (
     <>
       {gain ? (
-        <div className="gain" key={gain.id} role="status">+{gain.points} pontos</div>
+        <div className="gain" key={gain.id} role="status">{tx('+{0} pontos', gain.points)}</div>
       ) : null}
       {party && !share ? (
         <Party
@@ -112,7 +113,7 @@ function Party({ party, onClose, onShare }: {
   }, []);
 
   const first = badges[0];
-  const title = level ? `Nível ${level.level}` : first?.title ?? '';
+  const title = level ? t('Nível {0}', level.level) : first?.title ?? '';
   const body = level ? level.name : first?.body ?? '';
   const others = level ? badges : badges.slice(1);
 
@@ -131,7 +132,7 @@ function Party({ party, onClose, onShare }: {
             className="own-flame"
           />
         </div>
-        <p className="t-eyebrow">{level ? 'Subiste de nível' : 'Nova conquista'}</p>
+        <p className="t-eyebrow">{level ? t('Subiste de nível') : t('Nova conquista')}</p>
         <h2 className="t-title" id="party-title">{title}</h2>
         <p className="muted">{body}</p>
         {others.length > 0 ? (
@@ -145,8 +146,8 @@ function Party({ party, onClose, onShare }: {
           </ul>
         ) : null}
         <div className="party-actions">
-          <Button variant="outline" icon="upload" label="Partilhar" onClick={onShare} />
-          <Button variant="primary" label="Continuar" onClick={onClose} />
+          <Button variant="outline" icon="upload" label={t('Partilhar')} onClick={onShare} />
+          <Button variant="primary" label={t('Continuar')} onClick={onClose} />
         </div>
       </div>
     </div>

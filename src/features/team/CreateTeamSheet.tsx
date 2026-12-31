@@ -9,6 +9,7 @@ import { Field, Input } from '../../ui/form';
 import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
 import { TEAM_PROBLEMS } from './words';
+import { t } from '../../i18n';
 
 export function CreateTeamSheet({ onClose, onDone }: {
   onClose: () => void; onDone: () => void;
@@ -35,22 +36,22 @@ export function CreateTeamSheet({ onClose, onDone }: {
 
   return (
     <Sheet
-      title="Criar equipa" subtitle="De 2 a 6 pessoas" onClose={onClose}
+      title={t('Criar equipa')} subtitle={t('De 2 a 6 pessoas')} onClose={onClose}
       footer={(
         <>
           {problem ? <p className="t-sm team-problem" role="alert">{problem}</p> : null}
           <Button
             variant="primary" block disabled={busy || !name.trim() || !nick.trim()}
-            label={busy ? 'A criar…' : 'Criar equipa'} onClick={create}
+            label={busy ? t('A criar…') : t('Criar equipa')} onClick={create}
           />
         </>
       )}
     >
       <div className="stack stack-5">
-        <Field label="Nome da equipa">
-          <Input value={name} placeholder="Passo a passo" maxLength={TEAM_NAME_MAX} onChange={setName} />
+        <Field label={t('Nome da equipa')}>
+          <Input value={name} placeholder={t('Passo a passo')} maxLength={TEAM_NAME_MAX} onChange={setName} />
         </Field>
-        <Field label="A tua alcunha" hint="É o nome que a equipa vê.">
+        <Field label={t('A tua alcunha')} hint={t('É o nome que a equipa vê.')}>
           <Input value={nick} maxLength={NICK_MAX} onChange={setNick} />
         </Field>
       </div>

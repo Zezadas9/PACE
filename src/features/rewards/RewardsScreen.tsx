@@ -20,14 +20,15 @@ import { MilestoneTrack, StreakStats } from '../today/StreakCard';
 import { FlamePicker } from './FlamePicker';
 import { LevelBar, MissionRow } from './MissionsCard';
 import { badgeArt } from './look';
+import { t, tx } from '../../i18n';
 
 const WORTH: ReadonlyArray<{ icon: BrandIconName; label: string; points: number }> = [
-  { icon: 'objetivos', label: 'Missão da semana', points: POINTS.mission },
-  { icon: 'treinos', label: 'Treino ou atividade', points: POINTS.movement },
-  { icon: 'dias-perfeitos', label: 'Dia perfeito', points: POINTS.perfect },
-  { icon: 'consistencia', label: 'Hábito', points: POINTS.habit },
-  { icon: 'planos', label: 'Tarefa', points: POINTS.task },
-  { icon: 'alimentacao', label: 'Refeição, água ou sono', points: POINTS.meal },
+  { icon: 'objetivos', label: t('Missão da semana'), points: POINTS.mission },
+  { icon: 'treinos', label: t('Treino ou atividade'), points: POINTS.movement },
+  { icon: 'dias-perfeitos', label: t('Dia perfeito'), points: POINTS.perfect },
+  { icon: 'consistencia', label: t('Hábito'), points: POINTS.habit },
+  { icon: 'planos', label: t('Tarefa'), points: POINTS.task },
+  { icon: 'alimentacao', label: t('Refeição, água ou sono'), points: POINTS.meal },
 ];
 
 export function RewardsScreen(): ReactElement {
@@ -45,24 +46,23 @@ export function RewardsScreen(): ReactElement {
   return (
     <>
       <Screen>
-        <PageHeader eyebrow={`${format.number(model.points, 0)} pontos`} title="Conquistas" art="melhor-sequencia" />
+        <PageHeader eyebrow={t('{0} pontos', format.number(model.points, 0))} title={t('Conquistas')} art="melhor-sequencia" />
 
         <Card>
           <LevelBar level={model.level} />
           <div className="level-foot">
             <p className="t-sm muted">
-              Faltam {format.number(model.level.span - model.level.into, 0)} pontos para o
-              nível {model.level.level + 1}.
+              {tx('Faltam {0} pontos para o nível {1}.', format.number(model.level.span - model.level.into, 0), model.level.level + 1)}
             </p>
             <Button
-              variant="outline" icon="upload" label="Partilhar"
+              variant="outline" icon="upload" label={t('Partilhar')}
               onClick={() => setShare(levelCard(model.level, model.points))}
             />
           </div>
         </Card>
 
         <section>
-          <SectionHeader title="Missões da semana" actionLabel="até domingo" />
+          <SectionHeader title={t('Missões da semana')} actionLabel={t('até domingo')} />
           <Card className="missions-card">
             {model.missions.map((mission) => <MissionRow key={mission.id} mission={mission} explain />)}
           </Card>
@@ -70,8 +70,8 @@ export function RewardsScreen(): ReactElement {
 
         <section>
           <SectionHeader
-            title="Sequência"
-            actionLabel={streak.current > 0 ? 'Partilhar' : undefined}
+            title={t('Sequência')}
+            actionLabel={streak.current > 0 ? t('Partilhar') : undefined}
             onAction={streak.current > 0
               ? () => setShare(streakCard(streak, preferences.flame)) : undefined}
           />
@@ -79,11 +79,9 @@ export function RewardsScreen(): ReactElement {
             <MilestoneTrack stats={streak} />
             <StreakStats stats={streak} />
             <p className="t-sm muted">
-              Um dia conta quando fazes pelo menos uma coisa. A cada {DAYS_PER_REST} dias ganhas
-              uma folga, até {MAX_REST_DAYS} guardadas: se falhares um dia, ela cobre-o sozinha.
-              {' '}{streak.restDays === 0
-                ? 'Agora não tens nenhuma.'
-                : streak.restDays === 1 ? 'Agora tens 1.' : `Agora tens ${streak.restDays}.`}
+              {tx('Um dia conta quando fazes pelo menos uma coisa. A cada {0} dias ganhas uma folga, até {1} guardadas: se falhares um dia, ela cobre-o sozinha. {2}', DAYS_PER_REST, MAX_REST_DAYS, streak.restDays === 0
+                ? t('Agora não tens nenhuma.')
+                : streak.restDays === 1 ? t('Agora tens 1.') : t('Agora tens {0}.', streak.restDays))}
             </p>
           </Card>
         </section>
@@ -91,12 +89,12 @@ export function RewardsScreen(): ReactElement {
         <MonthsSection />
 
         <section>
-          <SectionHeader title="Cor da chama" />
+          <SectionHeader title={t('Cor da chama')} />
           <Card><FlamePicker /></Card>
         </section>
 
         <section>
-          <SectionHeader title="Medalhas" actionLabel={`${won}/${model.badges.length}`} />
+          <SectionHeader title={t('Medalhas')} actionLabel={`${won}/${model.badges.length}`} />
           <div className="badge-grid">
             {model.badges.map((badge) => (
               <BadgeTile key={badge.id} badge={badge} onShare={() => setShare(badgeCard(badge))} />
@@ -105,7 +103,7 @@ export function RewardsScreen(): ReactElement {
         </section>
 
         <section>
-          <SectionHeader title="Quanto vale cada coisa" />
+          <SectionHeader title={t('Quanto vale cada coisa')} />
           <Card className="worth">
             {WORTH.map((row) => (
               <div className="mission" key={row.label}>
@@ -137,7 +135,7 @@ function BadgeTile({ badge, onShare }: { badge: Badge; onShare: () => void }): R
   );
   return badge.unlocked ? (
     <button type="button" className="badge-tile" data-won="true" onClick={onShare}
-      aria-label={`${badge.title}. ${badge.body}. Partilhar.`}>
+      aria-label={t('{0}. {1}. Partilhar.', badge.title, badge.body)}>
       {content}
     </button>
   ) : (

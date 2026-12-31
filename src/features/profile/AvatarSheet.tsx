@@ -12,6 +12,7 @@ import { AVATAR_PRESETS, PresetAvatar } from '../../ui/Avatar';
 import { Sheet } from '../../ui/Sheet';
 import { Button } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 /** Lado máximo da imagem guardada. Chega para qualquer sítio onde apareça. */
 const MAX_SIDE = 320;
@@ -63,7 +64,7 @@ export function AvatarSheet({
     } catch {
       // Um formato que o browser não abre, ou permissão negada: dizer, e não
       // deixar o ecrã num estado meio feito.
-      setError('Não consegui usar essa imagem. Tenta outra.');
+      setError(t('Não consegui usar essa imagem. Tenta outra.'));
     } finally {
       setBusy(false);
     }
@@ -71,13 +72,13 @@ export function AvatarSheet({
 
   return (
     <Sheet
-      title="Foto de perfil"
-      subtitle="Escolhe um avatar ou usa uma fotografia tua."
+      title={t('Foto de perfil')}
+      subtitle={t('Escolhe um avatar ou usa uma fotografia tua.')}
       onClose={onClose}
-      footer={<Button variant="outline" block label="Fechar" onClick={onClose} />}
+      footer={<Button variant="outline" block label={t('Fechar')} onClick={onClose} />}
     >
       <div className="stack stack-5">
-        <div className="avatar-gallery" role="radiogroup" aria-label="Avatares">
+        <div className="avatar-gallery" role="radiogroup" aria-label={t('Avatares')}>
           {AVATAR_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -98,7 +99,7 @@ export function AvatarSheet({
             variant="outline"
             block
             icon="camera"
-            label={busy ? 'A preparar…' : 'Usar câmara'}
+            label={busy ? t('A preparar…') : t('Usar câmara')}
             disabled={busy}
             onClick={() => cameraRef.current?.click()}
           />
@@ -106,7 +107,7 @@ export function AvatarSheet({
             variant="outline"
             block
             icon="image"
-            label="Escolher da galeria"
+            label={t('Escolher da galeria')}
             disabled={busy}
             onClick={() => galleryRef.current?.click()}
           />
@@ -114,7 +115,7 @@ export function AvatarSheet({
             <Button
               variant="ghost"
               block
-              label="Voltar às iniciais"
+              label={t('Voltar às iniciais')}
               onClick={() => onChoose({ kind: 'initials', presetId: null, photo: null })}
             />
           ) : null}
@@ -127,7 +128,7 @@ export function AvatarSheet({
         ) : null}
 
         <p className="t-sm muted-2">
-          A imagem fica guardada só neste dispositivo, como o resto dos teus dados.
+          {t('A imagem fica guardada só neste dispositivo, como o resto dos teus dados.')}
         </p>
 
         {/* Dois campos: um pede a câmara ao sistema, o outro a galeria. Em

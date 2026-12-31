@@ -26,6 +26,7 @@ import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
 import { handleEquipa } from './equipa';
+import { languageOf } from './linguas';
 import { respondWhenReady } from './slow';
 import { openLinks, type OpenedLink } from './links';
 import {
@@ -73,11 +74,12 @@ export default {
 
       const barcode = url.searchParams.get('barcode');
       const query = url.searchParams.get('q');
+      const language = languageOf(url.searchParams.get('lang'));
       if (!barcode && !query) return fail('invalid_request', 400, cors);
 
       const result = barcode
-        ? await foodByBarcode(barcode)
-        : await searchFoods(query ?? '');
+        ? await foodByBarcode(barcode, language)
+        : await searchFoods(query ?? '', language);
 
       if (!result.ok) return fail(result.failure, 502, cors);
       // Uma hora de cache: um rotulo nao muda de dia para dia, e a pesquisa
@@ -87,8 +89,8 @@ export default {
 
     // Pagamentos e licencas. Ver src/licenca.ts. As duas paginas sao para onde o
     // Stripe devolve quem pagou com a aplicacao instalada: nao dizem nada de ninguem.
-    if (url.pathname === '/api/pagamento/pago') return returnPage(true, env);
-    if (url.pathname === '/api/pagamento/cancelado') return returnPage(false, env);
+    if (url.pathname === '/api/pagamento/pago') return returnPage(true, env, languageOf(url.searchParams.get('l')));
+    if (url.pathname === '/api/pagamento/cancelado') return returnPage(false, env, languageOf(url.searchParams.get('l')));
 
     if (url.pathname.startsWith('/api/licenca') || url.pathname.startsWith('/api/pagamento/')) {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);

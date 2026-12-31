@@ -7,6 +7,7 @@
  */
 
 import type { Entity, Food } from '../core/types';
+import { foodWords } from '../i18n';
 import { FOOD_ROWS } from './foodTableData';
 
 /** Um alimento antes de entrar na lista da pessoa. */
@@ -22,9 +23,9 @@ export interface TableFood {
 export const TABLE_FOODS: readonly TableFood[] = FOOD_ROWS.map(
   ([code, name, also, kcal, protein, carbs, fat, fiber, gramsPerUnit, gramsPerMl]) => ({
     code,
-    also,
+    also: foodWords(code)?.[1] ?? also,
     food: {
-      name,
+      name: foodWords(code)?.[0] ?? name,
       brand: null,
       kcalPer100g: kcal,
       proteinPer100g: protein,
@@ -41,10 +42,15 @@ export const TABLE_FOODS: readonly TableFood[] = FOOD_ROWS.map(
 
 /** Sem acentos nem maiúsculas: "Pão" e "pao" são a mesma procura. */
 export function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/œ/g, 'oe').trim();
 }
 
-const SMALL_WORDS = new Set(['de', 'do', 'da', 'com', 'em', 'e', 'a', 'o', 'sem', 'ao']);
+const SMALL_WORDS = new Set([
+  'de', 'do', 'da', 'com', 'em', 'e', 'a', 'o', 'sem', 'ao',
+  'of', 'with', 'and', 'the', 'in', 'without',
+  'del', 'con', 'en', 'y', 'al', 'el', 'la', 'sin',
+  'du', 'des', 'avec', 'et', 'au', 'aux', 'le', 'les', 'sans', 'd', 'l',
+]);
 
 /** As palavras de um texto, sem o "s" do plural: "ovos" encontra "ovo". */
 function words(text: string): string[] {

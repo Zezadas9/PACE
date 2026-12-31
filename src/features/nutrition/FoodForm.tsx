@@ -19,6 +19,7 @@ import { fold, searchTable, type FoodValues } from '../../domain/foodTable';
 import { foodFromLabel } from '../../services/nutrition';
 import { FoodGroup, FoodRow, isPerMl, per100 } from './foodRows';
 import { useFoodSearch } from './useFoodSearch';
+import { t, tx } from '../../i18n';
 
 function toNumber(raw: string): number | null {
   const trimmed = raw.trim();
@@ -36,11 +37,11 @@ const VALUE_KEYS = [
 ] as const;
 
 const VALUE_FIELDS = [
-  { key: 'kcalPer100g', label: 'Energia', unit: 'kcal' },
-  { key: 'proteinPer100g', label: 'Proteína', unit: 'g' },
-  { key: 'carbsPer100g', label: 'Hidratos', unit: 'g' },
-  { key: 'fatPer100g', label: 'Gordura', unit: 'g' },
-  { key: 'fiberPer100g', label: 'Fibra', unit: 'g' },
+  { key: 'kcalPer100g', label: t('Energia'), unit: 'kcal' },
+  { key: 'proteinPer100g', label: t('Proteína'), unit: 'g' },
+  { key: 'carbsPer100g', label: t('Hidratos'), unit: 'g' },
+  { key: 'fatPer100g', label: t('Gordura'), unit: 'g' },
+  { key: 'fiberPer100g', label: t('Fibra'), unit: 'g' },
 ] as const;
 
 export function FoodForm({
@@ -71,15 +72,15 @@ export function FoodForm({
 
   return (
     <Sheet
-      title={draft.name || 'Novo alimento'}
-      subtitle="Deixa vazio o que não souberes."
+      title={draft.name || t('Novo alimento')}
+      subtitle={t('Deixa vazio o que não souberes.')}
       onClose={onClose}
       footer={
         <>
-          <Button variant="outline" label="Cancelar" onClick={onClose} />
+          <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           <Button
             variant="primary"
-            label="Guardar"
+            label={t('Guardar')}
             disabled={draft.name.trim() === ''}
             onClick={() => onSave({ ...draft, name: draft.name.trim() })}
           />
@@ -89,30 +90,27 @@ export function FoodForm({
       <div className="stack stack-5">
         {draft.source === 'database' || draft.source === 'barcode' ? (
           <p className="t-sm muted-2">
-            Estes valores vieram de um rótulo, através do Open Food Facts. Se o que tens
-            à frente disser outra coisa, manda o rótulo.
+            {t('Estes valores vieram de um rótulo, através do Open Food Facts. Se o que tens à frente disser outra coisa, manda o rótulo.')}
           </p>
         ) : null}
 
         {draft.source === 'table' ? (
           <p className="t-sm muted-2">
-            Valores médios deste alimento, da tabela do USDA. Se tiveres o rótulo à mão,
-            corrige o que for diferente.
+            {t('Valores médios deste alimento, da tabela do USDA. Se tiveres o rótulo à mão, corrige o que for diferente.')}
           </p>
         ) : null}
 
         {draft.source === 'ai_estimate' ? (
           <p className="t-sm muted-2">
-            Estes valores foram estimados pela PACE a partir do nome. São típicos para
-            este alimento, não vieram de um rótulo — corrige o que souberes.
+            {t('Estes valores foram estimados pela PACE a partir do nome. São típicos para este alimento, não vieram de um rótulo — corrige o que souberes.')}
           </p>
         ) : null}
 
-        <Field label="Nome" htmlFor="food-name">
+        <Field label={t('Nome')} htmlFor="food-name">
           <Input
             id="food-name"
             value={draft.name}
-            placeholder="Ex.: iogurte natural"
+            placeholder={t('Ex.: iogurte natural')}
             maxLength={80}
             onChange={(name) => patch({ name })}
           />
@@ -134,20 +132,20 @@ export function FoodForm({
           />
         ) : null}
 
-        <Field label="Marca" htmlFor="food-brand">
+        <Field label={t('Marca')} htmlFor="food-brand">
           <Input
             id="food-brand"
             value={draft.brand ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={60}
             onChange={(brand) => patch({ brand: brand.trimStart() || null })}
           />
         </Field>
 
         {hasDensity ? null : (
-          <Field label="Os valores são por">
+          <Field label={t('Os valores são por')}>
             <Segmented
-              ariaLabel="Os valores são por"
+              ariaLabel={t('Os valores são por')}
               value={perMl ? 'ml' : 'g'}
               options={[{ id: 'g', label: '100 g' }, { id: 'ml', label: '100 ml' }]}
               onChange={(per) => patch({ gramsPerMl: per === 'ml' ? 1 : null })}
@@ -168,7 +166,7 @@ export function FoodForm({
           ))}
           {/* Sem isto, uma quantidade em unidades não se converte em peso, e o
               alimento conta como desconhecido em vez de ser adivinhado. */}
-          <Field label="1 unidade tem" htmlFor="food-unit">
+          <Field label={t('1 unidade tem')} htmlFor="food-unit">
             <Input
               id="food-unit"
               type="number" inputMode="decimal" unit={perMl ? 'ml' : 'g'} min={0}
@@ -177,7 +175,7 @@ export function FoodForm({
             />
           </Field>
           {hasDensity ? (
-            <Field label="1 ml pesa" htmlFor="food-density">
+            <Field label={t('1 ml pesa')} htmlFor="food-density">
               <Input
                 id="food-density"
                 type="number" inputMode="decimal" unit="g" min={0} step={0.01}
@@ -193,13 +191,13 @@ export function FoodForm({
             variant="outline"
             block
             icon="sparkle"
-            label="Pedir os valores à PACE"
+            label={t('Pedir os valores à PACE')}
             onClick={() => onAskPace(draft.name.trim())}
           />
         ) : null}
 
         {draft.barcode ? (
-          <p className="t-sm muted-2">Código de barras: {draft.barcode}</p>
+          <p className="t-sm muted-2">{tx('Código de barras: {0}', draft.barcode)}</p>
         ) : null}
       </div>
     </Sheet>
@@ -226,7 +224,7 @@ function ValueSuggestions({
   if (options.length === 0) return null;
 
   return (
-    <FoodGroup title="Copiar os valores de">
+    <FoodGroup title={t('Copiar os valores de')}>
       {options.map((food, index) => {
         const { name: title, brand } = food;
         return (

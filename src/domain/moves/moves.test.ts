@@ -74,6 +74,46 @@ describe('que figura leva cada exercício', () => {
   });
 });
 
+describe('os mesmos exercícios noutras línguas', () => {
+  it.each([
+    // inglês
+    ['Squats', 'squat'], ['Bulgarian split squat', 'bulgarian'], ['Goblet squat', 'goblet'], ['Reverse lunges', 'lunge'],
+    ['Romanian deadlift', 'romanian'], ['Hip thrust', 'hip-thrust'], ['Glute bridge', 'bridge'], ['Calf raises', 'calf'],
+    ['Heel raises', 'calf'], ['Incline dumbbell press', 'incline-press'], ['Bench press', 'bench-press'], ['Push-ups', 'push-up'],
+    ['Knee push-ups', 'knee-push-up'], ['Bench dips', 'bench-dip'], ['Lat pulldown', 'pulldown'], ['Pull-ups', 'pull-up'],
+    ['Bent-over row', 'row'], ['Seated cable row', 'seated-row'], ['Lateral raises', 'lateral-raise'],
+    ['Overhead press', 'press'], ['Biceps curl', 'curl'], ['Side plank', 'side-plank'], ['Mountain climbers', 'climber'],
+    ['Crunches', 'crunch'], ['High knees', 'high-knees'], ['Jump rope', 'rope'], ['Brisk walk', 'walk'], ['Easy run', 'run'],
+    ['Seated hamstring stretch', 'seated-hamstring'], ['Child’s pose', 'child'],
+    // espanhol
+    ['Sentadillas', 'squat'], ['Sentadilla búlgara', 'bulgarian'], ['Sentadilla con salto', 'jump-squat'],
+    ['Zancadas alternas', 'lunge'], ['Zancada lateral', 'side-lunge'], ['Peso muerto', 'deadlift'],
+    ['Peso muerto rumano', 'romanian'], ['Empuje de cadera con barra', 'hip-thrust'], ['Puente de glúteos', 'bridge'],
+    ['Elevación de talones', 'calf'], ['Press de banca', 'bench-press'], ['Press inclinado', 'incline-press'],
+    ['Flexiones', 'push-up'], ['Flexiones de rodillas', 'knee-push-up'], ['Fondos en banco', 'bench-dip'], ['Fondos', 'dips'],
+    ['Jalón al pecho', 'pulldown'], ['Dominadas', 'pull-up'], ['Remo con barra', 'row'], ['Remo sentado en polea', 'seated-row'],
+    ['Elevaciones laterales', 'lateral-raise'], ['Elevaciones frontales', 'front-raise'], ['Press militar', 'press'],
+    ['Curl de bíceps', 'curl'], ['Extensión de tríceps en polea', 'pushdown'], ['Plancha', 'plank'], ['Plancha lateral', 'side-plank'],
+    ['Abdominales', 'crunch'], ['Giros rusos', 'twist'], ['Elevación de piernas', 'leg-raise'], ['Saltos de tijera', 'jumping-jack'],
+    ['Saltar a la comba', 'rope'], ['Rodillas al pecho', 'high-knees'], ['Talones a los glúteos', 'butt-kicks'],
+    ['Caminar suave', 'walk'], ['Carrera suave', 'run'], ['Estiramiento de cuádriceps', 'quad-stretch'], ['Postura del niño', 'child'],
+    // francês
+    ['Squats', 'squat'], ['Squat bulgare', 'bulgarian'], ['Squats sautés', 'jump-squat'], ['Fentes avant', 'lunge'],
+    ['Fentes latérales', 'side-lunge'], ['Presse à cuisses', 'leg-press'], ['Chaise contre le mur', 'wall-sit'],
+    ['Soulevé de terre', 'deadlift'], ['Soulevé de terre roumain', 'romanian'], ['Pont fessier', 'bridge'],
+    ['Élévation des mollets', 'calf'], ['Développé couché', 'bench-press'], ['Développé incliné', 'incline-press'],
+    ['Écartés avec haltères', 'fly'], ['Pompes', 'push-up'], ['Pompes sur les genoux', 'knee-push-up'],
+    ['Dips sur banc', 'bench-dip'], ['Tirage poitrine', 'pulldown'], ['Tractions', 'pull-up'], ['Rowing barre', 'row'],
+    ['Tirage horizontal', 'seated-row'], ['Élévations latérales', 'lateral-raise'], ['Développé militaire', 'press'],
+    ['Gainage', 'plank'], ['Gainage latéral', 'side-plank'], ['Relevés de jambes', 'leg-raise'], ['Relevés de buste', 'sit-up'],
+    ['Corde à sauter', 'rope'], ['Montées de genoux', 'high-knees'], ['Talons-fesses', 'butt-kicks'], ['Vélo', 'cycling'],
+    ['Marche rapide', 'walk'], ['Course à pied', 'run'], ['Étirement des ischio-jambiers', 'forward-fold'],
+    ['Posture de l’enfant', 'child'],
+  ])('%s leva a figura %s', (name, id) => {
+    expect(moveFor(name)?.id).toBe(id);
+  });
+});
+
 describe('o boneco', () => {
   it('nunca estica os ossos, mesmo com a mão fora do alcance', () => {
     const [joint, end] = solveLimb([0, 0], { p: [500, 0], b: 1 }, 25, 23);

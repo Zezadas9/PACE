@@ -3,6 +3,7 @@
 import type { ReactElement } from 'react';
 import { BrandIcon, type BrandIconName } from './BrandIcon';
 import { SectionHeader } from './primitives';
+import { t } from '../i18n';
 
 export function PageHeader({
   eyebrow, title, subtitle, art,
@@ -36,7 +37,7 @@ export function PageHeader({
 export function Upcoming({ items }: { items: string[] }): ReactElement {
   return (
     <section>
-      <SectionHeader title="Em breve" />
+      <SectionHeader title={t('Em breve')} />
       <div className="preview-list">
         {items.map((item) => (
           <div key={item} className="preview-item">

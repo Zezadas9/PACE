@@ -17,9 +17,10 @@ import { Card } from '../../ui/primitives';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { PremiumRow, usePremium } from '../subscription/PremiumInvite';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 export function AskPace({
-  questions, title = 'Perguntar à PACE', photo,
+  questions, title = t('Perguntar à PACE'), photo,
 }: {
   /** Perguntas inteiras, na voz do utilizador. Duas ou três, não mais. */
   questions: readonly string[];
@@ -54,7 +55,7 @@ export function AskPace({
           <p className="t-eyebrow">{title}</p>
           {off ? (
             <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>
-              O assistente está desligado.
+              {t('O assistente está desligado.')}
             </p>
           ) : null}
         </div>
@@ -64,7 +65,7 @@ export function AskPace({
         {off ? (
           <button type="button" className="chip" onClick={() => navigate('/ia/dados')}>
             <span className="dot" />
-            <span>Ligar o assistente</span>
+            <span>{t('Ligar o assistente')}</span>
           </button>
         ) : (
           <>

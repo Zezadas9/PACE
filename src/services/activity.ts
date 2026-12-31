@@ -23,6 +23,7 @@ import {
 } from '../domain/activity-insights';
 import type { Repositories } from '../data/repositories';
 import type { Platform, Position } from '../platform/types';
+import { comma } from '../i18n';
 
 /* --- The live session --------------------------------------------------------- */
 
@@ -343,7 +344,7 @@ export interface RecordFormatters {
 }
 
 const PLAIN: RecordFormatters = {
-  distance: (m) => `${(m / 1000).toFixed(1)} km`,
+  distance: (m) => `${comma((m / 1000).toFixed(1))} km`,
   duration: (s) => `${Math.round(s / 60)} min`,
   pace: (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`,
 };

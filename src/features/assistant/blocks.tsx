@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { CoachBlock } from '../../domain/coach/types';
 import { citation, referencesByIds } from '../../domain/coach/references';
 import { Icon } from '../../ui/Icon';
+import { t } from '../../i18n';
 
 /** Negrito com **asteriscos**, e nada mais: não há HTML de fora aqui. */
 function rich(value: string): ReactNode {
@@ -57,7 +58,7 @@ export function Block({ block }: { block: CoachBlock }): ReactElement | null {
     case 'caveat':
       return (
         <div className="coach-caveat">
-          <span className="tag">Sem evidência forte</span>
+          <span className="tag">{t('Sem evidência forte')}</span>
           <span>{block.text}</span>
         </div>
       );
@@ -68,7 +69,7 @@ export function Block({ block }: { block: CoachBlock }): ReactElement | null {
       return (
         <details className="coach-refs">
           <summary>
-            {references.length === 1 ? '1 fonte' : `${references.length} fontes`}
+            {references.length === 1 ? t('1 fonte') : t('{0} fontes', references.length)}
           </summary>
           <ul>
             {references.map((reference) => (

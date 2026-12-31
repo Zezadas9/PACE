@@ -21,6 +21,7 @@ import { TimeField } from '../../../ui/TimeField';
 import { Switch } from '../../../ui/Switch';
 import { EssentialToggle } from './EssentialToggle';
 import { WeekdayPicker } from './WeekdayPicker';
+import { t, tx } from '../../../i18n';
 
 export interface ConfirmFn {
   (options: { title: string; body?: string; confirmLabel?: string }): Promise<boolean>;
@@ -49,18 +50,18 @@ export function HabitForm({
 
   const save = async (): Promise<void> => {
     if (!draft.title.trim()) {
-      setError('Dá um nome ao hábito.');
+      setError(t('Dá um nome ao hábito.'));
       return;
     }
     if (draft.frequency === 'custom' && draft.weekdays.length === 0) {
-      setError('Escolhe pelo menos um dia.');
+      setError(t('Escolhe pelo menos um dia.'));
       return;
     }
     if (volume.high) {
       const ok = await confirm({
-        title: 'Muitas notificações',
+        title: t('Muitas notificações'),
         body: volume.message,
-        confirmLabel: 'Sim, quero',
+        confirmLabel: t('Sim, quero'),
       });
       if (!ok) return;
     }
@@ -71,16 +72,16 @@ export function HabitForm({
 
   return (
     <Sheet
-      title={existing ? 'Editar hábito' : 'Novo hábito'}
+      title={existing ? t('Editar hábito') : t('Novo hábito')}
       onClose={onClose}
       footer={
         <>
           {onArchive ? (
-            <Button variant="outline" label="Arquivar" onClick={onArchive} />
+            <Button variant="outline" label={t('Arquivar')} onClick={onArchive} />
           ) : (
-            <Button variant="outline" label="Cancelar" onClick={onClose} />
+            <Button variant="outline" label={t('Cancelar')} onClick={onClose} />
           )}
-          <Button variant="primary" label="Guardar" onClick={() => void save()} />
+          <Button variant="primary" label={t('Guardar')} onClick={() => void save()} />
         </>
       }
     >
@@ -89,16 +90,16 @@ export function HabitForm({
           <Input
             id="habit-title"
             value={draft.title}
-            placeholder="Beber água, caminhar, ler…"
+            placeholder={t('Beber água, caminhar, ler…')}
             maxLength={60}
             invalid={!!error}
             onChange={(value) => patch({ title: value })}
           />
         </Field>
 
-        <Field label="Tipo">
+        <Field label={t('Tipo')}>
           <Segmented
-            ariaLabel="Tipo de hábito"
+            ariaLabel={t('Tipo de hábito')}
             value={draft.kind}
             options={HABIT_KIND_OPTIONS}
             onChange={(id) => patch({ kind: id, target: id === 'check' ? 1 : draft.target })}
@@ -107,7 +108,7 @@ export function HabitForm({
 
         {draft.kind !== 'check' ? (
           <div className="grid-2">
-            <Field label={draft.kind === 'count' ? 'Vezes por dia' : 'Minutos por dia'}>
+            <Field label={draft.kind === 'count' ? t('Vezes por dia') : t('Minutos por dia')}>
               <Input
                 type="number"
                 inputMode="numeric"
@@ -118,10 +119,10 @@ export function HabitForm({
                 onChange={(value) => patch({ target: Math.max(1, Number(value) || 1) })}
               />
             </Field>
-            <Field label="Unidade">
+            <Field label={t('Unidade')}>
               <Input
                 value={draft.unit ?? ''}
-                placeholder={draft.kind === 'count' ? 'copos' : 'min'}
+                placeholder={draft.kind === 'count' ? t('copos') : 'min'}
                 maxLength={12}
                 onChange={(value) => patch({ unit: value || null })}
               />
@@ -129,7 +130,7 @@ export function HabitForm({
           </div>
         ) : null}
 
-        <Field label="Frequência">
+        <Field label={t('Frequência')}>
           <div className="stack stack-3">
             <div className="chips">
               {HABIT_FREQUENCY_OPTIONS.map((option) => (
@@ -148,7 +149,7 @@ export function HabitForm({
               <Input
                 type="number"
                 inputMode="numeric"
-                unit="dias"
+                unit={t('dias')}
                 value={draft.intervalDays}
                 min={1}
                 max={60}
@@ -160,14 +161,14 @@ export function HabitForm({
         </Field>
 
         <div className="grid-2">
-          <Field label="Horário">
+          <Field label={t('Horário')}>
             <TimeField
               value={draft.timeOfDay ?? ''}
               placeholder="08:00"
               onChange={(value) => patch({ timeOfDay: value || null })}
             />
           </Field>
-          <Field label="Duração">
+          <Field label={t('Duração')}>
             <Input
               type="number"
               inputMode="numeric"
@@ -186,9 +187,9 @@ export function HabitForm({
         <div className="essential-box">
           <Switch
             checked={!!reminder?.enabled}
-            title="Lembretes"
+            title={t('Lembretes')}
             subtitle={
-              reminder?.enabled ? volume.message : 'Avisos locais durante uma janela do dia.'
+              reminder?.enabled ? volume.message : t('Avisos locais durante uma janela do dia.')
             }
             onChange={(enabled) =>
               patch({
@@ -205,7 +206,7 @@ export function HabitForm({
         {reminder?.enabled ? (
           <div className="stack stack-4">
             <div className="grid-2">
-              <Field label="Das">
+              <Field label={t('Das')}>
                 <Input
                   type="text"
                   inputMode="numeric"
@@ -214,7 +215,7 @@ export function HabitForm({
                   onChange={(value) => patch({ reminder: { ...reminder, startTime: value } })}
                 />
               </Field>
-              <Field label="Até">
+              <Field label={t('Até')}>
                 <Input
                   type="text"
                   inputMode="numeric"
@@ -224,7 +225,7 @@ export function HabitForm({
                 />
               </Field>
             </div>
-            <Field label="Frequência do lembrete">
+            <Field label={t('Frequência do lembrete')}>
               <div className="chips">
                 {REMINDER_INTERVAL_OPTIONS.map((option) => {
                   const minutes = option.id === 'once' ? null : Number(option.id);
@@ -243,16 +244,16 @@ export function HabitForm({
             </Field>
             {volume.high ? (
               <p className="t-sm" style={{ color: 'var(--c-attention)' }}>
-                {volume.count} notificações por dia. Vamos confirmar antes de guardar.
+                {tx('{0} notificações por dia. Vamos confirmar antes de guardar.', volume.count)}
               </p>
             ) : null}
           </div>
         ) : null}
 
-        <Field label="Notas">
+        <Field label={t('Notas')}>
           <Input
             value={draft.description ?? ''}
-            placeholder="Opcional"
+            placeholder={t('Opcional')}
             maxLength={200}
             onChange={(value) => patch({ description: value || null })}
           />

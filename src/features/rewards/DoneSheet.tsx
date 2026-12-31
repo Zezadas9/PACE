@@ -23,6 +23,7 @@ import { GlyphMark, glyphOfSport } from '../../ui/sportGlyph';
 import { timeText, workoutCard } from '../share/card';
 import { ShareSheet } from '../share/ShareSheet';
 import { MISSION_ART } from './look';
+import { t, tx } from '../../i18n';
 
 export interface DoneInfo {
   title: string;
@@ -75,12 +76,12 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
 
   return (
     <Sheet
-      title="Está feito"
+      title={t('Está feito')}
       onClose={onClose}
       footer={(
         <>
-          <Button variant="outline" icon="upload" label="Partilhar" onClick={() => setSharing(true)} />
-          <Button variant="primary" label="Fechar" onClick={onClose} />
+          <Button variant="outline" icon="upload" label={t('Partilhar')} onClick={() => setSharing(true)} />
+          <Button variant="primary" label={t('Fechar')} onClick={onClose} />
         </>
       )}
     >
@@ -96,9 +97,9 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
             <BrandIcon name={streakIcon(streak.current)} size={34} />
             <span className="grow">
               <span className="title">
-                {streak.current} {streak.current === 1 ? 'dia' : 'dias'} de sequência
+                {tx('{0} {1} de sequência', streak.current, streak.current === 1 ? t('dia') : t('dias'))}
               </span>
-              <span className="sub">{streak.keptToday ? 'Hoje já conta.' : 'Falta uma coisa hoje.'}</span>
+              <span className="sub">{streak.keptToday ? t('Hoje já conta.') : t('Falta uma coisa hoje.')}</span>
             </span>
           </div>
           {shown.map((mission) => (

@@ -25,23 +25,24 @@ import { ProgressBar } from '../../ui/data';
 import { PageHeader } from '../../ui/page';
 import { brandIconFor, iconFor } from './ActivityScreen';
 import { describeGoal } from './ActivityGoalForm';
+import { t } from '../../i18n';
 
 type GpsState = 'checking' | 'ready' | 'ask' | 'denied' | 'unsupported';
 
 const GPS_COPY: Record<GpsState, { label: string; body: string }> = {
-  checking: { label: 'A verificar…', body: 'A ver se a localização está disponível.' },
-  ready: { label: 'GPS pronto', body: 'A distância e o percurso vão ser registados.' },
+  checking: { label: t('A verificar…'), body: t('A ver se a localização está disponível.') },
+  ready: { label: t('GPS pronto'), body: t('A distância e o percurso vão ser registados.') },
   ask: {
-    label: 'GPS por autorizar',
-    body: 'A localização vai ser pedida ao começar. Sem ela, o tempo conta na mesma.',
+    label: t('GPS por autorizar'),
+    body: t('A localização vai ser pedida ao começar. Sem ela, o tempo conta na mesma.'),
   },
   denied: {
-    label: 'Sem GPS',
-    body: 'A localização está bloqueada nas definições do sistema. O tempo conta na mesma e a distância pode ser escrita no fim.',
+    label: t('Sem GPS'),
+    body: t('A localização está bloqueada nas definições do sistema. O tempo conta na mesma e a distância pode ser escrita no fim.'),
   },
   unsupported: {
-    label: 'Sem GPS',
-    body: 'Este aparelho não dá localização. O tempo conta na mesma e a distância pode ser escrita no fim.',
+    label: t('Sem GPS'),
+    body: t('Este aparelho não dá localização. O tempo conta na mesma e a distância pode ser escrita no fim.'),
   },
 };
 
@@ -104,9 +105,9 @@ export function ActivityPrepareScreen(): ReactElement {
   return (
     <Screen>
       <PageHeader
-        eyebrow="Preparado?"
+        eyebrow={t('Preparado?')}
         title={ACTIVITY_LABELS[type]}
-        subtitle="Confirma antes de começar."
+        subtitle={t('Confirma antes de começar.')}
       />
 
       <Card>
@@ -115,7 +116,7 @@ export function ActivityPrepareScreen(): ReactElement {
             {brand ? <BrandIcon name={brand} size={44} float /> : <Icon name={iconFor(type)} />}
           </span>
           <div className="grow" style={{ marginLeft: '0.75rem' }}>
-            <p className="t-eyebrow">Vais registar</p>
+            <p className="t-eyebrow">{t('Vais registar')}</p>
             <p className="t-h2">{ACTIVITY_LABELS[type]}</p>
           </div>
         </div>
@@ -123,14 +124,14 @@ export function ActivityPrepareScreen(): ReactElement {
 
       {planSession ? (
         <Card>
-          <p className="t-eyebrow">Sessão do plano</p>
+          <p className="t-eyebrow">{t('Sessão do plano')}</p>
           <p className="t-h2" style={{ marginTop: '0.15rem' }}>
             {describeSession(planSession, preferences.distanceUnit)}
           </p>
           <p className="t-sm muted" style={{ marginTop: '0.35rem' }}>
             {voice.on
-              ? 'Começa com 5 minutos a caminhar. Uma voz vai dizer-te o que fazer em cada momento — podes deixar o telemóvel no bolso.'
-              : 'Começa com 5 minutos a caminhar. O ecrã mostra o que fazer em cada momento.'}
+              ? t('Começa com 5 minutos a caminhar. Uma voz vai dizer-te o que fazer em cada momento — podes deixar o telemóvel no bolso.')
+              : t('Começa com 5 minutos a caminhar. O ecrã mostra o que fazer em cada momento.')}
           </p>
         </Card>
       ) : null}
@@ -138,7 +139,7 @@ export function ActivityPrepareScreen(): ReactElement {
       <Card variant="quiet">
         <div className="row row-between">
           <div className="grow">
-            <p className="t-eyebrow">Localização</p>
+            <p className="t-eyebrow">{t('Localização')}</p>
             <p className="t-h3" style={{ marginTop: '0.15rem' }}>{copy.label}</p>
             <p className="t-sm muted" style={{ marginTop: '0.35rem' }}>{copy.body}</p>
           </div>
@@ -151,7 +152,7 @@ export function ActivityPrepareScreen(): ReactElement {
             <Button
               variant="outline"
               block
-              label="Autorizar localização"
+              label={t('Autorizar localização')}
               onClick={() => {
                 void platform.geolocation.requestPermission().then((state) => {
                   setGps(state === 'granted' ? 'ready' : state === 'denied' ? 'denied' : 'ask');
@@ -164,7 +165,7 @@ export function ActivityPrepareScreen(): ReactElement {
 
       {goals.length > 0 ? (
         <section>
-          <p className="t-eyebrow">Em aberto</p>
+          <p className="t-eyebrow">{t('Em aberto')}</p>
           <div className="stack stack-3" style={{ marginTop: '0.5rem' }}>
             {goals.slice(0, 3).map((progress) => (
               <Card key={progress.goal.id} variant="quiet">
@@ -177,10 +178,10 @@ export function ActivityPrepareScreen(): ReactElement {
                 <ProgressBar ratio={progress.ratio} />
                 <p className="t-sm muted-2" style={{ marginTop: '0.35rem' }}>
                   {progress.current == null
-                    ? 'Ainda sem registos neste período.'
+                    ? t('Ainda sem registos neste período.')
                     : progress.complete
-                      ? 'Já está cumprido — o que fizeres hoje é a mais.'
-                      : `Faltam ${remaining(progress.goal.metric, progress.remaining, preferences.distanceUnit)}.`}
+                      ? t('Já está cumprido — o que fizeres hoje é a mais.')
+                      : t('Faltam {0}.', remaining(progress.goal.metric, progress.remaining, preferences.distanceUnit))}
                 </p>
               </Card>
             ))}
@@ -189,8 +190,8 @@ export function ActivityPrepareScreen(): ReactElement {
       ) : null}
 
       <div className="live-actions">
-        <Button variant="outline" block label="Voltar" onClick={() => navigate('/atividade')} />
-        <Button variant="primary" block icon="play" label="Começar" onClick={begin} />
+        <Button variant="outline" block label={t('Voltar')} onClick={() => navigate('/atividade')} />
+        <Button variant="primary" block icon="play" label={t('Começar')} onClick={begin} />
       </div>
     </Screen>
   );
@@ -205,7 +206,7 @@ function gpsTone(state: GpsState): string {
 function remaining(metric: string, value: number, unit: 'km' | 'mi'): string {
   if (metric === 'distance') return format.distance(value, unit);
   if (metric === 'duration') return format.duration(value);
-  if (metric === 'pace') return `${format.duration(value)} por ${unit}`;
+  if (metric === 'pace') return t('{0} por {1}', format.duration(value), unit);
   if (metric === 'speed') return `${format.number(value / 10, 1)} ${unit}/h`;
-  return `${value} ${value === 1 ? 'vez' : 'vezes'}`;
+  return `${value} ${value === 1 ? t('vez') : t('vezes')}`;
 }

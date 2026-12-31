@@ -20,6 +20,7 @@ import { addDaysToKey, fromKey, todayKey } from '../core/utils/date';
 import type { ProgressDataset } from './progress';
 import { daysBetween } from './recurrence';
 import { MAX_HISTORY_DAYS, createDayEvaluator, streakStats } from './streak';
+import { t } from '../i18n';
 
 /* --- O que vale cada coisa ---------------------------------------------------- */
 
@@ -96,15 +97,15 @@ export function pointsForLevel(level: number): number {
 }
 
 const LEVEL_NAMES: ReadonlyArray<{ from: number; name: string }> = [
-  { from: 1, name: 'Arranque' },
-  { from: 3, name: 'Embalo' },
-  { from: 5, name: 'Ritmo' },
-  { from: 8, name: 'Passada' },
-  { from: 12, name: 'Fôlego' },
-  { from: 16, name: 'Força' },
-  { from: 20, name: 'Resistência' },
-  { from: 30, name: 'Elite' },
-  { from: 40, name: 'Lenda' },
+  { from: 1, name: t('Arranque') },
+  { from: 3, name: t('Embalo') },
+  { from: 5, name: t('Ritmo') },
+  { from: 8, name: t('Passada') },
+  { from: 12, name: t('Fôlego') },
+  { from: 16, name: t('Força') },
+  { from: 20, name: t('Resistência') },
+  { from: 30, name: t('Elite') },
+  { from: 40, name: t('Lenda') },
 ];
 
 export interface Level {
@@ -123,7 +124,7 @@ export function levelOf(points: number): Level {
   const span = pointsForLevel(level + 1) - from;
   return {
     level,
-    name: LEVEL_NAMES.filter((entry) => entry.from <= level).pop()?.name ?? 'Arranque',
+    name: LEVEL_NAMES.filter((entry) => entry.from <= level).pop()?.name ?? t('Arranque'),
     into: points - from,
     span,
     ratio: (points - from) / span,
@@ -193,13 +194,13 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
   const habits = clamp(before.habit + 2, 5, 21);
 
   const all: Record<MissionId, () => Mission> = {
-    move: () => mission('move', `Mexe-te ${moves} vezes`, now.movement, moves),
-    kept: () => mission('kept', 'Mantém-te ativo em 5 dias', now.keptDays, 5),
-    minutes: () => mission('minutes', `Soma ${minutes} minutos de treino`, now.minutes, minutes),
-    habits: () => mission('habits', `Conclui ${habits} hábitos`, now.habit, habits),
-    water: () => mission('water', 'Regista água em 4 dias', now.water, 4),
-    meals: () => mission('meals', 'Regista refeições em 4 dias', now.mealDays, 4),
-    sleep: () => mission('sleep', 'Regista 4 noites de sono', now.sleep, 4),
+    move: () => mission('move', t('Mexe-te {0} vezes', moves), now.movement, moves),
+    kept: () => mission('kept', t('Mantém-te ativo em 5 dias'), now.keptDays, 5),
+    minutes: () => mission('minutes', t('Soma {0} minutos de treino', minutes), now.minutes, minutes),
+    habits: () => mission('habits', t('Conclui {0} hábitos', habits), now.habit, habits),
+    water: () => mission('water', t('Regista água em 4 dias'), now.water, 4),
+    meals: () => mission('meals', t('Regista refeições em 4 dias'), now.mealDays, 4),
+    sleep: () => mission('sleep', t('Regista 4 noites de sono'), now.sleep, 4),
   };
 
   const third = ROTATION[((weekIndex % ROTATION.length) + ROTATION.length) % ROTATION.length]!;
@@ -208,13 +209,13 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
 
 /** Uma missão que é preciso adivinhar não é uma missão. */
 const HOW: Record<MissionId, string> = {
-  move: 'Conta cada treino, corrida, caminhada ou jogo que registes esta semana.',
-  kept: 'Um dia conta quando fazes pelo menos uma coisa: um treino, um hábito ou uma tarefa. Não têm de ser dias seguidos.',
-  minutes: 'Somam-se os minutos de todos os treinos e atividades desta semana.',
-  habits: 'No Hoje, toca no círculo ao lado do hábito para o dares por feito. Se ainda não tens nenhum, cria um na Agenda, no botão +.',
-  water: 'Regista água em quatro dias diferentes. No Hoje, cada toque na gota é um copo.',
-  meals: 'Regista pelo menos uma refeição em quatro dias diferentes.',
-  sleep: 'Regista a que horas te deitaste e acordaste, em quatro noites.',
+  move: t('Conta cada treino, corrida, caminhada ou jogo que registes esta semana.'),
+  kept: t('Um dia conta quando fazes pelo menos uma coisa: um treino, um hábito ou uma tarefa. Não têm de ser dias seguidos.'),
+  minutes: t('Somam-se os minutos de todos os treinos e atividades desta semana.'),
+  habits: t('No Hoje, toca no círculo ao lado do hábito para o dares por feito. Se ainda não tens nenhum, cria um na Agenda, no botão +.'),
+  water: t('Regista água em quatro dias diferentes. No Hoje, cada toque na gota é um copo.'),
+  meals: t('Regista pelo menos uma refeição em quatro dias diferentes.'),
+  sleep: t('Regista a que horas te deitaste e acordaste, em quatro noites.'),
 };
 
 /** O número da semana contado de uma segunda-feira fixa, igual em todo o lado. */
@@ -252,24 +253,24 @@ interface Totals {
 const BADGES: ReadonlyArray<{
   id: string; kind: BadgeKind; title: string; body: string; goal: number; of: keyof Totals;
 }> = [
-  { id: 'move-1', kind: 'movement', title: 'O primeiro', body: 'Regista um treino', goal: 1, of: 'movement' },
-  { id: 'streak-3', kind: 'streak', title: 'Pegou fogo', body: '3 dias seguidos', goal: 3, of: 'bestStreak' },
-  { id: 'move-5', kind: 'movement', title: 'Já é hábito', body: '5 treinos', goal: 5, of: 'movement' },
-  { id: 'perfect-1', kind: 'perfect', title: 'Dia perfeito', body: 'Fecha todos os essenciais', goal: 1, of: 'perfect' },
-  { id: 'streak-7', kind: 'streak', title: 'Uma semana', body: '7 dias seguidos', goal: 7, of: 'bestStreak' },
-  { id: 'km-5', kind: 'distance', title: '5 km de seguida', body: 'Numa só atividade', goal: 5, of: 'longestKm' },
-  { id: 'mission-3', kind: 'mission', title: 'Em missão', body: '3 missões cumpridas', goal: 3, of: 'missions' },
-  { id: 'sleep-7', kind: 'sleep', title: 'Bom sono', body: '7 noites registadas', goal: 7, of: 'sleep' },
-  { id: 'water-7', kind: 'water', title: 'Bem regado', body: 'Água em 7 dias', goal: 7, of: 'water' },
-  { id: 'move-25', kind: 'movement', title: 'Vinte e cinco', body: '25 treinos', goal: 25, of: 'movement' },
-  { id: 'habit-50', kind: 'habit', title: 'Constância', body: '50 hábitos concluídos', goal: 50, of: 'habits' },
-  { id: 'streak-30', kind: 'streak', title: 'Um mês', body: '30 dias seguidos', goal: 30, of: 'bestStreak' },
-  { id: 'km-10', kind: 'distance', title: '10 km de seguida', body: 'Numa só atividade', goal: 10, of: 'longestKm' },
-  { id: 'km-50', kind: 'distance', title: '50 km na conta', body: 'Todas as atividades somadas', goal: 50, of: 'km' },
-  { id: 'perfect-25', kind: 'perfect', title: 'Imaculado', body: '25 dias perfeitos', goal: 25, of: 'perfect' },
-  { id: 'mission-20', kind: 'mission', title: 'Cumpridor', body: '20 missões cumpridas', goal: 20, of: 'missions' },
-  { id: 'move-100', kind: 'movement', title: 'Cem treinos', body: '100 treinos', goal: 100, of: 'movement' },
-  { id: 'streak-100', kind: 'streak', title: 'Cem dias', body: '100 dias seguidos', goal: 100, of: 'bestStreak' },
+  { id: 'move-1', kind: 'movement', title: t('O primeiro'), body: t('Regista um treino'), goal: 1, of: 'movement' },
+  { id: 'streak-3', kind: 'streak', title: t('Pegou fogo'), body: t('3 dias seguidos'), goal: 3, of: 'bestStreak' },
+  { id: 'move-5', kind: 'movement', title: t('Já é hábito'), body: t('5 treinos'), goal: 5, of: 'movement' },
+  { id: 'perfect-1', kind: 'perfect', title: t('Dia perfeito'), body: t('Fecha todos os essenciais'), goal: 1, of: 'perfect' },
+  { id: 'streak-7', kind: 'streak', title: t('Uma semana'), body: t('7 dias seguidos'), goal: 7, of: 'bestStreak' },
+  { id: 'km-5', kind: 'distance', title: t('5 km de seguida'), body: t('Numa só atividade'), goal: 5, of: 'longestKm' },
+  { id: 'mission-3', kind: 'mission', title: t('Em missão'), body: t('3 missões cumpridas'), goal: 3, of: 'missions' },
+  { id: 'sleep-7', kind: 'sleep', title: t('Bom sono'), body: t('7 noites registadas'), goal: 7, of: 'sleep' },
+  { id: 'water-7', kind: 'water', title: t('Bem regado'), body: t('Água em 7 dias'), goal: 7, of: 'water' },
+  { id: 'move-25', kind: 'movement', title: t('Vinte e cinco'), body: t('25 treinos'), goal: 25, of: 'movement' },
+  { id: 'habit-50', kind: 'habit', title: t('Constância'), body: t('50 hábitos concluídos'), goal: 50, of: 'habits' },
+  { id: 'streak-30', kind: 'streak', title: t('Um mês'), body: t('30 dias seguidos'), goal: 30, of: 'bestStreak' },
+  { id: 'km-10', kind: 'distance', title: t('10 km de seguida'), body: t('Numa só atividade'), goal: 10, of: 'longestKm' },
+  { id: 'km-50', kind: 'distance', title: t('50 km na conta'), body: t('Todas as atividades somadas'), goal: 50, of: 'km' },
+  { id: 'perfect-25', kind: 'perfect', title: t('Imaculado'), body: t('25 dias perfeitos'), goal: 25, of: 'perfect' },
+  { id: 'mission-20', kind: 'mission', title: t('Cumpridor'), body: t('20 missões cumpridas'), goal: 20, of: 'missions' },
+  { id: 'move-100', kind: 'movement', title: t('Cem treinos'), body: t('100 treinos'), goal: 100, of: 'movement' },
+  { id: 'streak-100', kind: 'streak', title: t('Cem dias'), body: t('100 dias seguidos'), goal: 100, of: 'bestStreak' },
 ];
 
 /* --- Tudo junto --------------------------------------------------------------------- */

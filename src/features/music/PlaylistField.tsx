@@ -18,11 +18,12 @@ import { Field, Input } from '../../ui/form';
 import { Icon } from '../../ui/Icon';
 import { PlaylistSheet } from './PlaylistSheet';
 import { ReadyPlaylists } from './ReadyPlaylists';
+import { t, tx } from '../../i18n';
 
 const READY = new Set(READY_PLAYLISTS.map(readyLink));
 
 export function PlaylistField({
-  value, onChange, label = 'Música',
+  value, onChange, label = t('Música'),
 }: {
   value: string | null;
   onChange: (playlistId: string | null) => void;
@@ -61,11 +62,11 @@ export function PlaylistField({
   return (
     <Field label={label}>
       <div className="stack stack-3">
-        <div className="own-lists" role="group" aria-label="As tuas playlists">
+        <div className="own-lists" role="group" aria-label={t('As tuas playlists')}>
           <button
             type="button" className="own-list" aria-pressed={value == null} onClick={() => onChange(null)}
           >
-            <span className="music-title grow">Sem música</span>
+            <span className="music-title grow">{t('Sem música')}</span>
             {value == null ? <Icon name="check" size={18} /> : null}
           </button>
           {own.map((playlist) => {
@@ -79,16 +80,16 @@ export function PlaylistField({
                   <span className="grow">
                     <span className="music-title">{name}</span>
                     <span className="music-sub">
-                      {playlist.url ? appOfLink(playlist.url) : `${playlist.tracks.length} músicas, da IA`}
+                      {playlist.url ? appOfLink(playlist.url) : t('{0} músicas, da IA', playlist.tracks.length)}
                     </span>
                   </span>
                   {value === playlist.id ? <Icon name="check" size={18} /> : null}
                 </button>
                 <button
-                  type="button" className="music-change link t-sm" aria-label={`Editar ou apagar ${name}`}
+                  type="button" className="music-change link t-sm" aria-label={t('Editar ou apagar {0}', name)}
                   onClick={() => setEditing(playlist.id)}
                 >
-                  Editar
+                  {t('Editar')}
                 </button>
               </div>
             );
@@ -96,26 +97,25 @@ export function PlaylistField({
         </div>
         {current?.url && current.playsHere === false ? (
           <p className="t-sm muted" role="status">
-            O Spotify não deixa ouvir “{playlistName(repos, current)}” fora da app dele. Costuma ser por
-            estar privada: torna-a pública lá, ou ouve-a na app do Spotify.
+            {tx('O Spotify não deixa ouvir “{0}” fora da app dele. Costuma ser por estar privada: torna-a pública lá, ou ouve-a na app do Spotify.', playlistName(repos, current))}
           </p>
         ) : null}
         <ReadyPlaylists selected={selected} onPick={pickReady} />
         <Field
           error={error ?? undefined}
-          hint={error ? undefined : 'Ou a tua: na app de música, Partilhar › Copiar link, e cola aqui.'}
+          hint={error ? undefined : t('Ou a tua: na app de música, Partilhar › Copiar link, e cola aqui.')}
         >
           <div className="row" style={{ gap: 'var(--s-2)' }}>
             <div className="grow">
               <Input
                 value={link}
-                placeholder="Link da playlist"
+                placeholder={t('Link da playlist')}
                 maxLength={400}
                 invalid={!!error}
                 onChange={(next) => { setLink(next); setError(null); }}
               />
             </div>
-            <Button variant="outline" label="Juntar" disabled={link.trim() === ''} onClick={add} />
+            <Button variant="outline" label={t('Juntar')} disabled={link.trim() === ''} onClick={add} />
           </div>
         </Field>
       </div>

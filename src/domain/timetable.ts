@@ -16,11 +16,13 @@
  *    certo a partir da data de início — nunca no passado.
  */
 
+import { calendar } from '../i18n/calendar';
 import { toMinutes } from '../core/scheduling';
 import type { CalendarEvent, DayKey } from '../core/types';
 import { addDaysToKey } from '../core/utils/date';
 import type { EventDraftItem, EventsDraft } from './coach/types';
 import { occursOn } from './recurrence';
+import { t } from '../i18n';
 
 const weekdayOf = (date: DayKey): number => new Date(`${date}T12:00:00`).getDay();
 
@@ -88,7 +90,7 @@ export function eventsFromDraft(
     .filter((item) => item.weekdays.length > 0)
     .map((item) => ({
       title: item.title.trim(),
-      description: `Do horário "${draft.title.trim()}"`,
+      description: t('Do horário "{0}"', draft.title.trim()),
       category: item.category,
       date: firstDateOn(from, item.weekdays),
       startTime: item.startTime,
@@ -106,7 +108,7 @@ export interface Clash {
   with: string;
 }
 
-const SHORT_DAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const SHORT_DAYS = calendar().weekdaysShort;
 
 /** Um evento sem hora de fim conta como uma hora — é o que a agenda desenha. */
 function span(start: string, end: string | null): [number, number] | null {

@@ -16,15 +16,16 @@ import { backupState, exportBackup, inspectBackup, restoreBackup } from '../../s
 import { mediumDate } from '../../core/utils/date';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Row, Rows } from '../../ui/data';
+import { t } from '../../i18n';
 
 /** Ao fim disto, o ecrã deixa de ser informativo e passa a insistir. */
 const STALE_DAYS = 30;
 
 const PROBLEMS: Record<string, string> = {
-  unreadable: 'Não consegui ler esse ficheiro.',
-  not_pace: 'Esse ficheiro não é uma cópia da PACE.',
-  too_new: 'Essa cópia vem de uma versão mais recente da PACE. Atualiza a aplicação primeiro.',
-  write_failed: 'Não consegui guardar. O armazenamento pode estar cheio.',
+  unreadable: t('Não consegui ler esse ficheiro.'),
+  not_pace: t('Esse ficheiro não é uma cópia da PACE.'),
+  too_new: t('Essa cópia vem de uma versão mais recente da PACE. Atualiza a aplicação primeiro.'),
+  write_failed: t('Não consegui guardar. O armazenamento pode estar cheio.'),
 };
 
 export function BackupSection(): ReactElement {
@@ -50,7 +51,7 @@ export function BackupSection(): ReactElement {
     link.remove();
     // Revogar já libertaria o ficheiro antes de o browser o escrever.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    toast(`Cópia guardada (${Math.round(backup.bytes / 1024)} KB).`);
+    toast(t('Cópia guardada ({0} KB).', Math.round(backup.bytes / 1024)));
   };
 
   const load = (file: File): void => {
@@ -60,25 +61,22 @@ export function BackupSection(): ReactElement {
         const json = await file.text();
         const preview = inspectBackup(json);
         if (!preview.ok) {
-          toast(PROBLEMS[preview.problem] ?? 'Não consegui usar esse ficheiro.');
+          toast(PROBLEMS[preview.problem] ?? t('Não consegui usar esse ficheiro.'));
           return;
         }
 
         const quando = preview.savedAt ? mediumDate(preview.savedAt.slice(0, 10)) : null;
         const ok = await confirm({
-          title: 'Substituir tudo por esta cópia?',
-          body: `A cópia tem ${preview.records} registos`
-            + `${preview.name ? ` de ${preview.name}` : ''}`
-            + `${quando ? `, guardados a ${quando}` : ''}. `
-            + 'Tudo o que está agora na aplicação é apagado, e isso não tem volta.',
-          confirmLabel: 'Substituir',
+          title: t('Substituir tudo por esta cópia?'),
+          body: t('A cópia tem {0} registos{1}{2}. Tudo o que está agora na aplicação é apagado, e isso não tem volta.', preview.records, preview.name ? t(' de {0}', preview.name) : '', quando ? t(', guardados a {0}', quando) : ''),
+          confirmLabel: t('Substituir'),
           danger: true,
         });
         if (!ok) return;
 
         const written = await restoreBackup(store, json);
         if (!written) { toast(PROBLEMS.write_failed!); return; }
-        toast('Cópia restaurada.');
+        toast(t('Cópia restaurada.'));
       } finally {
         setBusy(false);
       }
@@ -89,26 +87,26 @@ export function BackupSection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Cópia de segurança" />
+      <SectionHeader title={t('Cópia de segurança')} />
       <Card variant="flush">
         <Rows>
           <Row
             icon="download"
-            title="Guardar uma cópia"
+            title={t('Guardar uma cópia')}
             sub={
               state.lastAt == null
-                ? `${state.records} registos. Ainda nunca fizeste uma cópia.`
+                ? t('{0} registos. Ainda nunca fizeste uma cópia.', state.records)
                 : state.daysSince === 0
-                  ? `${state.records} registos. A última foi hoje.`
-                  : `${state.records} registos. A última foi há ${state.daysSince} dias.`
+                  ? t('{0} registos. A última foi hoje.', state.records)
+                  : t('{0} registos. A última foi há {1} dias.', state.records, state.daysSince)
             }
             chevron
             onClick={save}
           />
           <Row
             icon="upload"
-            title="Restaurar de uma cópia"
-            sub="Substitui tudo o que está na aplicação"
+            title={t('Restaurar de uma cópia')}
+            sub={t('Substitui tudo o que está na aplicação')}
             chevron
             onClick={() => { if (!busy) fileRef.current?.click(); }}
           />
@@ -129,10 +127,8 @@ export function BackupSection(): ReactElement {
 
       <p className="t-sm muted-2" style={{ marginTop: '0.75rem' }}>
         {stale
-          ? 'Os teus dados vivem só neste telemóvel. Guarda a cópia onde não a percas '
-            + '— no email, na nuvem, num computador.'
-          : 'Guarda o ficheiro fora do telemóvel: uma cópia que fica no mesmo sítio '
-            + 'desaparece com ele.'}
+          ? t('Os teus dados vivem só neste telemóvel. Guarda a cópia onde não a percas — no email, na nuvem, num computador.')
+          : t('Guarda o ficheiro fora do telemóvel: uma cópia que fica no mesmo sítio desaparece com ele.')}
       </p>
     </section>
   );

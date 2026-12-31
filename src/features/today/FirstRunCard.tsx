@@ -17,6 +17,7 @@ import { useApp } from '../../app/providers/appContext';
 import { Card } from '../../ui/primitives';
 import { Row, Rows } from '../../ui/data';
 import { BrandIcon } from '../../ui/BrandIcon';
+import { t } from '../../i18n';
 
 export function FirstRunCard({ name }: { name: string | null }): ReactElement {
   const navigate = useNavigate();
@@ -29,11 +30,10 @@ export function FirstRunCard({ name }: { name: string | null }): ReactElement {
           <BrandIcon name="sequencia" size={40} float />
           <div className="grow" style={{ marginLeft: 'var(--s-3)' }}>
             <p className="t-h2">
-              {name ? `Hoje começa, ${name}.` : 'Hoje começa a tua jornada.'}
+              {name ? t('Hoje começa, {0}.', name) : t('Hoje começa a tua jornada.')}
             </p>
             <p className="t-sm muted" style={{ marginTop: '0.3rem' }}>
-              A PACE está vazia porque ainda é tua. Escolhe uma coisa para hoje — o
-              resto vem depois.
+              {t('A PACE está vazia porque ainda é tua. Escolhe uma coisa para hoje — o resto vem depois.')}
             </p>
           </div>
         </div>
@@ -44,30 +44,30 @@ export function FirstRunCard({ name }: { name: string | null }): ReactElement {
           {platform.assistant.isRemote() ? (
             <Row
               brand="ia"
-              title="Pedir a primeira semana à IA"
-              sub="Cinco perguntas, e ela propõe os treinos e as refeições."
+              title={t('Pedir a primeira semana à IA')}
+              sub={t('Cinco perguntas, e ela propõe os treinos e as refeições.')}
               chevron
               onClick={() => navigate(STARTER_PATH)}
             />
           ) : null}
           <Row
             brand="agenda"
-            title="Criar o primeiro hábito"
-            sub="Beber água, alongar, ler. Algo que queiras repetir."
+            title={t('Criar o primeiro hábito')}
+            sub={t('Beber água, alongar, ler. Algo que queiras repetir.')}
             chevron
             onClick={() => navigate('/agenda?criar=habito')}
           />
           <Row
             brand="treinos"
-            title="Montar um treino"
-            sub="Ou pede um à PACE e ela monta-o por ti."
+            title={t('Montar um treino')}
+            sub={t('Ou pede um à PACE e ela monta-o por ti.')}
             chevron
             onClick={() => navigate('/treino')}
           />
           <Row
             brand="corrida"
-            title="Registar uma atividade"
-            sub="Uma corrida, uma caminhada, um passeio de bicicleta."
+            title={t('Registar uma atividade')}
+            sub={t('Uma corrida, uma caminhada, um passeio de bicicleta.')}
             chevron
             onClick={() => navigate('/atividade')}
           />

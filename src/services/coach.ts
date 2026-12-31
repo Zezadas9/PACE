@@ -40,6 +40,7 @@ import type {
   AssistantAttachment, AssistantRequest, ChatFiles, LinkFailure, LinkOutcome, Platform, WeekDigest,
 } from '../platform/types';
 import type { Repositories } from '../data/repositories';
+import { t } from '../i18n';
 
 const EMPTY_CONTEXT_SLICES = {
   goals: [], workouts: [], exercises: [], sessions: [], activities: [],
@@ -316,7 +317,7 @@ export async function ask(
   // levou fica à parte, e só enquanto a conversa precisar. Ver `chatFiles.ts`.
   const resumo = attachments.length === 0
     ? attachmentSummary
-    : attachmentSummary || (attachments.length === 1 ? 'um anexo' : `${attachments.length} anexos`);
+    : attachmentSummary || (attachments.length === 1 ? t('um anexo') : t('{0} anexos', attachments.length));
   const text = resumo && message.trim() === ''
     ? `(${resumo})`
     : resumo ? `${message.trim()} (${resumo})` : message.trim();
@@ -342,15 +343,15 @@ async function keptFiles(platform: Platform, messages: CoachMessage[]): Promise<
 }
 
 const WHY_NOT: Record<LinkFailure, string> = {
-  invalid: 'o endereço não é de uma página pública.',
-  login: 'pede início de sessão, ou não está partilhado com toda a gente.',
-  refused: 'o site não deixa entrar programas.',
-  missing: 'a página não existe.',
-  too_large: 'o ficheiro tem mais de 4 MB.',
-  unsupported: 'não é uma página, um PDF nem uma imagem.',
-  empty: 'a página não traz texto para ler.',
-  slow: 'o site demorou demasiado a responder.',
-  unreachable: 'o site não respondeu.',
+  invalid: t('o endereço não é de uma página pública.'),
+  login: t('pede início de sessão, ou não está partilhado com toda a gente.'),
+  refused: t('o site não deixa entrar programas.'),
+  missing: t('a página não existe.'),
+  too_large: t('o ficheiro tem mais de 4 MB.'),
+  unsupported: t('não é uma página, um PDF nem uma imagem.'),
+  empty: t('a página não traz texto para ler.'),
+  slow: t('o site demorou demasiado a responder.'),
+  unreachable: t('o site não respondeu.'),
 };
 
 /**
@@ -363,12 +364,12 @@ function linkNotices(sent: string[], outcomes: LinkOutcome[] | undefined): Coach
   if (sent.length === 0) return [];
   const notice = (text: string): CoachBlock => ({ kind: 'notice', tone: 'info', text });
   if (!outcomes) {
-    return [notice('O servidor da PACE ainda não sabe abrir links. Esta resposta foi escrita sem ver a página.')];
+    return [notice(t('O servidor da PACE ainda não sabe abrir links. Esta resposta foi escrita sem ver a página.'))];
   }
   return outcomes
     .filter((outcome) => outcome.failure !== null)
     .map(({ url, failure }) => notice(
-      `Não consegui abrir ${hostOf(url)}: ${WHY_NOT[failure as LinkFailure] ?? WHY_NOT.unreachable}`,
+      t('Não consegui abrir {0}: {1}', hostOf(url), WHY_NOT[failure as LinkFailure] ?? WHY_NOT.unreachable),
     ));
 }
 
@@ -464,8 +465,8 @@ export async function summarizeWeek(
 ): Promise<CoachTurn | null> {
   const week = lastWeek(repos, today);
   if (!week) return null;
-  const turn = await converse(repos, platform, `Resumo da semana: ${week.digest.label}`, {
-    message: 'Faz o resumo da minha semana.',
+  const turn = await converse(repos, platform, t('Resumo da semana: {0}', week.digest.label), {
+    message: t('Faz o resumo da minha semana.'),
     context: buildContext(repos, preferences, today),
     week: week.digest,
   });
@@ -542,7 +543,7 @@ function usable(action: CoachAction): boolean {
 
 export function applyAction(repos: Repositories, action: CoachAction): ApplyResult {
   if (!usable(action)) {
-    return { ok: false, message: 'Essa proposta veio incompleta. Pede outra vez.', path: null };
+    return { ok: false, message: t('Essa proposta veio incompleta. Pede outra vez.'), path: null };
   }
 
   switch (action.kind) {
@@ -558,7 +559,7 @@ export function applyAction(repos: Repositories, action: CoachAction): ApplyResu
     case 'create_playlist': return createPlaylist(repos, action.draft);
     case 'remove': return removeItems(repos, action.draft);
     case 'open': return { ok: true, message: '', path: action.path };
-    default: return { ok: false, message: 'Ação desconhecida.', path: null };
+    default: return { ok: false, message: t('Ação desconhecida.'), path: null };
   }
 }
 
@@ -569,7 +570,7 @@ function createWorkout(repos: Repositories, draft: WorkoutDraft): ApplyResult {
     weekdays: draft.weekdays,
     startDate: draft.startDate && draft.startDate > todayKey() ? draft.startDate : null,
     estimatedMin: draft.estimatedMin,
-    tags: ['Proposto pelo assistente'],
+    tags: [t('Proposto pelo assistente')],
     blocks: draft.blocks.map((block) => ({
       id: createId(),
       section: block.section,
@@ -584,7 +585,7 @@ function createWorkout(repos: Repositories, draft: WorkoutDraft): ApplyResult {
       note: block.note,
     })),
   });
-  return { ok: true, message: `"${workout.title}" adicionado aos treinos.`, path: '/treino' };
+  return { ok: true, message: t('"{0}" adicionado aos treinos.', workout.title), path: '/treino' };
 }
 
 function resolveExercise(
@@ -627,7 +628,7 @@ function logMeal(repos: Repositories, draft: MealDraft): ApplyResult {
 
   return {
     ok: true,
-    message: items.length === 1 ? 'Refeição registada.' : `${items.length} alimentos registados.`,
+    message: items.length === 1 ? t('Refeição registada.') : t('{0} alimentos registados.', items.length),
     path: '/alimentacao',
   };
 }
@@ -707,7 +708,7 @@ function createWeekOfMeals(repos: Repositories, draft: MealPlanDraft): ApplyResu
     }),
   });
   switchPlan(repos, plan.id);
-  return { ok: true, message: `"${plan.title}" está na Alimentação.`, path: '/alimentacao' };
+  return { ok: true, message: t('"{0}" está na Alimentação.', plan.title), path: '/alimentacao' };
 }
 
 /* --- Tirar ------------------------------------------------------------------------ */
@@ -753,7 +754,7 @@ function pinRemovals(repos: Repositories, turn: CoachTurn): CoachTurn {
     actions,
     blocks: [...turn.blocks, {
       kind: 'notice', tone: 'info',
-      text: 'Não encontrei na PACE o que era para tirar. Diz-me o nome como aparece no ecrã.',
+      text: t('Não encontrei na PACE o que era para tirar. Diz-me o nome como aparece no ecrã.'),
     }],
   };
 }
@@ -767,8 +768,8 @@ function removeItems(repos: Repositories, draft: RemoveDraft): ApplyResult {
   }
   return {
     ok: true,
-    message: targets.length === 1 ? `"${targets[0]!.title}" já não está na lista.`
-      : `${targets.length} coisas tiradas da lista.`,
+    message: targets.length === 1 ? t('"{0}" já não está na lista.', targets[0]!.title)
+      : t('{0} coisas tiradas da lista.', targets.length),
     path: '/treino',
   };
 }
@@ -788,13 +789,13 @@ export function isDirect(action: CoachAction): boolean {
 /** O que uma proposta deixa de lado, para se dizer antes de confirmar. */
 export function replacedBy(repos: Repositories, action: CoachAction): string | null {
   if (action.kind === 'remove') {
-    return `Sai: ${(action.draft.targets ?? []).map((target) => target.title).join(', ')}. O histórico do que já fizeste fica guardado.`;
+    return t('Sai: {0}. O histórico do que já fizeste fica guardado.', (action.draft.targets ?? []).map((target) => target.title).join(', '));
   }
   if (action.kind === 'create_meal_plan' && (activeMealPlan(repos)?.entries.length ?? 0) > 0) {
-    return 'O plano alimentar que tens agora fica guardado, e podes voltar a ele na Alimentação.';
+    return t('O plano alimentar que tens agora fica guardado, e podes voltar a ele na Alimentação.');
   }
   if (action.kind === 'create_run_plan' && activePlan(repos)) {
-    return 'O plano de corrida que tens agora deixa de estar ativo.';
+    return t('O plano de corrida que tens agora deixa de estar ativo.');
   }
   return null;
 }
@@ -804,8 +805,8 @@ function createFoods(repos: Repositories, drafts: FoodDraft[]): ApplyResult {
   return {
     ok: true,
     message: drafts.length === 1
-      ? `"${drafts[0]!.name}" guardado nos alimentos.`
-      : `${drafts.length} alimentos guardados.`,
+      ? t('"{0}" guardado nos alimentos.', drafts[0]!.name)
+      : t('{0} alimentos guardados.', drafts.length),
     path: '/alimentacao',
   };
 }
@@ -827,8 +828,8 @@ function createHabits(repos: Repositories, drafts: HabitDraft[]): ApplyResult {
   return {
     ok: true,
     message: created.length === 1
-      ? `"${created[0]!.title}" está na agenda.`
-      : `${created.length} hábitos na agenda.`,
+      ? t('"{0}" está na agenda.', created[0]!.title)
+      : t('{0} hábitos na agenda.', created.length),
     path: '/agenda',
   };
 }
@@ -864,16 +865,16 @@ function createRunPlan(repos: Repositories, draft: RunPlanDraft): ApplyResult {
   });
   // Para a Atividade, e nao para a IA: e la que o plano se corre, e era la que
   // quem o criava o ia procurar sem o encontrar.
-  return { ok: true, message: `Plano "${plan.title}" criado.`, path: '/atividade/plano' };
+  return { ok: true, message: t('Plano "{0}" criado.', plan.title), path: '/atividade/plano' };
 }
 
 /** Guarda a playlist que a IA fez, e liga-a ao treino ou as corridas. */
 function createPlaylist(repos: Repositories, draft: PlaylistDraft): ApplyResult {
   const { playlist, attachedTo } = createPlaylistFromDraft(repos, draft);
   const onde = attachedTo === 'corridas'
-    ? ' para as corridas'
-    : attachedTo ? ` no treino ${attachedTo}` : '';
-  return { ok: true, message: `Playlist guardada${onde}.`, path: null, ref: playlist.id };
+    ? t(' para as corridas')
+    : attachedTo ? t(' no treino {0}', attachedTo) : '';
+  return { ok: true, message: t('Playlist guardada{0}.', onde), path: null, ref: playlist.id };
 }
 
 /**
@@ -896,7 +897,7 @@ function createEvents(repos: Repositories, draft: EventsDraft): ApplyResult {
 
   return {
     ok: true,
-    message: events.length === 1 ? '1 evento na agenda.' : `${events.length} eventos na agenda.`,
+    message: events.length === 1 ? t('1 evento na agenda.') : t('{0} eventos na agenda.', events.length),
     path: first ? `/agenda?dia=${first}&vista=semana` : '/agenda',
   };
 }
@@ -955,7 +956,7 @@ function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
       // Sem um treino com esse nome, marca-se o compromisso como hábito: a hora fica na
       // agenda e o conteúdo do treino fica para quem o quiser escrever.
       repos.habits.create({
-        title: linhas[0]?.label || 'Treino',
+        title: linhas[0]?.label || t('Treino'),
         kind: 'check',
         frequency: 'custom',
         weekdays: dias,
@@ -967,12 +968,12 @@ function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
     }
     marcados += linhas.length;
   }
-  if (marcados > 0) criados.push(`${marcados} ${marcados === 1 ? 'treino' : 'treinos'}`);
+  if (marcados > 0) criados.push(`${marcados} ${marcados === 1 ? t('treino') : t('treinos')}`);
 
   const corridas = draft.items.filter((item) => item.kind === 'run');
   if (corridas.length > 0) {
     repos.habits.create({
-      title: 'Correr',
+      title: t('Correr'),
       kind: 'check',
       frequency: 'custom',
       weekdays: [...new Set(corridas.map((item) => item.weekday))],
@@ -981,14 +982,14 @@ function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
       durationMin: corridas[0]?.durationMin ?? 40,
       startDate: todayKey(),
     });
-    criados.push(`${corridas.length} ${corridas.length === 1 ? 'corrida' : 'corridas'}`);
+    criados.push(`${corridas.length} ${corridas.length === 1 ? t('corrida') : t('corridas')}`);
   }
 
   const caminhadas = draft.items.filter((item) => item.kind === 'walk');
   if (caminhadas.length > 0) {
     const todosOsDias = caminhadas.length >= 7;
     repos.habits.create({
-      title: 'Caminhar',
+      title: t('Caminhar'),
       kind: 'duration',
       frequency: todosOsDias ? 'daily' : 'custom',
       weekdays: todosOsDias ? [] : [...new Set(caminhadas.map((item) => item.weekday))],
@@ -998,28 +999,28 @@ function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
       durationMin: caminhadas[0]?.durationMin ?? 30,
       startDate: todayKey(),
     });
-    criados.push(`${caminhadas.length} ${caminhadas.length === 1 ? 'caminhada' : 'caminhadas'}`);
+    criados.push(`${caminhadas.length} ${caminhadas.length === 1 ? t('caminhada') : t('caminhadas')}`);
   }
 
   if (draft.items.some((item) => item.kind === 'water')) {
     repos.habits.create({
-      title: 'Beber água',
+      title: t('Beber água'),
       kind: 'count',
       frequency: 'daily',
       weekdays: [],
       target: 8,
-      unit: 'copos',
+      unit: t('copos'),
       timeOfDay: null,
       startDate: todayKey(),
     });
-    criados.push('hábito de água');
+    criados.push(t('hábito de água'));
   }
 
   return {
     ok: criados.length > 0,
     message: criados.length > 0
-      ? `Semana organizada: ${criados.join(', ')}.`
-      : 'Não havia nada para adicionar.',
+      ? t('Semana organizada: {0}.', criados.join(', '))
+      : t('Não havia nada para adicionar.'),
     path: '/agenda',
   };
 }
@@ -1037,14 +1038,14 @@ function moveWorkout(
   to: number,
 ): ApplyResult {
   const workout = repos.workouts.byId(workoutId);
-  if (!workout) return { ok: false, message: 'Já não encontro esse treino.', path: null };
+  if (!workout) return { ok: false, message: t('Já não encontro esse treino.'), path: null };
 
   const weekdays = [...new Set(
     workout.weekdays.filter((day) => day !== from).concat(to),
   )].sort();
   repos.workouts.update(workoutId, { weekdays });
 
-  return { ok: true, message: `"${workout.title}" mudou de dia.`, path: '/treino' };
+  return { ok: true, message: t('"{0}" mudou de dia.', workout.title), path: '/treino' };
 }
 
 /* --- O plano de corrida, sessão a sessão ------------------------------------------- */

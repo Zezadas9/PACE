@@ -19,6 +19,7 @@ import type {
 } from '../core/types';
 import { habitAppliesOn } from './progress';
 import { occursOn } from './recurrence';
+import { t } from '../i18n';
 
 export interface PlannedReminder {
   /** Stable across replans, so rescheduling does not duplicate. */
@@ -119,12 +120,12 @@ export function planHabitReminders(
 
 function habitBody(habit: Habit): string {
   if (habit.kind === 'count') {
-    return `Faltam registos hoje — meta de ${habit.target}${habit.unit ? ` ${habit.unit}` : ''}.`;
+    return t('Faltam registos hoje — meta de {0}{1}.', habit.target, habit.unit ? ` ${habit.unit}` : '');
   }
   if (habit.kind === 'duration') {
-    return `${habit.target} minutos hoje.`;
+    return t('{0} minutos hoje.', habit.target);
   }
-  return 'Está na hora.';
+  return t('Está na hora.');
 }
 
 export function planEventReminders(
@@ -145,8 +146,8 @@ export function planEventReminders(
     sourceId: event.id,
     title: event.title,
     body: reminder.minutesBefore === 0
-      ? 'Começa agora.'
-      : `Começa daqui a ${describeLead(reminder.minutesBefore)}.`,
+      ? t('Começa agora.')
+      : t('Começa daqui a {0}.', describeLead(reminder.minutesBefore)),
     at,
     route: '/agenda',
   }];
@@ -165,14 +166,17 @@ export function planTaskReminders(task: Task, date: DayKey): PlannedReminder[] {
     sourceKind: 'task',
     sourceId: task.id,
     title: task.title,
-    body: 'Tarefa por concluir.',
+    body: t('Tarefa por concluir.'),
     at,
     route: '/agenda',
   }];
 }
 
 function describeLead(minutes: number): string {
-  if (minutes >= 1440) return `${Math.round(minutes / 1440)} dia(s)`;
+  if (minutes >= 1440) {
+    const days = Math.round(minutes / 1440);
+    return days === 1 ? t('1 dia') : t('{0} dias', days);
+  }
   if (minutes >= 60) return `${Math.round(minutes / 60)} h`;
   return `${minutes} min`;
 }

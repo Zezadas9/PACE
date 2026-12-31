@@ -12,6 +12,7 @@ import { MAX_AGE, MIN_AGE } from '../../core/constants';
 import { ageFromBirthDate, isValidKey, todayKey } from '../../core/utils/date';
 import { LIMITS } from '../../domain/metrics';
 import type { OnboardingDraft } from '../../services/profile';
+import { t } from '../../i18n';
 
 export const STEP_COUNT = 7;
 
@@ -44,32 +45,32 @@ export function validateStep(step: number, draft: Draft): Errors {
   const errors: Errors = {};
 
   if (step === 1 && !draft.name.trim()) {
-    errors.name = 'Escreve o teu nome para continuarmos.';
+    errors.name = t('Escreve o teu nome para continuarmos.');
   }
 
   if (step === 2) {
     const age = ageFromBirthDate(draft.birthDate);
     if (!draft.birthDate || !isValidKey(draft.birthDate)) {
-      errors.birthDate = 'Indica o dia, o mês e o ano.';
+      errors.birthDate = t('Indica o dia, o mês e o ano.');
     } else if (draft.birthDate > todayKey()) {
-      errors.birthDate = 'A data de nascimento está no futuro.';
+      errors.birthDate = t('A data de nascimento está no futuro.');
     } else if (age == null || age < MIN_AGE || age > MAX_AGE) {
-      errors.birthDate = `A idade tem de estar entre ${MIN_AGE} e ${MAX_AGE} anos.`;
+      errors.birthDate = t('A idade tem de estar entre {0} e {1} anos.', MIN_AGE, MAX_AGE);
     }
   }
 
   if (step === 4) {
     const { heightCm, weightKg } = draft;
     if (heightCm == null || heightCm < LIMITS.MIN_HEIGHT_CM || heightCm > LIMITS.MAX_HEIGHT_CM) {
-      errors.height = 'Altura fora do intervalo esperado.';
+      errors.height = t('Altura fora do intervalo esperado.');
     }
     if (weightKg == null || weightKg < LIMITS.MIN_WEIGHT_KG || weightKg > LIMITS.MAX_WEIGHT_KG) {
-      errors.weight = 'Peso fora do intervalo esperado.';
+      errors.weight = t('Peso fora do intervalo esperado.');
     }
   }
 
   if (step === 5 && draft.goalTypes.length === 0) {
-    errors.goals = 'Escolhe pelo menos um objetivo.';
+    errors.goals = t('Escolhe pelo menos um objetivo.');
   }
 
   return errors;

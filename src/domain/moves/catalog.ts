@@ -12,6 +12,7 @@
 import {
   A, FLOOR, H, L, straight, type Figure, type Limb, type Pose, type Prop, type Zone,
 } from './rig';
+import { t } from '../../i18n';
 
 export interface Move {
   id: string;
@@ -130,11 +131,11 @@ export const MOVES: readonly Move[] = [
       props: [box(42, 148, 42, 32), hold('dumbbell')],
     },
     steps: [
-      'Pousa o peito do pé de trás num banco e dá um passo largo com o da frente.',
-      'Desce a direito até a coxa da frente ficar perto da horizontal.',
-      'Empurra o chão com o calcanhar da frente para subir.',
+      t('Pousa o peito do pé de trás num banco e dá um passo largo com o da frente.'),
+      t('Desce a direito até a coxa da frente ficar perto da horizontal.'),
+      t('Empurra o chão com o calcanhar da frente para subir.'),
     ],
-    watch: 'O pé da frente demasiado perto do banco, que atira o joelho para a frente.',
+    watch: t('O pé da frente demasiado perto do banco, que atira o joelho para a frente.'),
   },
   {
     id: 'jump-squat',
@@ -145,11 +146,11 @@ export const MOVES: readonly Move[] = [
       ms: [800, 380, 380, 500], key: 1, zones: ['quads', 'glutes', 'calves'],
     },
     steps: [
-      'Agacha até meio com o peito levantado.',
-      'Salta a direito, a empurrar o chão com os pés inteiros.',
-      'Aterra sem barulho, a dobrar os joelhos, e entra logo no seguinte.',
+      t('Agacha até meio com o peito levantado.'),
+      t('Salta a direito, a empurrar o chão com os pés inteiros.'),
+      t('Aterra sem barulho, a dobrar os joelhos, e entra logo no seguinte.'),
     ],
-    watch: 'Aterrar com as pernas esticadas ou com os joelhos a cair para dentro.',
+    watch: t('Aterrar com as pernas esticadas ou com os joelhos a cair para dentro.'),
   },
   {
     id: 'thruster',
@@ -165,11 +166,11 @@ export const MOVES: readonly Move[] = [
       props: [hold('dumbbell')],
     },
     steps: [
-      'Pesos à altura dos ombros, cotovelos à frente.',
-      'Agacha com o peito levantado.',
-      'Sobe com força e aproveita o balanço para esticar os braços por cima da cabeça.',
+      t('Pesos à altura dos ombros, cotovelos à frente.'),
+      t('Agacha com o peito levantado.'),
+      t('Sobe com força e aproveita o balanço para esticar os braços por cima da cabeça.'),
     ],
-    watch: 'Empurrar com os braços antes de as pernas acabarem de subir.',
+    watch: t('Empurrar com os braços antes de as pernas acabarem de subir.'),
   },
   {
     id: 'goblet',
@@ -179,11 +180,11 @@ export const MOVES: readonly Move[] = [
       zones: ['quads', 'glutes'], props: [hold('kettlebell', 'near')],
     },
     steps: [
-      'Segura o peso junto ao peito, com os cotovelos para baixo.',
-      'Senta-te para trás e para baixo, entre os joelhos.',
-      'Sobe a empurrar o chão, sem deixar o peso afastar-se do peito.',
+      t('Segura o peso junto ao peito, com os cotovelos para baixo.'),
+      t('Senta-te para trás e para baixo, entre os joelhos.'),
+      t('Sobe a empurrar o chão, sem deixar o peso afastar-se do peito.'),
     ],
-    watch: 'Os calcanhares a levantar do chão.',
+    watch: t('Os calcanhares a levantar do chão.'),
   },
   {
     id: 'wall-sit',
@@ -197,11 +198,11 @@ export const MOVES: readonly Move[] = [
       props: [{ kind: 'line', from: [84, 40], to: [84, FLOOR] }],
     },
     steps: [
-      'Encosta as costas à parede e desce até os joelhos fazerem um ângulo reto.',
-      'Pés à largura das ancas, joelhos por cima dos tornozelos.',
-      'Aguenta aí, a respirar devagar.',
+      t('Encosta as costas à parede e desce até os joelhos fazerem um ângulo reto.'),
+      t('Pés à largura das ancas, joelhos por cima dos tornozelos.'),
+      t('Aguenta aí, a respirar devagar.'),
     ],
-    watch: 'Apoiar as mãos nas coxas para aliviar.',
+    watch: t('Apoiar as mãos nas coxas para aliviar.'),
   },
   {
     id: 'leg-press',
@@ -215,11 +216,11 @@ export const MOVES: readonly Move[] = [
       props: [box(36, 134, 62, 9, 52), box(70, 162, 44, 8), { kind: 'platform' }],
     },
     steps: [
-      'Pés à largura das ancas, a meio da plataforma.',
-      'Desce até os joelhos chegarem perto do ângulo reto, com as costas coladas.',
-      'Empurra com os pés inteiros, sem trancar os joelhos no fim.',
+      t('Pés à largura das ancas, a meio da plataforma.'),
+      t('Desce até os joelhos chegarem perto do ângulo reto, com as costas coladas.'),
+      t('Empurra com os pés inteiros, sem trancar os joelhos no fim.'),
     ],
-    watch: 'Descer tanto que o rabo descola do banco.',
+    watch: t('Descer tanto que o rabo descola do banco.'),
   },
   {
     id: 'leg-extension',
@@ -234,11 +235,11 @@ export const MOVES: readonly Move[] = [
       props: [box(76, 137, 48, 9), box(80, 82, 8, 56, -8), box(94, 146, 8, 34)],
     },
     steps: [
-      'Joelhos alinhados com o eixo da máquina e costas encostadas.',
-      'Estica as pernas até quase ao fim e aguenta um segundo.',
-      'Desce devagar, a controlar o peso.',
+      t('Joelhos alinhados com o eixo da máquina e costas encostadas.'),
+      t('Estica as pernas até quase ao fim e aguenta um segundo.'),
+      t('Desce devagar, a controlar o peso.'),
     ],
-    watch: 'Balançar o tronco para ajudar a subir.',
+    watch: t('Balançar o tronco para ajudar a subir.'),
   },
   {
     id: 'leg-curl',
@@ -253,11 +254,11 @@ export const MOVES: readonly Move[] = [
       props: [box(66, 142, 118, 9), box(80, 151, 6, 29), box(162, 151, 6, 29)],
     },
     steps: [
-      'Deitado de barriga para baixo, com o rolo logo acima dos calcanhares.',
-      'Puxa os calcanhares ao rabo sem levantar a anca.',
-      'Volta devagar até quase esticar.',
+      t('De barriga para baixo, com o rolo logo acima dos calcanhares.'),
+      t('Puxa os calcanhares ao rabo sem levantar a anca.'),
+      t('Volta devagar até quase esticar.'),
     ],
-    watch: 'A anca a levantar do banco quando o peso é demais.',
+    watch: t('A anca a levantar do banco quando o peso é demais.'),
   },
   {
     id: 'side-lunge',
@@ -273,11 +274,11 @@ export const MOVES: readonly Move[] = [
       ms: REP, key: 1, zones: ['quads', 'glutes'],
     },
     steps: [
-      'Pés bem afastados, a apontar para a frente.',
-      'Senta-te para um lado e deixa a outra perna esticada.',
-      'Empurra com o pé dobrado para voltar ao meio.',
+      t('Pés bem afastados, a apontar para a frente.'),
+      t('Senta-te para um lado e deixa a outra perna esticada.'),
+      t('Empurra com o pé dobrado para voltar ao meio.'),
     ],
-    watch: 'O joelho a cair para dentro do pé.',
+    watch: t('O joelho a cair para dentro do pé.'),
   },
   {
     id: 'step-up',
@@ -290,11 +291,11 @@ export const MOVES: readonly Move[] = [
       zones: ['quads', 'glutes'], props: [box(122, 152, 62, 28)],
     },
     steps: [
-      'Pousa o pé inteiro em cima da caixa.',
-      'Sobe a empurrar com essa perna, sem dar balanço com a de trás.',
-      'Desce devagar, com controlo.',
+      t('Pousa o pé inteiro em cima da caixa.'),
+      t('Sobe a empurrar com essa perna, sem dar balanço com a de trás.'),
+      t('Desce devagar, com controlo.'),
     ],
-    watch: 'Saltar com o pé que está no chão em vez de subir com o de cima.',
+    watch: t('Saltar com o pé que está no chão em vez de subir com o de cima.'),
   },
   {
     id: 'box-jump',
@@ -310,11 +311,11 @@ export const MOVES: readonly Move[] = [
       props: [box(132, 152, 58, 28)],
     },
     steps: [
-      'Agacha a meio e leva os braços atrás.',
-      'Salta com os braços a puxar para cima.',
-      'Aterra com os pés inteiros e os joelhos dobrados. Desce a pé, sem saltar.',
+      t('Agacha a meio e leva os braços atrás.'),
+      t('Salta com os braços a puxar para cima.'),
+      t('Aterra com os pés inteiros e os joelhos dobrados. Desce a pé, sem saltar.'),
     ],
-    watch: 'Uma caixa alta demais: vê-se quando aterras com os joelhos no peito.',
+    watch: t('Uma caixa alta demais: vê-se quando aterras com os joelhos no peito.'),
   },
   {
     id: 'lunge',
@@ -324,11 +325,11 @@ export const MOVES: readonly Move[] = [
       ...down(step.top, step.bottom), zones: ['quads', 'glutes'], props: [hold('dumbbell')],
     },
     steps: [
-      'Dá um passo largo e fica com o tronco direito.',
-      'Desce até o joelho de trás quase tocar no chão.',
-      'Empurra com o calcanhar da frente para subir.',
+      t('Dá um passo largo e fica com o tronco direito.'),
+      t('Desce até o joelho de trás quase tocar no chão.'),
+      t('Empurra com o calcanhar da frente para subir.'),
     ],
-    watch: 'Os dois pés na mesma linha: afasta-os um pouco para não perderes o equilíbrio.',
+    watch: t('Os dois pés na mesma linha: afasta-os um pouco para não perderes o equilíbrio.'),
   },
   {
     id: 'squat',
@@ -339,11 +340,11 @@ export const MOVES: readonly Move[] = [
     },
     bare: { ...down(squatTop, squatDown), zones: ['quads', 'glutes'] },
     steps: [
-      'Pés à largura dos ombros, com as pontas um pouco para fora.',
-      'Leva a anca atrás e desce com o peito levantado.',
-      'Sobe a empurrar o chão com o pé inteiro.',
+      t('Pés à largura dos ombros, com as pontas um pouco para fora.'),
+      t('Leva a anca atrás e desce com o peito levantado.'),
+      t('Sobe a empurrar o chão com o pé inteiro.'),
     ],
-    watch: 'Os joelhos a cair para dentro ou os calcanhares a levantar.',
+    watch: t('Os joelhos a cair para dentro ou os calcanhares a levantar.'),
   },
   {
     id: 'romanian',
@@ -356,11 +357,11 @@ export const MOVES: readonly Move[] = [
       zones: ['hams', 'glutes', 'back'], props: [hold('barbell', 'near')],
     },
     steps: [
-      'Joelhos ligeiramente dobrados, e assim ficam até ao fim.',
-      'Leva a anca atrás com as costas direitas e o peso junto às pernas.',
-      'Quando sentires puxar atrás das coxas, empurra a anca para a frente.',
+      t('Joelhos ligeiramente dobrados, e assim ficam até ao fim.'),
+      t('Leva a anca atrás com as costas direitas e o peso junto às pernas.'),
+      t('Quando sentires puxar atrás das coxas, empurra a anca para a frente.'),
     ],
-    watch: 'Arredondar as costas para chegar mais abaixo.',
+    watch: t('Arredondar as costas para chegar mais abaixo.'),
   },
   {
     id: 'swing',
@@ -373,11 +374,11 @@ export const MOVES: readonly Move[] = [
       ms: [620, 760], key: 0, zones: ['glutes', 'hams', 'core'], props: [hold('kettlebell', 'near')],
     },
     steps: [
-      'Dobra pela anca e leva o peso para trás, entre as pernas.',
-      'Estica a anca de repente: é ela que atira o peso.',
-      'Os braços só acompanham, até à altura do peito.',
+      t('Dobra pela anca e leva o peso para trás, entre as pernas.'),
+      t('Estica a anca de repente: é ela que atira o peso.'),
+      t('Os braços só acompanham, até à altura do peito.'),
     ],
-    watch: 'Levantar com os braços ou transformar isto num agachamento.',
+    watch: t('Levantar com os braços ou transformar isto num agachamento.'),
   },
   {
     id: 'deadlift',
@@ -390,11 +391,11 @@ export const MOVES: readonly Move[] = [
       zones: ['hams', 'glutes', 'back'], props: [hold('barbell', 'near')],
     },
     steps: [
-      'Barra por cima do meio do pé, braços esticados, costas direitas.',
-      'Empurra o chão com as pernas e deixa a barra subir encostada a elas.',
-      'Acaba de pé, com a anca esticada, sem te inclinares para trás.',
+      t('Barra por cima do meio do pé, braços esticados, costas direitas.'),
+      t('Empurra o chão com as pernas e deixa a barra subir encostada a elas.'),
+      t('Acaba de pé, com a anca esticada, sem te inclinares para trás.'),
     ],
-    watch: 'As costas a arredondar logo no arranque. Se acontecer, baixa a carga.',
+    watch: t('As costas a arredondar logo no arranque. Se acontecer, baixa a carga.'),
   },
   {
     id: 'hip-thrust',
@@ -408,11 +409,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['glutes', 'hams'], props: [box(40, 144, 42, 36), hold('barbell', 'hip')],
     },
     steps: [
-      'Costas apoiadas no banco, logo abaixo das omoplatas.',
-      'Empurra com os calcanhares até a anca ficar à altura dos joelhos.',
-      'Aperta os glúteos um segundo em cima e desce devagar.',
+      t('Costas apoiadas no banco, logo abaixo das omoplatas.'),
+      t('Empurra com os calcanhares até a anca ficar à altura dos joelhos.'),
+      t('Aperta os glúteos um segundo em cima e desce devagar.'),
     ],
-    watch: 'Arquear as costas em cima em vez de esticar a anca.',
+    watch: t('Arquear as costas em cima em vez de esticar a anca.'),
   },
   {
     id: 'bridge',
@@ -425,11 +426,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['glutes', 'hams'],
     },
     steps: [
-      'Deitado de costas, pés assentes perto do rabo.',
-      'Sobe a anca até fazeres uma linha dos ombros aos joelhos.',
-      'Aperta os glúteos em cima e desce sem pousar de repente.',
+      t('De costas no chão, pés assentes perto do rabo.'),
+      t('Sobe a anca até fazeres uma linha dos ombros aos joelhos.'),
+      t('Aperta os glúteos em cima e desce sem pousar de repente.'),
     ],
-    watch: 'Empurrar com as costas: a força vem dos glúteos.',
+    watch: t('Empurrar com as costas: a força vem dos glúteos.'),
   },
   {
     id: 'calf',
@@ -442,11 +443,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['calves'],
     },
     steps: [
-      'De pé, com o peso na parte da frente dos pés.',
-      'Sobe o mais alto que conseguires e aguenta um segundo.',
-      'Desce devagar até o calcanhar tocar no chão.',
+      t('De pé, com o peso na parte da frente dos pés.'),
+      t('Sobe o mais alto que conseguires e aguenta um segundo.'),
+      t('Desce devagar até o calcanhar tocar no chão.'),
     ],
-    watch: 'Fazer depressa, a saltitar: perde-se metade do trabalho.',
+    watch: t('Fazer depressa, a saltitar: perde-se metade do trabalho.'),
   },
 
   /* --- Peito -------------------------------------------------------------------------- */
@@ -462,11 +463,11 @@ export const MOVES: readonly Move[] = [
       props: [box(70, 132, 74, 9, 42), box(108, 160, 40, 8), hold('dumbbell')],
     },
     steps: [
-      'Banco a cerca de 30 a 45 graus, pés bem assentes.',
-      'Desce até os pesos chegarem à parte de cima do peito.',
-      'Empurra para cima, com as omoplatas sempre juntas.',
+      t('Banco a cerca de 30 a 45 graus, pés bem assentes.'),
+      t('Desce até os pesos chegarem à parte de cima do peito.'),
+      t('Empurra para cima, com as omoplatas sempre juntas.'),
     ],
-    watch: 'Banco demasiado direito: passa a ser um exercício de ombros.',
+    watch: t('Banco demasiado direito: passa a ser um exercício de ombros.'),
   },
   {
     id: 'bench-press',
@@ -476,11 +477,11 @@ export const MOVES: readonly Move[] = [
       zones: ['chest', 'triceps'], props: [...BENCH, hold('barbell', 'near')],
     },
     steps: [
-      'Pés no chão, omoplatas juntas e coladas ao banco.',
-      'Desce a barra até à linha do peito, com os cotovelos a 45 graus do corpo.',
-      'Empurra para cima até esticar os braços.',
+      t('Pés no chão, omoplatas juntas e coladas ao banco.'),
+      t('Desce a barra até à linha do peito, com os cotovelos a 45 graus do corpo.'),
+      t('Empurra para cima até esticar os braços.'),
     ],
-    watch: 'Cotovelos abertos em T, que carregam os ombros.',
+    watch: t('Cotovelos abertos em T, que carregam os ombros.'),
   },
   {
     id: 'fly',
@@ -492,11 +493,11 @@ export const MOVES: readonly Move[] = [
       ms: [900, 300, 1100, 300], key: 0, zones: ['chest'], props: [hold('dumbbell')],
     },
     steps: [
-      'Braços abertos com os cotovelos ligeiramente dobrados.',
-      'Junta as mãos à frente do peito, como num abraço.',
-      'Abre devagar, só até sentires esticar o peito.',
+      t('Braços abertos com os cotovelos ligeiramente dobrados.'),
+      t('Junta as mãos à frente do peito, como num abraço.'),
+      t('Abre devagar, só até sentires esticar o peito.'),
     ],
-    watch: 'Dobrar e esticar os cotovelos: aí já é um supino.',
+    watch: t('Dobrar e esticar os cotovelos: aí já é um supino.'),
   },
   {
     id: 'burpee',
@@ -512,11 +513,11 @@ export const MOVES: readonly Move[] = [
       ms: [520, 420, 460, 420, 480], key: 2, zones: ['chest', 'quads', 'core'],
     },
     steps: [
-      'Agacha e pousa as mãos no chão.',
-      'Leva os pés atrás até à posição de prancha.',
-      'Volta com os pés às mãos e salta com os braços no ar.',
+      t('Agacha e pousa as mãos no chão.'),
+      t('Leva os pés atrás até à posição de prancha.'),
+      t('Volta com os pés às mãos e salta com os braços no ar.'),
     ],
-    watch: 'A anca a cair quando chegas à prancha.',
+    watch: t('A anca a cair quando chegas à prancha.'),
   },
   {
     id: 'knee-push-up',
@@ -529,22 +530,22 @@ export const MOVES: readonly Move[] = [
       zones: ['chest', 'triceps'],
     },
     steps: [
-      'Joelhos no chão e corpo direito dos joelhos aos ombros.',
-      'Desce o peito até perto do chão.',
-      'Empurra o chão até esticar os braços.',
+      t('Joelhos no chão e corpo direito dos joelhos aos ombros.'),
+      t('Desce o peito até perto do chão.'),
+      t('Empurra o chão até esticar os braços.'),
     ],
-    watch: 'O rabo espetado: a linha tem de ir dos joelhos à cabeça.',
+    watch: t('O rabo espetado: a linha tem de ir dos joelhos à cabeça.'),
   },
   {
     id: 'push-up',
     match: /flexao|flexoes|push ?-?up/,
     figure: { ...down(pushTop, pushDown), zones: ['chest', 'triceps', 'core'] },
     steps: [
-      'Mãos por baixo dos ombros e corpo numa linha só.',
-      'Desce o peito até perto do chão, com os cotovelos a 45 graus.',
-      'Empurra o chão até esticar os braços.',
+      t('Mãos por baixo dos ombros e corpo numa linha só.'),
+      t('Desce o peito até perto do chão, com os cotovelos a 45 graus.'),
+      t('Empurra o chão até esticar os braços.'),
     ],
-    watch: 'A anca a cair ou a subir. Se acontecer, apoia os joelhos.',
+    watch: t('A anca a cair ou a subir. Se acontecer, apoia os joelhos.'),
   },
   {
     id: 'bench-dip',
@@ -557,11 +558,11 @@ export const MOVES: readonly Move[] = [
       zones: ['triceps', 'shoulders'], props: [box(48, 132, 48, 48)],
     },
     steps: [
-      'Mãos na borda do banco, ao lado das ancas.',
-      'Desce a dobrar os cotovelos para trás, com as costas perto do banco.',
-      'Empurra até esticar os braços.',
+      t('Mãos na borda do banco, ao lado das ancas.'),
+      t('Desce a dobrar os cotovelos para trás, com as costas perto do banco.'),
+      t('Empurra até esticar os braços.'),
     ],
-    watch: 'Descer demais: pára quando os cotovelos fizerem um ângulo reto.',
+    watch: t('Descer demais: pára quando os cotovelos fizerem um ângulo reto.'),
   },
   {
     id: 'dips',
@@ -575,11 +576,11 @@ export const MOVES: readonly Move[] = [
       props: [{ kind: 'line', from: [84, 105], to: [160, 105] }, box(150, 105, 6, 75), box(88, 105, 6, 75)],
     },
     steps: [
-      'Braços esticados e ombros longe das orelhas.',
-      'Desce com o corpo um pouco inclinado, até os braços ficarem na horizontal.',
-      'Empurra até esticar outra vez.',
+      t('Braços esticados e ombros longe das orelhas.'),
+      t('Desce com o corpo um pouco inclinado, até os braços ficarem na horizontal.'),
+      t('Empurra até esticar outra vez.'),
     ],
-    watch: 'Deixar os ombros subir para as orelhas em baixo.',
+    watch: t('Deixar os ombros subir para as orelhas em baixo.'),
   },
 
   /* --- Costas -------------------------------------------------------------------------- */
@@ -597,11 +598,11 @@ export const MOVES: readonly Move[] = [
       props: [box(92, 142, 56, 9), box(116, 151, 8, 29), hold('frontbar', 'near')],
     },
     steps: [
-      'Agarra a barra um pouco mais aberto do que os ombros.',
-      'Puxa para a parte de cima do peito, com os cotovelos para baixo.',
-      'Deixa subir devagar até esticares os braços.',
+      t('Agarra a barra um pouco mais aberto do que os ombros.'),
+      t('Puxa para a parte de cima do peito, com os cotovelos para baixo.'),
+      t('Deixa subir devagar até esticares os braços.'),
     ],
-    watch: 'Deitares-te para trás para puxar mais peso.',
+    watch: t('Deitares-te para trás para puxar mais peso.'),
   },
   {
     id: 'pull-up',
@@ -616,15 +617,15 @@ export const MOVES: readonly Move[] = [
       props: [{ kind: 'line', from: [58, 32], to: [182, 32] }],
     },
     steps: [
-      'Pendura-te com os braços esticados e os ombros para baixo.',
-      'Puxa os cotovelos para as costelas até o queixo passar a barra.',
-      'Desce devagar até ao fim.',
+      t('Pendura-te com os braços esticados e os ombros para baixo.'),
+      t('Puxa os cotovelos para as costelas até o queixo passar a barra.'),
+      t('Desce devagar até ao fim.'),
     ],
-    watch: 'Balançar as pernas. Se ainda não consegues, usa um elástico ou faz só a descida.',
+    watch: t('Balançar as pernas. Se ainda não consegues, usa um elástico ou faz só a descida.'),
   },
   {
     id: 'seated-row',
-    match: /remada.*(sentad|baixa|polia|cabo)|seated row|remo (ergometro|indoor|maquina)|remador|rowing/,
+    match: /remada.*(sentad|baixa|polia|cabo)|seated row|remo (ergometro|indoor|maquina)|remador|rowing(?! (barre|haltere|buste|unilateral|un bras|inverse))/,
     figure: {
       ...down(
         { hip: [92, 142], lean: -4, arms: [A(-46, 74)], legs: [L(150, 146)], foot: [-70] },
@@ -634,11 +635,11 @@ export const MOVES: readonly Move[] = [
       props: [box(66, 153, 58, 9), box(158, 120, 7, 60), { kind: 'cable', from: [206, 118] }],
     },
     steps: [
-      'Sentado direito, joelhos ligeiramente dobrados.',
-      'Puxa para a barriga e junta as omoplatas.',
-      'Deixa ir devagar, sem arredondar as costas.',
+      t('No banco, com as costas direitas e os joelhos ligeiramente dobrados.'),
+      t('Puxa para a barriga e junta as omoplatas.'),
+      t('Deixa ir devagar, sem arredondar as costas.'),
     ],
-    watch: 'Balançar o tronco para a frente e para trás.',
+    watch: t('Balançar o tronco para a frente e para trás.'),
   },
   {
     id: 'row',
@@ -648,11 +649,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['back', 'biceps'], props: [hold('dumbbell')],
     },
     steps: [
-      'Inclina-te pela anca, com as costas direitas e os joelhos dobrados.',
-      'Puxa os cotovelos para trás, junto ao corpo.',
-      'Junta as omoplatas em cima e desce devagar.',
+      t('Inclina-te pela anca, com as costas direitas e os joelhos dobrados.'),
+      t('Puxa os cotovelos para trás, junto ao corpo.'),
+      t('Junta as omoplatas em cima e desce devagar.'),
     ],
-    watch: 'Endireitares-te a cada repetição para dar balanço.',
+    watch: t('Endireitares-te a cada repetição para dar balanço.'),
   },
   {
     id: 'face-pull',
@@ -662,11 +663,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['shoulders', 'back'], props: [{ kind: 'cable', from: [214, 46] }],
     },
     steps: [
-      'Cabo à altura da cara, braços esticados.',
-      'Puxa para a testa com os cotovelos altos.',
-      'Volta devagar, sem deixar os ombros ir atrás do cabo.',
+      t('Cabo à altura da cara, braços esticados.'),
+      t('Puxa para a testa com os cotovelos altos.'),
+      t('Volta devagar, sem deixar os ombros ir atrás do cabo.'),
     ],
-    watch: 'Peso a mais: aqui conta o controlo.',
+    watch: t('Peso a mais: aqui conta o controlo.'),
   },
   {
     id: 'superman',
@@ -679,11 +680,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['back', 'glutes'],
     },
     steps: [
-      'Deitado de barriga para baixo, braços à frente.',
-      'Levanta ao mesmo tempo os braços, o peito e as pernas.',
-      'Aguenta um segundo e desce devagar.',
+      t('De barriga para baixo, braços à frente.'),
+      t('Levanta ao mesmo tempo os braços, o peito e as pernas.'),
+      t('Aguenta um segundo e desce devagar.'),
     ],
-    watch: 'Atirar a cabeça para trás: olha para o chão.',
+    watch: t('Atirar a cabeça para trás: olha para o chão.'),
   },
 
   /* --- Ombros e braços ------------------------------------------------------------------- */
@@ -695,11 +696,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['shoulders'], props: [hold('dumbbell')],
     },
     steps: [
-      'Braços ao lado do corpo, cotovelos ligeiramente dobrados.',
-      'Sobe os braços para os lados até à altura dos ombros.',
-      'Desce mais devagar do que subiste.',
+      t('Braços ao lado do corpo, cotovelos ligeiramente dobrados.'),
+      t('Sobe os braços para os lados até à altura dos ombros.'),
+      t('Desce mais devagar do que subiste.'),
     ],
-    watch: 'Encolher os ombros ou dar balanço com o corpo.',
+    watch: t('Encolher os ombros ou dar balanço com o corpo.'),
   },
   {
     id: 'front-raise',
@@ -709,11 +710,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['shoulders'], props: [hold('dumbbell')],
     },
     steps: [
-      'De pé, com os pesos à frente das coxas.',
-      'Sobe os braços para a frente até à altura dos ombros.',
-      'Desce devagar.',
+      t('De pé, com os pesos à frente das coxas.'),
+      t('Sobe os braços para a frente até à altura dos ombros.'),
+      t('Desce devagar.'),
     ],
-    watch: 'Inclinares-te para trás para ajudar.',
+    watch: t('Inclinares-te para trás para ajudar.'),
   },
   {
     id: 'press',
@@ -723,11 +724,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['shoulders', 'triceps'], props: [hold('dumbbell')],
     },
     steps: [
-      'Pesos à altura dos ombros e abdominais apertados.',
-      'Empurra para cima até esticares os braços.',
-      'Desce devagar até aos ombros.',
+      t('Pesos à altura dos ombros e abdominais apertados.'),
+      t('Empurra para cima até esticares os braços.'),
+      t('Desce devagar até aos ombros.'),
     ],
-    watch: 'Arquear as costas: aperta os glúteos e os abdominais.',
+    watch: t('Arquear as costas: aperta os glúteos e os abdominais.'),
   },
   {
     id: 'overhead-triceps',
@@ -737,11 +738,11 @@ export const MOVES: readonly Move[] = [
       zones: ['triceps'], props: [hold('dumbbell', 'near')],
     },
     steps: [
-      'Peso por cima da cabeça, braços esticados.',
-      'Dobra só os cotovelos e leva o peso atrás da cabeça.',
-      'Estica outra vez, com os cotovelos a apontar para a frente.',
+      t('Peso por cima da cabeça, braços esticados.'),
+      t('Dobra só os cotovelos e leva o peso atrás da cabeça.'),
+      t('Estica outra vez, com os cotovelos a apontar para a frente.'),
     ],
-    watch: 'Os cotovelos a abrir para os lados.',
+    watch: t('Os cotovelos a abrir para os lados.'),
   },
   {
     id: 'skullcrusher',
@@ -751,11 +752,11 @@ export const MOVES: readonly Move[] = [
       zones: ['triceps'], props: [...BENCH, hold('dumbbell', 'near')],
     },
     steps: [
-      'Deitado, com os braços esticados por cima do peito.',
-      'Dobra só os cotovelos e baixa o peso até perto da testa.',
-      'Estica os braços sem mexer os ombros.',
+      t('De costas no banco, com os braços esticados por cima do peito.'),
+      t('Dobra só os cotovelos e baixa o peso até perto da testa.'),
+      t('Estica os braços sem mexer os ombros.'),
     ],
-    watch: 'Mexer os braços todos em vez de só os antebraços.',
+    watch: t('Mexer os braços todos em vez de só os antebraços.'),
   },
   {
     id: 'pushdown',
@@ -765,11 +766,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['triceps'], props: [{ kind: 'cable', from: [152, -12] }],
     },
     steps: [
-      'Cotovelos colados às costelas.',
-      'Empurra para baixo até esticares os braços.',
-      'Volta devagar até os antebraços passarem a horizontal.',
+      t('Cotovelos colados às costelas.'),
+      t('Empurra para baixo até esticares os braços.'),
+      t('Volta devagar até os antebraços passarem a horizontal.'),
     ],
-    watch: 'Os cotovelos a fugir para a frente.',
+    watch: t('Os cotovelos a fugir para a frente.'),
   },
   {
     id: 'curl',
@@ -779,11 +780,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['biceps'], props: [hold('dumbbell')],
     },
     steps: [
-      'De pé, cotovelos junto ao corpo.',
-      'Sobe os pesos até aos ombros sem mexer os cotovelos.',
-      'Desce devagar até esticares os braços.',
+      t('De pé, cotovelos junto ao corpo.'),
+      t('Sobe os pesos até aos ombros sem mexer os cotovelos.'),
+      t('Desce devagar até esticares os braços.'),
     ],
-    watch: 'Balançar as costas para subir: é sinal de peso a mais.',
+    watch: t('Balançar as costas para subir: é sinal de peso a mais.'),
   },
   {
     id: 'arm-circles',
@@ -793,11 +794,11 @@ export const MOVES: readonly Move[] = [
       ms: [620, 620, 620, 0], key: 1, zones: ['shoulders'], steady: true,
     },
     steps: [
-      'De pé, com os braços soltos.',
-      'Faz círculos grandes com os braços esticados.',
-      'A meio do tempo, troca o sentido.',
+      t('De pé, com os braços soltos.'),
+      t('Faz círculos grandes com os braços esticados.'),
+      t('A meio do tempo, troca o sentido.'),
     ],
-    watch: 'Ir depressa demais. É para soltar, não para cansar.',
+    watch: t('Ir depressa demais. É para soltar, não para cansar.'),
   },
 
   /* --- Abdominais e estabilidade ------------------------------------------------------------ */
@@ -812,11 +813,11 @@ export const MOVES: readonly Move[] = [
       ms: [1500, 1500], key: 0, zones: ['core'],
     },
     steps: [
-      'De lado, com o cotovelo por baixo do ombro.',
-      'Sobe a anca até o corpo ficar numa linha.',
-      'Aguenta a respirar, e troca de lado.',
+      t('De lado, com o cotovelo por baixo do ombro.'),
+      t('Sobe a anca até o corpo ficar numa linha.'),
+      t('Aguenta a respirar, e troca de lado.'),
     ],
-    watch: 'A anca a descer com o cansaço. Se precisares, apoia o joelho de baixo.',
+    watch: t('A anca a descer com o cansaço. Se precisares, apoia o joelho de baixo.'),
   },
   {
     id: 'plank',
@@ -829,11 +830,11 @@ export const MOVES: readonly Move[] = [
       ms: [1500, 1500], key: 0, zones: ['core'],
     },
     steps: [
-      'Cotovelos por baixo dos ombros, pés à largura das ancas.',
-      'Corpo numa linha, com abdominais e glúteos apertados.',
-      'Respira devagar e olha para o chão.',
+      t('Cotovelos por baixo dos ombros, pés à largura das ancas.'),
+      t('Corpo numa linha, com abdominais e glúteos apertados.'),
+      t('Respira devagar e olha para o chão.'),
     ],
-    watch: 'A anca a cair: quando isso acontecer, a série acabou.',
+    watch: t('A anca a cair: quando isso acontecer, a série acabou.'),
   },
   {
     id: 'climber',
@@ -846,11 +847,11 @@ export const MOVES: readonly Move[] = [
       ms: [360, 360], key: 0, zones: ['core', 'quads'],
     },
     steps: [
-      'Posição de flexão, com os ombros por cima das mãos.',
-      'Traz um joelho ao peito e troca depressa.',
-      'Mantém a anca baixa e quieta.',
+      t('Posição de flexão, com os ombros por cima das mãos.'),
+      t('Traz um joelho ao peito e troca depressa.'),
+      t('Mantém a anca baixa e quieta.'),
     ],
-    watch: 'O rabo a subir quando aceleras.',
+    watch: t('O rabo a subir quando aceleras.'),
   },
   {
     id: 'bicycle',
@@ -863,11 +864,11 @@ export const MOVES: readonly Move[] = [
       ms: [620, 620], key: 0, zones: ['core'],
     },
     steps: [
-      'Deitado, com as mãos ao lado da cabeça e os ombros levantados.',
-      'Leva um cotovelo ao joelho contrário enquanto esticas a outra perna.',
-      'Troca de lado devagar.',
+      t('De costas no chão, com as mãos ao lado da cabeça e os ombros levantados.'),
+      t('Leva um cotovelo ao joelho contrário enquanto esticas a outra perna.'),
+      t('Troca de lado devagar.'),
     ],
-    watch: 'Puxar o pescoço com as mãos.',
+    watch: t('Puxar o pescoço com as mãos.'),
   },
   {
     id: 'twist',
@@ -880,11 +881,11 @@ export const MOVES: readonly Move[] = [
       ms: [640, 640], key: 0, zones: ['core'], props: [hold('ball', 'near')],
     },
     steps: [
-      'Sentado, com o tronco inclinado para trás e as costas direitas.',
-      'Roda os ombros para um lado e depois para o outro.',
-      'Se custar, pousa os calcanhares no chão.',
+      t('No chão, com o tronco inclinado para trás e as costas direitas.'),
+      t('Roda os ombros para um lado e depois para o outro.'),
+      t('Se custar, pousa os calcanhares no chão.'),
     ],
-    watch: 'Mexer só os braços: quem roda é o tronco.',
+    watch: t('Mexer só os braços: quem roda é o tronco.'),
   },
   {
     id: 'leg-raise',
@@ -897,11 +898,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['core'],
     },
     steps: [
-      'Deitado de costas, com as mãos ao lado do corpo.',
-      'Sobe as pernas até ficarem na vertical.',
-      'Desce devagar, sem deixar as costas descolar do chão.',
+      t('De costas no chão, com as mãos ao lado do corpo.'),
+      t('Sobe as pernas até ficarem na vertical.'),
+      t('Desce devagar, sem deixar as costas descolar do chão.'),
     ],
-    watch: 'As costas a arquear: desce só até onde as consegues manter coladas.',
+    watch: t('As costas a arquear: desce só até onde as consegues manter coladas.'),
   },
   {
     id: 'dead-bug',
@@ -914,11 +915,11 @@ export const MOVES: readonly Move[] = [
       ms: [1300, 1300], key: 0, zones: ['core'],
     },
     steps: [
-      'De costas, braços para o teto e joelhos dobrados por cima da anca.',
-      'Estica um braço atrás e a perna contrária, sem tocar no chão.',
-      'Volta ao meio e troca.',
+      t('De costas, braços para o teto e joelhos dobrados por cima da anca.'),
+      t('Estica um braço atrás e a perna contrária, sem tocar no chão.'),
+      t('Volta ao meio e troca.'),
     ],
-    watch: 'As costas a descolar do chão.',
+    watch: t('As costas a descolar do chão.'),
   },
   {
     id: 'bird-dog',
@@ -931,11 +932,11 @@ export const MOVES: readonly Move[] = [
       key: 0, zones: ['core', 'back', 'glutes'],
     },
     steps: [
-      'De gatas, com as mãos por baixo dos ombros.',
-      'Estica um braço e a perna contrária até à horizontal.',
-      'Aguenta dois segundos e troca.',
+      t('De gatas, com as mãos por baixo dos ombros.'),
+      t('Estica um braço e a perna contrária até à horizontal.'),
+      t('Aguenta dois segundos e troca.'),
     ],
-    watch: 'Rodar a anca para subir mais a perna.',
+    watch: t('Rodar a anca para subir mais a perna.'),
   },
   {
     id: 'cat-cow',
@@ -947,33 +948,33 @@ export const MOVES: readonly Move[] = [
       ms: [1700, 1700], key: 0, zones: ['back'],
     },
     steps: [
-      'De gatas, mãos por baixo dos ombros e joelhos por baixo da anca.',
-      'Empurra as costas para o teto e deixa cair a cabeça.',
-      'Depois deixa descer a barriga e olha em frente. Devagar, com a respiração.',
+      t('De gatas, mãos por baixo dos ombros e joelhos por baixo da anca.'),
+      t('Empurra as costas para o teto e deixa cair a cabeça.'),
+      t('Depois deixa descer a barriga e olha em frente. Devagar, com a respiração.'),
     ],
-    watch: 'Forçar: vai só até onde é confortável.',
+    watch: t('Forçar: vai só até onde é confortável.'),
   },
   {
     id: 'sit-up',
     match: /sit ?-?up|abdomina.*complet/,
     figure: { ...down(crunch(-22), crunch(-88)), key: 0, zones: ['core'] },
     steps: [
-      'Deitado, joelhos dobrados e pés no chão.',
-      'Sobe o tronco todo, até as costas ficarem direitas.',
-      'Desce devagar, costas por costas.',
+      t('De costas no chão, joelhos dobrados e pés no chão.'),
+      t('Sobe o tronco todo, até as costas ficarem direitas.'),
+      t('Desce devagar, costas por costas.'),
     ],
-    watch: 'Atirar os braços para dar balanço.',
+    watch: t('Atirar os braços para dar balanço.'),
   },
   {
     id: 'crunch',
     match: /abdomina|crunch/,
     figure: { ...down(crunch(-60), crunch(-88)), key: 0, zones: ['core'] },
     steps: [
-      'Deitado, joelhos dobrados, mãos ao lado da cabeça.',
-      'Levanta os ombros do chão a expirar.',
-      'Desce devagar sem pousar a cabeça.',
+      t('De costas no chão, joelhos dobrados, mãos ao lado da cabeça.'),
+      t('Levanta os ombros do chão a expirar.'),
+      t('Desce devagar sem pousar a cabeça.'),
     ],
-    watch: 'Puxar a cabeça com as mãos.',
+    watch: t('Puxar a cabeça com as mãos.'),
   },
 
   /* --- Cardio --------------------------------------------------------------------------- */
@@ -986,11 +987,11 @@ export const MOVES: readonly Move[] = [
       ms: [380, 380], key: 1, zones: ['shoulders', 'calves'],
     },
     steps: [
-      'De pé, pés juntos e braços em baixo.',
-      'Salta a abrir as pernas enquanto levas os braços acima da cabeça.',
-      'Salta de volta ao início, sempre com os joelhos soltos.',
+      t('De pé, pés juntos e braços em baixo.'),
+      t('Salta a abrir as pernas enquanto levas os braços acima da cabeça.'),
+      t('Salta de volta ao início, sempre com os joelhos soltos.'),
     ],
-    watch: 'Aterrar com os joelhos trancados.',
+    watch: t('Aterrar com os joelhos trancados.'),
   },
   {
     id: 'rope',
@@ -1003,11 +1004,11 @@ export const MOVES: readonly Move[] = [
       ms: [300, 300], key: 1, zones: ['calves', 'shoulders'],
     },
     steps: [
-      'Cotovelos junto ao corpo: quem roda a corda são os pulsos.',
-      'Saltos baixos, só o suficiente para a corda passar.',
-      'Aterra na parte da frente dos pés.',
+      t('Cotovelos junto ao corpo: quem roda a corda são os pulsos.'),
+      t('Saltos baixos, só o suficiente para a corda passar.'),
+      t('Aterra na parte da frente dos pés.'),
     ],
-    watch: 'Saltar alto demais: cansa mais e tropeças mais.',
+    watch: t('Saltar alto demais: cansa mais e tropeças mais.'),
   },
   {
     id: 'high-knees',
@@ -1020,11 +1021,11 @@ export const MOVES: readonly Move[] = [
       ms: [320, 320], key: 0, zones: ['quads', 'core'],
     },
     steps: [
-      'Corre no lugar, a levar os joelhos à altura da anca.',
-      'Apoia só a parte da frente do pé.',
-      'Os braços acompanham, dobrados.',
+      t('Corre no lugar, a levar os joelhos à altura da anca.'),
+      t('Apoia só a parte da frente do pé.'),
+      t('Os braços acompanham, dobrados.'),
     ],
-    watch: 'Inclinares-te para trás para levantar os joelhos.',
+    watch: t('Inclinares-te para trás para levantar os joelhos.'),
   },
   {
     id: 'butt-kicks',
@@ -1037,11 +1038,11 @@ export const MOVES: readonly Move[] = [
       ms: [320, 320], key: 0, zones: ['hams', 'calves'],
     },
     steps: [
-      'Corre no lugar, a levar os calcanhares ao rabo.',
-      'Joelhos a apontar para o chão.',
-      'Passos curtos e rápidos.',
+      t('Corre no lugar, a levar os calcanhares ao rabo.'),
+      t('Joelhos a apontar para o chão.'),
+      t('Passos curtos e rápidos.'),
     ],
-    watch: 'Dobrar o tronco para a frente.',
+    watch: t('Dobrar o tronco para a frente.'),
   },
   {
     id: 'cycling',
@@ -1057,11 +1058,11 @@ export const MOVES: readonly Move[] = [
       props: [box(80, 101, 26, 6), box(90, 106, 6, 62), box(150, 92, 6, 76), box(70, 168, 104, 7)],
     },
     steps: [
-      'Selim à altura da anca: em baixo, o joelho fica só um pouco dobrado.',
-      'Pedala redondo, a empurrar e a puxar.',
-      'Ombros soltos e costas direitas.',
+      t('Selim à altura da anca: em baixo, o joelho fica só um pouco dobrado.'),
+      t('Pedala redondo, a empurrar e a puxar.'),
+      t('Ombros soltos e costas direitas.'),
     ],
-    watch: 'Selim baixo demais, que castiga os joelhos.',
+    watch: t('Selim baixo demais, que castiga os joelhos.'),
   },
   {
     id: 'farmer',
@@ -1072,11 +1073,11 @@ export const MOVES: readonly Move[] = [
       props: [hold('kettlebell')],
     },
     steps: [
-      'Agarra um peso em cada mão e endireita-te.',
-      'Anda com passos curtos, ombros para trás.',
-      'Aperta os abdominais para o corpo não abanar.',
+      t('Agarra um peso em cada mão e endireita-te.'),
+      t('Anda com passos curtos, ombros para trás.'),
+      t('Aperta os abdominais para o corpo não abanar.'),
     ],
-    watch: 'Deixar os ombros cair para a frente.',
+    watch: t('Deixar os ombros cair para a frente.'),
   },
 
   /* --- Desportos com bola --------------------------------------------------------------- */
@@ -1093,11 +1094,11 @@ export const MOVES: readonly Move[] = [
       ms: [900, 480, 420, 900], key: 1, zones: ['shoulders', 'core'], props: [hold('racket', 'near')],
     },
     steps: [
-      'De lado para a rede, lança a bola um pouco à frente e acima do alcance.',
-      'Dobra os joelhos e leva a raquete atrás das costas.',
-      'Sobe e bate no ponto mais alto, com o braço esticado. Acaba do outro lado do corpo.',
+      t('De lado para a rede, lança a bola um pouco à frente e acima do alcance.'),
+      t('Dobra os joelhos e leva a raquete atrás das costas.'),
+      t('Sobe e bate no ponto mais alto, com o braço esticado. Acaba do outro lado do corpo.'),
     ],
-    watch: 'Lançar a bola para trás da cabeça, que obriga a dobrar as costas.',
+    watch: t('Lançar a bola para trás da cabeça, que obriga a dobrar as costas.'),
   },
   {
     id: 'forehand',
@@ -1111,11 +1112,11 @@ export const MOVES: readonly Move[] = [
       ms: [560, 420, 900], key: 1, zones: ['shoulders', 'core', 'quads'], props: [hold('racket', 'near')],
     },
     steps: [
-      'Roda os ombros cedo e leva a raquete atrás.',
-      'Entra com o pé da frente e bate a bola à frente do corpo.',
-      'Acaba o gesto por cima do ombro contrário.',
+      t('Roda os ombros cedo e leva a raquete atrás.'),
+      t('Entra com o pé da frente e bate a bola à frente do corpo.'),
+      t('Acaba o gesto por cima do ombro contrário.'),
     ],
-    watch: 'Bater tarde, com a bola já ao lado do corpo.',
+    watch: t('Bater tarde, com a bola já ao lado do corpo.'),
   },
   {
     id: 'shoot',
@@ -1130,11 +1131,11 @@ export const MOVES: readonly Move[] = [
       ms: [620, 260, 560, 700], key: 1, zones: ['shoulders', 'quads', 'triceps'],
     },
     steps: [
-      'Pés à largura dos ombros, joelhos dobrados, cotovelo por baixo da bola.',
-      'Sobe com as pernas e estica o braço num movimento só.',
-      'Acaba com o pulso dobrado, a apontar para o cesto.',
+      t('Pés à largura dos ombros, joelhos dobrados, cotovelo por baixo da bola.'),
+      t('Sobe com as pernas e estica o braço num movimento só.'),
+      t('Acaba com o pulso dobrado, a apontar para o cesto.'),
     ],
-    watch: 'O cotovelo aberto para o lado.',
+    watch: t('O cotovelo aberto para o lado.'),
   },
   {
     id: 'dribble',
@@ -1147,11 +1148,11 @@ export const MOVES: readonly Move[] = [
       ms: [300, 300], key: 0, zones: ['quads', 'shoulders'],
     },
     steps: [
-      'Joelhos dobrados e cabeça levantada.',
-      'Empurra a bola com os dedos, não com a palma.',
-      'Dribla baixo, ao lado do pé, e treina as duas mãos.',
+      t('Joelhos dobrados e cabeça levantada.'),
+      t('Empurra a bola com os dedos, não com a palma.'),
+      t('Dribla baixo, ao lado do pé, e treina as duas mãos.'),
     ],
-    watch: 'Olhar para a bola.',
+    watch: t('Olhar para a bola.'),
   },
   {
     id: 'kick',
@@ -1165,11 +1166,11 @@ export const MOVES: readonly Move[] = [
       ms: [420, 260, 900], key: 1, zones: ['quads', 'core'],
     },
     steps: [
-      'Pé de apoio ao lado da bola, a apontar para o alvo.',
-      'No passe, bate com a parte de dentro do pé; no remate, com o peito do pé.',
-      'Acompanha a bola com a perna depois do toque.',
+      t('Pé de apoio ao lado da bola, a apontar para o alvo.'),
+      t('No passe, bate com a parte de dentro do pé; no remate, com o peito do pé.'),
+      t('Acompanha a bola com a perna depois do toque.'),
     ],
-    watch: 'O pé de apoio longe da bola, que tira força e direção.',
+    watch: t('O pé de apoio longe da bola, que tira força e direção.'),
   },
 
   /* --- Alongamentos ------------------------------------------------------------------------ */
@@ -1184,11 +1185,11 @@ export const MOVES: readonly Move[] = [
       ms: [1800, 1800], key: 0, zones: ['hams', 'shoulders'],
     },
     steps: [
-      'Mãos e pés no chão, anca para o teto.',
-      'Empurra o chão com as mãos e alonga as costas.',
-      'Dobra um pouco os joelhos se puxar demais atrás das pernas.',
+      t('Mãos e pés no chão, anca para o teto.'),
+      t('Empurra o chão com as mãos e alonga as costas.'),
+      t('Dobra um pouco os joelhos se puxar demais atrás das pernas.'),
     ],
-    watch: 'Arredondar as costas para esticar os joelhos.',
+    watch: t('Arredondar as costas para esticar os joelhos.'),
   },
   {
     id: 'cobra',
@@ -1201,11 +1202,11 @@ export const MOVES: readonly Move[] = [
       ms: [1900, 1900], key: 1, zones: ['core'],
     },
     steps: [
-      'Deitado de barriga para baixo, mãos ao lado do peito.',
-      'Sobe o peito devagar, com a anca no chão.',
-      'Ombros longe das orelhas.',
+      t('De barriga para baixo, mãos ao lado do peito.'),
+      t('Sobe o peito devagar, com a anca no chão.'),
+      t('Ombros longe das orelhas.'),
     ],
-    watch: 'Forçar a zona lombar. Se incomodar, fica apoiado nos antebraços.',
+    watch: t('Forçar a zona lombar. Se incomodar, fica apoiado nos antebraços.'),
   },
   {
     id: 'child',
@@ -1218,11 +1219,11 @@ export const MOVES: readonly Move[] = [
       ms: [2000, 2000], key: 0, zones: ['back'],
     },
     steps: [
-      'De joelhos, senta-te nos calcanhares.',
-      'Leva o tronco à frente e estica os braços no chão.',
-      'Respira fundo e deixa o peso cair.',
+      t('De joelhos, senta-te nos calcanhares.'),
+      t('Leva o tronco à frente e estica os braços no chão.'),
+      t('Respira fundo e deixa o peso cair.'),
     ],
-    watch: 'Prender a respiração.',
+    watch: t('Prender a respiração.'),
   },
   {
     id: 'quad-stretch',
@@ -1235,11 +1236,11 @@ export const MOVES: readonly Move[] = [
       ms: [1800, 1800], key: 0, zones: ['quads'],
     },
     steps: [
-      'De pé, agarra um pé atrás e leva o calcanhar ao rabo.',
-      'Joelhos juntos e anca para a frente.',
-      'Apoia-te numa parede se perderes o equilíbrio.',
+      t('De pé, agarra um pé atrás e leva o calcanhar ao rabo.'),
+      t('Joelhos juntos e anca para a frente.'),
+      t('Apoia-te numa parede se perderes o equilíbrio.'),
     ],
-    watch: 'Afastar o joelho para o lado.',
+    watch: t('Afastar o joelho para o lado.'),
   },
   {
     id: 'hip-flexor',
@@ -1252,11 +1253,11 @@ export const MOVES: readonly Move[] = [
       ms: [1700, 1700], key: 1, zones: ['quads', 'glutes'],
     },
     steps: [
-      'Um joelho no chão e o outro pé à frente.',
-      'Aperta o glúteo de trás e leva a anca para a frente.',
-      'Sente esticar à frente da coxa de trás. Troca de lado.',
+      t('Um joelho no chão e o outro pé à frente.'),
+      t('Aperta o glúteo de trás e leva a anca para a frente.'),
+      t('Sente esticar à frente da coxa de trás. Troca de lado.'),
     ],
-    watch: 'Arquear as costas em vez de avançar a anca.',
+    watch: t('Arquear as costas em vez de avançar a anca.'),
   },
   {
     id: 'seated-hamstring',
@@ -1269,11 +1270,11 @@ export const MOVES: readonly Move[] = [
       ms: [1900, 1900], key: 1, zones: ['hams', 'back'],
     },
     steps: [
-      'Sentado, com as pernas esticadas.',
-      'Inclina-te pela anca, a levar o peito em direção aos pés.',
-      'Fica onde sentes esticar, sem balançar.',
+      t('No chão, com as pernas esticadas à frente.'),
+      t('Inclina-te pela anca, a levar o peito em direção aos pés.'),
+      t('Fica onde sentes esticar, sem balançar.'),
     ],
-    watch: 'Arredondar as costas para chegar com as mãos.',
+    watch: t('Arredondar as costas para chegar com as mãos.'),
   },
   {
     id: 'forward-fold',
@@ -1286,11 +1287,11 @@ export const MOVES: readonly Move[] = [
       ms: [1900, 1900], key: 1, zones: ['hams', 'back'],
     },
     steps: [
-      'De pé, joelhos soltos.',
-      'Dobra pela anca e deixa cair o tronco e os braços.',
-      'Respira fundo e fica aí, sem balançar.',
+      t('De pé, joelhos soltos.'),
+      t('Dobra pela anca e deixa cair o tronco e os braços.'),
+      t('Respira fundo e fica aí, sem balançar.'),
     ],
-    watch: 'Trancar os joelhos.',
+    watch: t('Trancar os joelhos.'),
   },
   {
     id: 'walk',
@@ -1300,11 +1301,11 @@ export const MOVES: readonly Move[] = [
       ms: [280, 280, 280, 280], key: 0, zones: ['calves', 'glutes'], steady: true,
     },
     steps: [
-      'Passos naturais, a pousar primeiro o calcanhar.',
-      'Ombros soltos e olhar em frente.',
-      'Os braços acompanham.',
+      t('Passos naturais, a pousar primeiro o calcanhar.'),
+      t('Ombros soltos e olhar em frente.'),
+      t('Os braços acompanham.'),
     ],
-    watch: 'Olhar para o telemóvel: puxa o pescoço para a frente.',
+    watch: t('Olhar para o telemóvel: puxa o pescoço para a frente.'),
   },
   {
     id: 'run',
@@ -1314,17 +1315,95 @@ export const MOVES: readonly Move[] = [
       ms: [170, 170, 170, 170], key: 0, zones: ['quads', 'calves', 'glutes'], steady: true,
     },
     steps: [
-      'Passos curtos, com o pé a cair por baixo do corpo.',
-      'Tronco ligeiramente inclinado para a frente.',
-      'Ombros soltos e braços dobrados a acompanhar.',
+      t('Passos curtos, com o pé a cair por baixo do corpo.'),
+      t('Tronco ligeiramente inclinado para a frente.'),
+      t('Ombros soltos e braços dobrados a acompanhar.'),
     ],
-    watch: 'Passadas demasiado largas, que travam a cada apoio.',
+    watch: t('Passadas demasiado largas, que travam a cada apoio.'),
   },
 ];
 
 const plain = (name: string): string =>
   name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-–/()]/g, ' ')
     .replace(/\s+/g, ' ').trim();
+
+/**
+ * Os mesmos exercícios como se dizem em inglês, em espanhol e em francês, quando
+ * a palavra portuguesa já não os apanha. A ordem que conta é a dos movimentos.
+ */
+const ALSO: Record<string, RegExp> = {
+  'jump-squat': /sentadillas?.*salto|squats? saute/,
+  thruster: /sentadilla.*press/,
+  goblet: /sentadilla.*(mancuerna|kettlebell|pesa rusa|copa|sumo)|squat.*(haltere|kettlebell)/,
+  'wall-sit': /sentadilla (isometrica|en la pared|contra la pared)|silla (isometrica|en la pared)|^chaise\b|chaise (contre|au|murale)/,
+  'leg-press': /presse a cuisses|^presse$/,
+  'leg-extension': /extension(es)? de (piernas?|rodillas?|cuadriceps)|extensions? (de |des )?(jambes?|quadriceps)/,
+  'leg-curl': /curl femoral|curl de piernas?|flexion(es)? de piernas?|flexions? des? jambes? allonge|leg curl|ischio.*(machine|curl)/,
+  'side-lunge': /(zancadas?|estocadas?).*lateral|fentes?.*laterales?|cossack/,
+  'step-up': /subidas? al? (cajon|banco|escalon)|montees? (sur|de) (banc|caisse|marche|box)/,
+  'box-jump': /salto.*cajon|saut.*(box|caisse)/,
+  lunge: /zancada|estocada|\bfentes?\b/,
+  squat: /sentadilla|flexions? de jambes/,
+  romanian: /rumano|roumain|buenos dias|piernas rigidas|jambes tendues.*terre/,
+  deadlift: /peso muerto|souleve de terre/,
+  swing: /balanceo.*(kettlebell|pesa)/,
+  'hip-thrust': /empuje de cadera|releve de bassin.*(banc|barre)/,
+  bridge: /puente|\bpont\b|releve de bassin|elevacion(es)? (de )?(cadera|pelvis|pelvica)/,
+  calf: /heel raise|pantorrilla|mollets?|elevacion(es)? de (talones|gemelos|puntas)|pointes de pieds/,
+  'incline-press': /inclinado.*(banca|press)|(developpe|press).*incline/,
+  'bench-press': /press (de )?(banca|pecho)|developpe couche|developpe.*halteres? (couche|au sol)/,
+  fly: /apertura|cruces? (en|de) poleas?|\becartes?\b|\bflys?\b|vis a vis/,
+  'knee-push-up': /knee push|flexion(es)?.*rodilla|pompes?.*genoux/,
+  'push-up': /flexion(es)?( (de brazos|de pecho|inclinad|declinad|diamante|cerrad|abiert).*)?$|lagartijas?|\bpompes?\b/,
+  'bench-dip': /bench dips?|chair dips?|fondos.*(banco|silla)|dips?.*(banc|chaise)/,
+  dips: /\bfondos\b|paralelas|barres paralleles/,
+  pulldown: /jalon(?!.*(cara|rostro))|polea alta|tirage (vertical|poulie haute|poitrine|nuque|haut)|poulie haute/,
+  'pull-up': /dominadas?|\btractions?\b|barra de dominadas/,
+  'seated-row': /(seated|cable).*\brow|remo.*(sentad|polea|maquina)|tirage (horizontal|poulie basse|assis)|\brameur\b|remo en maquina/,
+  row: /^remo\b|remo (con|de|inclinado|unilateral|invertido)|rowing (barre|haltere|buste|unilateral|un bras|inverse)|tirage (buste|menton|bucheron)/,
+  'face-pull': /jalon.*(cara|rostro)|tirage.*visage/,
+  superman: /extension(es)? (lumbar|de espalda|du dos|lombaire)|extensions? (au banc|lombaires?)|hyperextension/,
+  'lateral-raise': /elevacion(es)? laterale?s|elevations? laterales?/,
+  'front-raise': /elevacion(es)? frontales|elevations? frontales?/,
+  press: /press.*hombro|developpe.*(militaire|epaule|haltere)/,
+  skullcrusher: /rompecraneos|barre au front/,
+  curl: /flexion de biceps/,
+  'arm-circles': /circulos.*brazos?|rotaciones? de (brazos?|hombros?)|(cercles?|rotations?).*(bras|epaules?)/,
+  'side-plank': /plancha.*lateral|(gainage|planche).*(laterale?|cote)/,
+  plank: /\bplancha\b|gainage|\bplanche\b/,
+  climber: /grimpeur|escalador/,
+  bicycle: /abdos?.*(velo|bicyclette)|abdominales.*bicicleta|bicyclette/,
+  twist: /giros? rusos?|giros? de (tronco|torso)|rotations? (du |de )?(buste|tronc)/,
+  'leg-raise': /elevacion(es)? de piernas|releves? de jambes|elevations? de jambes/,
+  'dead-bug': /bicho muerto|insecte mort/,
+  'bird-dog': /perro de caza|cuadrupedia|quatre pattes/,
+  'cat-cow': /\bchat\b/,
+  'sit-up': /releves? de buste|abdominales completos/,
+  crunch: /encogimientos? abdominal|\babdos\b/,
+  'jumping-jack': /saltos? de tijera|sauts? (d etoile|ecartes?)/,
+  rope: /comba|cuerda|corde a sauter/,
+  'high-knees': /(course|courir) sur place|(carrera|correr) en el (sitio|lugar)|run(ning)? in place|rodillas? (arriba|al pecho|elevadas|altas)|montees? de genoux|genoux hauts/,
+  'butt-kicks': /talones? (al|a los) (gluteo|culo)|talons? fesses/,
+  cycling: /\bvelo\b|pedalear|\bpedaler\b|cyclisme/,
+  farmer: /granjero|paseo del|marche du fermier/,
+  serve: /\bsaques?\b|\bservices?\b/,
+  forehand: /raqueta|raquette|\bderecha\b|\breves\b|coup droit|\brevers\b/,
+  shoot: /free throws?|lay ?ups?|lanzamiento|tiros? (libres?|a canasta|en suspension)|\btirs?\b.*(suspension|panier|franc)|lancers? francs?/,
+  dribble: /\bregates?\b|\bbotes?\b (de|del|con)|manejo de balon|maniement/,
+  kick: /\bpassing\b|\bshooting\b|finishing|\bdisparos?\b|\btiros? a (puerta|porteria)|\bpases?\b(?! de pecho)|toques? de balon|conduccion|\bfrappes?\b|jongl|conduite de balle/,
+  'down-dog': /perro.*(abajo|boca)|chien.*(bas|tete)/,
+  cobra: /esfinge|sphinx|estiramiento.*abdom|etirement.*abdo/,
+  child: /\bnino\b|\benfant\b/,
+  'quad-stretch': /(estir|etir|stretch).*(cuadri|muslo|quadri|cuisse)|quad.*stretch/,
+  'hip-flexor': /(estir|etir|stretch).*(cadera|hanche|\bhip)/,
+  'seated-hamstring': /(estir|etir|stretch).*(sentad|assis|seated)|(seated|sitting).*stretch/,
+  'forward-fold': /(estir|etir|stretch).*(isquio|femoral|pierna|jambe|ischio|hamstring)|hamstring|tocar.*pies|flexion.*(tronco|avant)|forward fold/,
+  walk: /caminar|caminata|\bandando\b|\bmarche(r)?\b|vuelta a la calma|retour au calme|cool ?down/,
+  run: /\bjog\b|\bcarrera|courir|\bcourse\b|footing|cinta de correr|treadmill/,
+};
+
+const matches = (move: Move, clean: string): boolean =>
+  move.match.test(clean) || (ALSO[move.id]?.test(clean) ?? false);
 
 const WEIGHTS = new Set(['barbell', 'dumbbell', 'kettlebell']);
 
@@ -1336,7 +1415,7 @@ const WEIGHTS = new Set(['barbell', 'dumbbell', 'kettlebell']);
  */
 export function moveFor(name: string, bodyweight = false): Move | null {
   const clean = plain(name);
-  const move = MOVES.find((candidate) => candidate.match.test(clean)) ?? null;
+  const move = MOVES.find((candidate) => matches(candidate, clean)) ?? null;
   if (!move || !bodyweight || !(move.bare || move.light)) return move;
   const props = move.figure.props?.filter((prop) => prop.kind !== 'held' || !WEIGHTS.has(prop.what));
   return { ...move, figure: move.bare ?? { ...move.figure, props } };
@@ -1344,13 +1423,13 @@ export function moveFor(name: string, bodyweight = false): Move | null {
 
 /** Este exercício pede carga? Se não se conhece, pergunta-se à mesma. */
 export function wantsLoad(name: string): boolean {
-  const move = MOVES.find((candidate) => candidate.match.test(plain(name)));
+  const move = MOVES.find((candidate) => matches(candidate, plain(name)));
   if (!move) return true;
   return move.machine === true || (move.figure.props ?? []).some((prop) => prop.kind === 'cable'
     || prop.kind === 'platform' || (prop.kind === 'held' && WEIGHTS.has(prop.what)));
 }
 
 export const ZONE_LABELS: Record<Zone, string> = {
-  chest: 'Peito', back: 'Costas', core: 'Abdominais', glutes: 'Glúteos', quads: 'Coxas à frente',
-  hams: 'Coxas atrás', calves: 'Gémeos', shoulders: 'Ombros', biceps: 'Bíceps', triceps: 'Tríceps',
+  chest: t('Peito'), back: t('Costas'), core: t('Abdominais'), glutes: t('Glúteos'), quads: t('Coxas à frente'),
+  hams: t('Coxas atrás'), calves: t('Gémeos'), shoulders: t('Ombros'), biceps: t('Bíceps'), triceps: t('Tríceps'),
 };

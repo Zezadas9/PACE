@@ -16,6 +16,7 @@ import { Card, SectionHeader } from '../../ui/primitives';
 import { EmptyState, Row, Rows } from '../../ui/data';
 import { Segmented } from '../../ui/form';
 import { workoutGlyph } from '../../ui/sportGlyph';
+import { t, tx } from '../../i18n';
 
 export function HistorySection(): ReactElement {
   const { repos } = useApp();
@@ -36,11 +37,11 @@ export function HistorySection(): ReactElement {
   if (sessions.length === 0) {
     return (
       <section>
-        <SectionHeader title="Histórico" />
+        <SectionHeader title={t('Histórico')} />
         <EmptyState
           brand="estatisticas"
-          title="Ainda sem sessões"
-          body="Depois do primeiro treino, o histórico e a evolução das cargas aparecem aqui."
+          title={t('Ainda sem sessões')}
+          body={t('Depois do primeiro treino, o histórico e a evolução das cargas aparecem aqui.')}
         />
       </section>
     );
@@ -50,14 +51,14 @@ export function HistorySection(): ReactElement {
 
   return (
     <section>
-      <SectionHeader title="Histórico" />
+      <SectionHeader title={t('Histórico')} />
       <div className="stack stack-4">
         <Segmented
-          ariaLabel="Vista do histórico"
+          ariaLabel={t('Vista do histórico')}
           value={tab}
           options={[
-            { id: 'history', label: 'Sessões' },
-            { id: 'progress', label: 'Evolução' },
+            { id: 'history', label: t('Sessões') },
+            { id: 'progress', label: t('Evolução') },
           ]}
           onChange={setTab}
         />
@@ -78,9 +79,9 @@ export function HistorySection(): ReactElement {
                     format.duration(row.durationSec),
                     row.volumeKg > 0 && training.volumeApplies(row.workout)
                       ? `${format.number(row.volumeKg, 0)} kg`
-                      : row.reps > 0 ? `${row.reps} reps` : null,
+                      : row.reps > 0 ? t('{0} reps', row.reps) : null,
                   ].filter(Boolean).join(' · ')}
-                  trail={row.session.perceivedEffort ? `RPE ${row.session.perceivedEffort}` : null}
+                  trail={row.session.perceivedEffort ? t('RPE {0}', row.session.perceivedEffort) : null}
                 />
               ))}
             </Rows>
@@ -121,8 +122,8 @@ function ExerciseProgress({
     return (
       <EmptyState
         brand="progresso"
-        title="Sem exercícios concluídos"
-        body="A evolução aparece assim que terminares as séries de um exercício."
+        title={t('Sem exercícios concluídos')}
+        body={t('A evolução aparece assim que terminares as séries de um exercício.')}
       />
     );
   }
@@ -152,16 +153,16 @@ function ExerciseProgress({
       </div>
 
       {points.length === 0 ? (
-        <EmptyState icon="chart" title="Sem registos para este exercício" />
+        <EmptyState icon="chart" title={t('Sem registos para este exercício')} />
       ) : (
         <Card>
           <div className="row row-between">
             <div>
-              <p className="t-eyebrow">Carga máxima</p>
+              <p className="t-eyebrow">{t('Carga máxima')}</p>
               <p className="t-title" style={{ marginTop: '0.25rem' }}>
                 {last?.topLoadKg != null
                   ? format.weight(last.topLoadKg, preferences.weightUnit)
-                  : `${last?.totalReps ?? 0} reps`}
+                  : t('{0} reps', last?.totalReps ?? 0)}
               </p>
             </div>
             {delta != null && delta !== 0 ? (
@@ -187,8 +188,7 @@ function ExerciseProgress({
                 <span className="grow">
                   <span className="title">{mediumDate(point.date)}</span>
                   <span className="sub">
-                    {point.sets} séries · {point.totalReps} reps
-                    {point.volumeKg > 0 ? ` · ${format.number(point.volumeKg, 0)} kg` : ''}
+                    {tx('{0} séries · {1} reps{2}', point.sets, point.totalReps, point.volumeKg > 0 ? ` · ${format.number(point.volumeKg, 0)} kg` : '')}
                   </span>
                 </span>
                 <span className="trail t-num">

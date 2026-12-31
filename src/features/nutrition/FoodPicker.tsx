@@ -27,6 +27,7 @@ import {
   asText, BarcodeGlyph, FoodGroup, FoodRow, isPerMl, itemKcal, per100, portionText, toQuantity,
 } from './foodRows';
 import { useFoodSearch } from './useFoodSearch';
+import { t, tx } from '../../i18n';
 
 type Step =
   | { kind: 'list' }
@@ -92,7 +93,7 @@ export function FoodPicker({
       <PortionStep
         food={step.food}
         initial={step.portion}
-        confirmLabel={editing ? 'Guardar' : 'Juntar'}
+        confirmLabel={editing ? t('Guardar') : t('Juntar')}
         onConfirm={(portion) => {
           if (editing) {
             onReplace({ ...editing, food: step.food, ...portion });
@@ -155,29 +156,29 @@ function ListStep({
 
   return (
     <Sheet
-      title="Adicionar alimento"
+      title={t('Adicionar alimento')}
       subtitle={count === 0
         ? undefined
-        : `${count} ${count === 1 ? 'alimento' : 'alimentos'} na refeição`}
+        : t('{0} {1} na refeição', count, count === 1 ? t('alimento') : t('alimentos'))}
       onClose={onClose}
-      footer={<Button variant="primary" label={count === 0 ? 'Voltar' : 'Concluir'} onClick={onClose} />}
+      footer={<Button variant="primary" label={count === 0 ? t('Voltar') : t('Concluir')} onClick={onClose} />}
     >
       <div className="stack stack-5">
         <div className="food-search">
           <Input
             value={query}
-            placeholder="Arroz, iogurte, banana…"
+            placeholder={t('Arroz, iogurte, banana…')}
             maxLength={60}
-            ariaLabel="Procurar alimento"
+            ariaLabel={t('Procurar alimento')}
             onChange={onQuery}
           />
-          <button type="button" className="scan-button" onClick={onScan} aria-label="Ler código de barras">
+          <button type="button" className="scan-button" onClick={onScan} aria-label={t('Ler código de barras')}>
             <BarcodeGlyph />
           </button>
         </div>
 
         {mine.length > 0 ? (
-          <FoodGroup title={term ? 'Já usaste' : 'Os teus alimentos'}>
+          <FoodGroup title={term ? t('Já usaste') : t('Os teus alimentos')}>
             {mine.map((entry) => (
               <FoodRow
                 key={entry.food.id}
@@ -191,7 +192,7 @@ function ListStep({
         ) : null}
 
         {common.length > 0 ? (
-          <FoodGroup title="Alimentos comuns">
+          <FoodGroup title={t('Alimentos comuns')}>
             {common.map(({ code, food }) => {
               const full = foodFromTable(food);
               return (
@@ -207,15 +208,15 @@ function ListStep({
         ) : null}
 
         {labels.kind === 'searching' ? (
-          <p className="t-sm muted-2" role="status">A procurar nos rótulos…</p>
+          <p className="t-sm muted-2" role="status">{t('A procurar nos rótulos…')}</p>
         ) : null}
         {labels.kind === 'offline' ? (
           <p className="t-sm muted-2" role="status">
-            Os rótulos precisam de internet. Os alimentos comuns funcionam sem ela.
+            {t('Os rótulos precisam de internet. Os alimentos comuns funcionam sem ela.')}
           </p>
         ) : null}
         {labels.kind === 'results' && labels.foods.length > 0 ? (
-          <FoodGroup title="Rótulos" note="Do Open Food Facts, uma base de dados aberta.">
+          <FoodGroup title={t('Rótulos')} note={t('Do Open Food Facts, uma base de dados aberta.')}>
             {labels.foods.slice(0, 10).map((found, index) => {
               const full = foodFromLabel(found);
               return (
@@ -235,15 +236,14 @@ function ListStep({
             variant="outline"
             block
             icon="plus"
-            label={`Criar "${term}"`}
+            label={t('Criar "{0}"', term)}
             onClick={() => onCreate(term)}
           />
         ) : null}
 
         {!term && mine.length === 0 ? (
           <p className="t-sm muted">
-            Escreve o nome do que comeste, ou lê o código de barras da embalagem. O que
-            usares fica aqui, à distância de um toque.
+            {t('Escreve o nome do que comeste, ou lê o código de barras da embalagem. O que usares fica aqui, à distância de um toque.')}
           </p>
         ) : null}
       </div>
@@ -262,10 +262,10 @@ const PRESETS: Record<FoodUnit, readonly number[]> = {
 
 const SOURCE_NOTES: Record<Food['source'], string | null> = {
   manual: null,
-  table: 'Valores médios deste alimento, da tabela do USDA.',
-  database: 'Valores do rótulo, através do Open Food Facts.',
-  barcode: 'Valores do rótulo, através do Open Food Facts.',
-  ai_estimate: 'Valores estimados pela PACE, não vieram de um rótulo.',
+  table: t('Valores médios deste alimento, da tabela do USDA.'),
+  database: t('Valores do rótulo, através do Open Food Facts.'),
+  barcode: t('Valores do rótulo, através do Open Food Facts.'),
+  ai_estimate: t('Valores estimados pela PACE, não vieram de um rótulo.'),
 };
 
 /** As unidades que este alimento sabe converter, e a que já estava escolhida. */
@@ -318,22 +318,22 @@ function PortionStep({
 
   const note = SOURCE_NOTES[food.source];
   const macros = [
-    { label: 'Proteína', value: values.protein },
-    { label: 'Hidratos', value: values.carbs },
-    { label: 'Gordura', value: values.fat },
-    { label: 'Fibra', value: values.fiber },
+    { label: t('Proteína'), value: values.protein },
+    { label: t('Hidratos'), value: values.carbs },
+    { label: t('Gordura'), value: values.fat },
+    { label: t('Fibra'), value: values.fiber },
   ];
 
   return (
     <Sheet
-      title={food.name || 'Alimento'}
+      title={food.name || t('Alimento')}
       subtitle={food.brand ?? undefined}
       onClose={onClose}
       footer={
         <>
           {onRemove
-            ? <Button variant="outline" label="Remover" onClick={onRemove} />
-            : <Button variant="outline" label="Voltar" onClick={onBack} />}
+            ? <Button variant="outline" label={t('Remover')} onClick={onRemove} />
+            : <Button variant="outline" label={t('Voltar')} onClick={onBack} />}
           <Button
             variant="primary"
             label={confirmLabel}
@@ -348,29 +348,29 @@ function PortionStep({
           <p className="t-display">{values.kcal == null ? '—' : format.number(Math.round(values.kcal), 0)}</p>
           <p className="t-sm muted-2">
             {values.kcal != null ? 'kcal' : null}
-            {values.kcal == null && !hasNutrition(food) ? 'sem valores nutricionais' : null}
-            {values.kcal == null && hasNutrition(food) && grams == null ? 'falta saber quanto pesa' : null}
-            {values.kcal == null && hasNutrition(food) && grams != null ? 'sem calorias no rótulo' : null}
+            {values.kcal == null && !hasNutrition(food) ? t('sem valores nutricionais') : null}
+            {values.kcal == null && hasNutrition(food) && grams == null ? t('falta saber quanto pesa') : null}
+            {values.kcal == null && hasNutrition(food) && grams != null ? t('sem calorias no rótulo') : null}
           </p>
         </div>
 
         <div className="portion-stepper">
-          <IconButton icon="minus" label="Menos" onClick={() => bump(-step)} />
+          <IconButton icon="minus" label={t('Menos')} onClick={() => bump(-step)} />
           <Input
             type="text"
             inputMode="decimal"
             value={raw}
             maxLength={6}
-            ariaLabel="Quantidade"
+            ariaLabel={t('Quantidade')}
             onChange={(value) => setRaw(value.replace(/[^\d.,]/g, ''))}
           />
-          <IconButton icon="plus" label="Mais" onClick={() => bump(step)} />
+          <IconButton icon="plus" label={t('Mais')} onClick={() => bump(step)} />
         </div>
 
         {units.length > 1 ? (
-          <Segmented ariaLabel="Unidade" value={unit} options={units} onChange={changeUnit} />
+          <Segmented ariaLabel={t('Unidade')} value={unit} options={units} onChange={changeUnit} />
         ) : (
-          <p className="t-sm muted-2 center">gramas</p>
+          <p className="t-sm muted-2 center">{t('gramas')}</p>
         )}
 
         <div className="chips center">
@@ -386,8 +386,7 @@ function PortionStep({
 
         {(unit === 'unit' || unit === 'portion') && food.gramsPerUnit != null ? (
           <p className="t-sm muted-2 center">
-            {unit === 'unit' ? '1 unidade' : '1 porção'} são {format.number(food.gramsPerUnit, food.gramsPerUnit % 1 ? 1 : 0)}
-            {' '}{isPerMl(food) ? 'ml' : 'g'}
+            {tx('{0} são {1} {2}', unit === 'unit' ? t('1 unidade') : t('1 porção'), format.number(food.gramsPerUnit, food.gramsPerUnit % 1 ? 1 : 0), isPerMl(food) ? 'ml' : 'g')}
           </p>
         ) : null}
 
@@ -409,7 +408,7 @@ function PortionStep({
           <Button
             variant="ghost"
             icon="edit"
-            label={hasNutrition(food) ? 'Ver ou corrigir os valores' : 'Acrescentar os valores'}
+            label={hasNutrition(food) ? t('Ver ou corrigir os valores') : t('Acrescentar os valores')}
             onClick={onEditFood}
           />
         </div>

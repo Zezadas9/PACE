@@ -10,6 +10,7 @@
  * A aplicação continua a funcionar com o que sempre teve: escrever à mão.
  */
 
+import { language } from '../../i18n';
 import type { BarcodeLookup, FoodDatabasePort, FoodResult } from '../types';
 
 /** Mais do que o Worker espera pela base de dados, para ser ele a decidir. */
@@ -58,7 +59,7 @@ export class RemoteFoodDatabase implements FoodDatabasePort {
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const response = await fetch(
-        `${this.baseUrl.replace(/\/+$/, '')}/api/foods?${params}`,
+        `${this.baseUrl.replace(/\/+$/, '')}/api/foods?${params}${language() === 'pt' ? '' : `&lang=${language()}`}`,
         { signal: controller.signal },
       );
       if (!response.ok) return null;

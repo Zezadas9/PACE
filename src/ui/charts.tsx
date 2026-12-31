@@ -8,6 +8,7 @@
  */
 
 import type { ReactElement } from 'react';
+import { t } from '../i18n';
 
 export interface ChartPoint {
   key: string;
@@ -18,7 +19,7 @@ export interface ChartPoint {
 }
 
 export function BarChart({
-  points, height = 64, format, emptyLabel = 'Sem dados',
+  points, height = 64, format, emptyLabel = t('Sem dados'),
 }: {
   points: ChartPoint[];
   height?: number;
@@ -65,7 +66,7 @@ export function BarChart({
  * Inverted so improvement rises, which is what everyone reads a chart to see.
  */
 export function TrendLine({
-  points, height = 64, invert = false, emptyLabel = 'Sem dados',
+  points, height = 64, invert = false, emptyLabel = t('Sem dados'),
 }: {
   points: ChartPoint[];
   height?: number;

@@ -1,7 +1,4 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './app/App';
-import { registerServiceWorker } from './app/registerServiceWorker';
+import { startLanguage } from './i18n';
 
 import './styles/tokens.css';
 import './styles/base.css';
@@ -28,13 +25,5 @@ import './styles/tour.css';
 import './styles/team.css';
 import './styles/areas.css';
 
-const container = document.getElementById('root');
-if (!container) throw new Error('Missing #root');
-
-registerServiceWorker();
-
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// A língua primeiro: há textos em constantes, que se leem ao carregar cada módulo.
+void startLanguage().then(() => import('./app/start'));

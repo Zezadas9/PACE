@@ -11,13 +11,14 @@ import type { ReactElement } from 'react';
 import * as format from '../../core/utils/format';
 import type { Nutrient, NutritionTotals } from '../../domain/nutrition';
 import { ProgressBar } from '../../ui/data';
+import { t } from '../../i18n';
 
 export const NUTRIENT_LABELS: Record<Nutrient, string> = {
-  kcal: 'Energia',
-  protein: 'Proteína',
-  carbs: 'Hidratos',
-  fat: 'Gordura',
-  fiber: 'Fibra',
+  kcal: t('Energia'),
+  protein: t('Proteína'),
+  carbs: t('Hidratos'),
+  fat: t('Gordura'),
+  fiber: t('Fibra'),
 };
 
 export const NUTRIENT_UNITS: Record<Nutrient, string> = {
@@ -32,7 +33,7 @@ export function nutrientText(value: number | null, nutrient: Nutrient): string {
 
 export function unknownNote(count: number): string | null {
   if (count <= 0) return null;
-  return count === 1 ? '1 alimento sem dados' : `${count} alimentos sem dados`;
+  return count === 1 ? t('1 alimento sem dados') : t('{0} alimentos sem dados', count);
 }
 
 /**

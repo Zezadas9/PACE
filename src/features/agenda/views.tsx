@@ -8,6 +8,7 @@ import { MonthGrid, WeekStrip, YearGrid } from '../../ui/calendar';
 import type {
   MonthAgenda, WeekAgenda, YearAgenda,
 } from '../../services/agenda';
+import { t, tx } from '../../i18n';
 
 export function WeekView({
   week, selected, onSelect,
@@ -33,10 +34,10 @@ export function WeekView({
                 <span className="title">{describeCounts(day)}</span>
                 <span className="sub">
                   {day.isPerfectDay
-                    ? 'Dia perfeito'
+                    ? t('Dia perfeito')
                     : day.essentialTotal > 0
-                      ? `${day.essentialTotal} essenciais`
-                      : 'Sem essenciais'}
+                      ? t('{0} essenciais', day.essentialTotal)
+                      : t('Sem essenciais')}
                 </span>
               </span>
               <span className="trail" data-state={day.state}>
@@ -56,10 +57,10 @@ function describeCounts(day: {
   habitCount: number;
 }): string {
   const parts: string[] = [];
-  if (day.eventCount) parts.push(`${day.eventCount} evento${day.eventCount === 1 ? '' : 's'}`);
-  if (day.taskCount) parts.push(`${day.taskCount} tarefa${day.taskCount === 1 ? '' : 's'}`);
-  if (day.habitCount) parts.push(`${day.habitCount} hábito${day.habitCount === 1 ? '' : 's'}`);
-  return parts.length > 0 ? parts.join(' · ') : 'Nada marcado';
+  if (day.eventCount) parts.push(day.eventCount === 1 ? t('1 evento') : t('{0} eventos', day.eventCount));
+  if (day.taskCount) parts.push(day.taskCount === 1 ? t('1 tarefa') : t('{0} tarefas', day.taskCount));
+  if (day.habitCount) parts.push(day.habitCount === 1 ? t('1 hábito') : t('{0} hábitos', day.habitCount));
+  return parts.length > 0 ? parts.join(' · ') : t('Nada marcado');
 }
 
 export function MonthView({
@@ -75,13 +76,11 @@ export function MonthView({
       <Card variant="quiet">
         <div className="row row-between">
           <span className="t-sm muted">
-            {MONTHS_LONG[month.month]} · {month.perfectDays} dia
-            {month.perfectDays === 1 ? '' : 's'} perfeito{month.perfectDays === 1 ? '' : 's'}
+            {MONTHS_LONG[month.month]} · {month.perfectDays === 1
+              ? t('1 dia perfeito') : t('{0} dias perfeitos', month.perfectDays)}
           </span>
           <span className="legend" aria-hidden="true">
-            <i className="mark mark-event" /> evento
-            <i className="mark mark-task" /> tarefa
-            <i className="mark mark-habit" /> hábito
+            <i className="mark mark-event" />{' '}{tx('evento{0} tarefa{1} hábito', <i className="mark mark-task" />, <i className="mark mark-habit" />)}
           </span>
         </div>
       </Card>
@@ -101,11 +100,11 @@ export function YearView({
         <div className="grid-2">
           <div className="metric">
             <div className="value">{year.perfectDays}</div>
-            <div className="label">Dias perfeitos</div>
+            <div className="label">{t('Dias perfeitos')}</div>
           </div>
           <div className="metric">
             <div className="value">{year.activeDays}</div>
-            <div className="label">Dias com essenciais</div>
+            <div className="label">{t('Dias com essenciais')}</div>
           </div>
         </div>
       </Card>

@@ -17,6 +17,7 @@ import { useApp, useUser } from '../../app/providers/appContext';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { Button } from '../../ui/primitives';
 import { PRIVACY } from './words';
+import { t } from '../../i18n';
 
 export function InviteScreen(): ReactElement | null {
   const { repos } = useApp();
@@ -39,18 +40,17 @@ export function InviteScreen(): ReactElement | null {
     <div className="screen" data-state="entering">
       <div className="team-invite">
         <BrandIcon name="equipa" size={132} />
-        <h1 className="t-title balance">Tens lugar numa equipa PACE</h1>
+        <h1 className="t-title balance">{t('Tens lugar numa equipa PACE')}</h1>
         <p>
-          Uma chama em comum, que cresce quando toda a gente faz alguma coisa no dia, e os km de
-          cada pessoa a somar para a mesma meta.
+          {t('Uma chama em comum, que cresce quando toda a gente faz alguma coisa no dia, e os km de cada pessoa a somar para a mesma meta.')}
         </p>
         <p className="t-sm muted">{PRIVACY}</p>
         <Button
-          variant="primary" block label="Começar"
+          variant="primary" block label={t('Começar')}
           onClick={() => void navigate(ONBOARDING_PATH, { replace: true })}
         />
         <p className="t-sm muted">
-          Já tens a PACE no ecrã principal? Abre-a, vai a Perfil, Equipa, e escreve este código:
+          {t('Já tens a PACE no ecrã principal? Abre-a, vai a Perfil, Equipa, e escreve este código:')}
         </p>
         <p className="team-code">{showTeamCode(code)}</p>
       </div>

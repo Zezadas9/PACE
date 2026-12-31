@@ -18,10 +18,11 @@ import type { Repositories } from '../data/repositories';
 import type { CheckoutResult, LicenceInfo, Plan, Platform, Questions } from '../platform/types';
 import { setCard } from '../platform/web/licence';
 import { credentialsOf } from './account';
+import { t } from '../i18n';
 
 /** O que se mostra. Quem cobra é o Stripe: mudar aqui obriga a mudar lá. */
-export const PRICE = '5,99 € por mês';
-export const MAX_PRICE = '11,99 € por mês';
+export const PRICE = t('5,99 € por mês');
+export const MAX_PRICE = t('11,99 € por mês');
 
 /** As perguntas que cada versão anuncia. Um teste do Worker confirma que batem certo. */
 export const PREMIUM_QUESTIONS = 100;
@@ -80,7 +81,7 @@ export function hasMax(licence: LicenceSettings, now: Date = new Date()): boolea
 }
 
 /** O nome da versão, para títulos e avisos. */
-export const planName = ({ plan }: LicenceSettings): string => (plan === 'max' ? 'Max' : 'premium');
+export const planName = ({ plan }: LicenceSettings): string => (plan === 'max' ? t('Max') : 'premium');
 
 /** Quantos dias faltam da experiência, para o ecrã poder contar. */
 export function trialDaysLeft(licence: LicenceSettings, now: Date = new Date()): number | null {
@@ -94,15 +95,14 @@ export function questionsText({ state, questions }: LicenceSettings): string | n
   if (!questions) return null;
   if (questions.left === 0 && questions.simple) {
     return questions.simple.left === 0
-      ? 'Já não tens perguntas à IA hoje. Amanhã há mais.'
-      : `Já usaste as ${questions.limit} perguntas do mês com a IA mais forte. Agora responde uma mais `
-        + `simples: ${questions.simple.left === 1 ? 'resta 1' : `restam ${questions.simple.left}`} hoje.`;
+      ? t('Já não tens perguntas à IA hoje. Amanhã há mais.')
+      : t('Já usaste as {0} perguntas do mês com a IA mais forte. Agora responde uma mais simples: {1} hoje.', questions.limit, questions.simple.left === 1 ? t('resta 1') : t('restam {0}', questions.simple.left));
   }
-  const when = state === 'trial' ? 'na experiência' : 'este mês';
-  if (questions.left === 0) return `Já não tens perguntas à IA ${when}.`;
+  const when = state === 'trial' ? t('na experiência') : t('este mês');
+  if (questions.left === 0) return t('Já não tens perguntas à IA {0}.', when);
   return questions.left === 1
-    ? `Resta 1 pergunta à IA ${when}.`
-    : `Restam ${questions.left} perguntas à IA ${when}.`;
+    ? t('Resta 1 pergunta à IA {0}.', when)
+    : t('Restam {0} perguntas à IA {1}.', questions.left, when);
 }
 
 function remember(repos: Repositories, info: LicenceInfo): LicenceSettings {

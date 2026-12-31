@@ -15,6 +15,7 @@ import type { ReactElement } from 'react';
 import { TABS } from '../../core/constants';
 import { BrandIcon, type BrandIconName } from '../../ui/BrandIcon';
 import { useFeedback } from '../providers/appContext';
+import { t } from '../../i18n';
 
 const within = (path: string, base: string | undefined): boolean =>
   base !== undefined && (path === base || path.startsWith(`${base}/`));
@@ -24,7 +25,7 @@ export function TabBar({ inert }: { inert?: boolean }): ReactElement {
   const { pathname } = useLocation();
 
   return (
-    <nav className="nav" aria-label="Navegação principal" inert={inert}>
+    <nav className="nav" aria-label={t('Navegação principal')} inert={inert}>
       {TABS.map((tab) => (
         <Link
           key={tab.id}
