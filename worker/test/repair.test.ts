@@ -145,4 +145,12 @@ describe('respostas demoradas', () => {
       .toMatchObject({ draft: { workouts: ['Peito + Tríceps'], habits: [], runPlan: false } });
     expect(repairTurn({ blocks: [text], actions: [remove({})] })?.turn.actions).toEqual([]);
   });
+
+  it('guarda quando o treino começa, e uma data estragada não o deita fora', () => {
+    const com = (startDate: string): unknown => ({ ...workout, draft: { ...workout.draft, startDate } });
+    const turn = repairTurn({ blocks: [text], actions: [com('2027-01-04'), com('segunda')] })?.turn;
+    expect(turn?.actions).toMatchObject([
+      { draft: { startDate: '2027-01-04' } }, { draft: { startDate: null } },
+    ]);
+  });
 });

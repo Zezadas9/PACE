@@ -19,7 +19,7 @@ import { durationOf } from '../domain/sleep';
 import { weekLines } from '../domain/week';
 import type {
   AiDataCategory, AiSettings, CoachMessage, DayKey, Food, Habit, RunPlan, RunSessionFeedback,
-  UserPreferences,
+  UserPreferences, Workout,
 } from '../core/types';
 import type {
   CoachBlock, CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
@@ -567,6 +567,7 @@ function createWorkout(repos: Repositories, draft: WorkoutDraft): ApplyResult {
     title: draft.title,
     type: draft.type,
     weekdays: draft.weekdays,
+    startDate: draft.startDate && draft.startDate > todayKey() ? draft.startDate : null,
     estimatedMin: draft.estimatedMin,
     tags: ['Proposto pelo assistente'],
     blocks: draft.blocks.map((block) => ({
@@ -900,6 +901,24 @@ function createEvents(repos: Repositories, draft: EventsDraft): ApplyResult {
   };
 }
 
+/** O treino de que uma linha da semana está a falar. */
+function workoutNamed(repos: Repositories, label: string): Workout | null {
+  const workouts = repos.workouts.where((workout) => !workout.archived);
+  const wanted = plain(label);
+  const exact = workouts.find((workout) => plain(workout.title) === wanted);
+  if (exact) return exact;
+  // "Superior A (ginásio)" é o "Superior A". "Superior" pode ser o A ou o B, e
+  // na dúvida não se mexe em nenhum.
+  const inside = workouts
+    .filter((workout) => plain(workout.title) !== '' && wanted.includes(plain(workout.title)))
+    .sort((a, b) => b.title.length - a.title.length)[0];
+  if (inside) return inside;
+  const around = workouts.filter((workout) => wanted !== '' && plain(workout.title).includes(wanted));
+  if (around.length === 1) return around[0]!;
+  // Com um treino só, "treinar" é esse.
+  return workouts.length === 1 ? workouts[0]! : null;
+}
+
 /**
  * Aplica a proposta de semana.
  *
@@ -911,11 +930,19 @@ function createEvents(repos: Repositories, draft: EventsDraft): ApplyResult {
 function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
   const criados: string[] = [];
 
-  const treinos = draft.items.filter((item) => item.kind === 'workout');
-  if (treinos.length > 0) {
-    const dias = [...new Set(treinos.map((item) => item.weekday))];
-    const hora = treinos.find((item) => item.time)?.time ?? null;
-    const plano = repos.workouts.where((workout) => !workout.archived)[0];
+  // Cada linha vai para o treino que tem o seu nome. Quando iam todas para o
+  // primeiro da lista, o treino de segunda aparecia também à quinta.
+  const treinos = new Map<string, ScheduleDraft['items']>();
+  for (const item of draft.items) {
+    if (item.kind !== 'workout') continue;
+    const id = workoutNamed(repos, item.label)?.id ?? `sem-treino:${plain(item.label)}`;
+    treinos.set(id, [...treinos.get(id) ?? [], item]);
+  }
+  let marcados = 0;
+  for (const [id, linhas] of treinos) {
+    const dias = [...new Set(linhas.map((item) => item.weekday))];
+    const hora = linhas.find((item) => item.time)?.time ?? null;
+    const plano = repos.workouts.byId(id);
 
     if (plano) {
       // Junta-se aos dias que o plano já tinha: tirar um dia sem o utilizador
@@ -924,23 +951,23 @@ function applySchedule(repos: Repositories, draft: ScheduleDraft): ApplyResult {
         weekdays: [...new Set([...plano.weekdays, ...dias])].sort(),
         timeOfDay: plano.timeOfDay ?? hora,
       });
-      criados.push(`${treinos.length} ${treinos.length === 1 ? 'treino' : 'treinos'}`);
     } else {
-      // Sem plano nenhum, marca-se o compromisso como hábito: a hora fica na
+      // Sem um treino com esse nome, marca-se o compromisso como hábito: a hora fica na
       // agenda e o conteúdo do treino fica para quem o quiser escrever.
       repos.habits.create({
-        title: treinos[0]?.label ?? 'Treino',
+        title: linhas[0]?.label || 'Treino',
         kind: 'check',
         frequency: 'custom',
         weekdays: dias,
         target: 1,
         timeOfDay: hora,
-        durationMin: treinos[0]?.durationMin ?? 60,
+        durationMin: linhas[0]?.durationMin ?? 60,
         startDate: todayKey(),
       });
-      criados.push(`${treinos.length} ${treinos.length === 1 ? 'treino' : 'treinos'}`);
     }
+    marcados += linhas.length;
   }
+  if (marcados > 0) criados.push(`${marcados} ${marcados === 1 ? 'treino' : 'treinos'}`);
 
   const corridas = draft.items.filter((item) => item.kind === 'run');
   if (corridas.length > 0) {

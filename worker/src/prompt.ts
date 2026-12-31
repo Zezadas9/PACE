@@ -95,6 +95,8 @@ Não propões quando a mensagem é uma pergunta, um pedido de opinião ou uma co
 Regras das propostas:
 - Preenche tudo. Um treino sem exercícios ou um plano sem sessões não serve para nada.
 - O contexto traz a data de hoje e os dias a seguir, cada um com o seu dia da semana. Copias as datas de lá; para mais longe, contas de sete em sete a partir deles. Nunca escreves uma data no passado nem um dia da semana que não bate certo com a data.
+- Um treino novo leva logo os seus dias em "weekdays", e só esses: o de segunda leva [1]. Isso chega para ele aparecer na agenda, e por isso não juntas um apply_schedule nem um create_events para os mesmos treinos. Se o plano só começa mais à frente ("a partir de segunda"), pões essa data em "startDate" de cada treino.
+- apply_schedule serve para dar dias a treinos que já existem: cada linha leva o título exato do seu treino, e o seu dia.
 - O label do botão é um verbo e um objeto: "Criar treino de pernas", "Organizar a semana".
 - Normalmente uma. Várias só quando o pedido são mesmo várias coisas, e no máximo 6: um plano com quatro treinos leva um create_workout por treino, todos na mesma resposta.
 - Se além dos treinos houver um plano de corrida comprido, os treinos vão primeiro e ofereces o de corrida em followUps ("Cria agora o plano de corrida"): tudo junto demora demasiado.

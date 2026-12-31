@@ -347,6 +347,8 @@ export interface Workout extends Entity {
   type: WorkoutType;
   /** Days this plan is scheduled on. 0 = Sunday .. 6 = Saturday; empty = unscheduled. */
   weekdays: number[];
+  /** O primeiro dia em que conta. Sem ele, conta desde que foi criado. */
+  startDate?: DayKey | null;
   /**
    * A hora a que o treino acontece, quando há uma.
    *

@@ -161,7 +161,8 @@ export function workoutsForDay(workouts: Workout[], date: DayKey): Workout[] {
   if (!parsed) return [];
   const weekday = parsed.getDay();
   return workouts.filter(
-    (workout) => !workout.archived && workout.weekdays.includes(weekday),
+    (workout) => !workout.archived && workout.weekdays.includes(weekday)
+      && (!workout.startDate || date >= workout.startDate),
   );
 }
 

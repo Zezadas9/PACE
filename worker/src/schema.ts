@@ -241,6 +241,8 @@ const workoutDraft = z.object({
   ]),
   estimatedMin: z.number().int().min(5).max(240),
   weekdays: z.array(weekday).max(7).default([]),
+  // Uma data mal escrita não deita fora o treino.
+  startDate: dayKey.nullable().default(null).catch(null),
   blocks: z
     .array(
       z.object({

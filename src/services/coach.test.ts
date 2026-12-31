@@ -11,6 +11,7 @@ import {
   proposedFood, replacedBy, setCategory, setEnabled, summarizeWeek,
 } from './coach';
 import { activePlan, previousPlan, switchPlan } from './nutrition';
+import { plannedForDay } from './training';
 import type { CoachAction, CoachTurn } from '../domain/coach/types';
 
 function memoryStorage(): StoragePort {
@@ -471,6 +472,60 @@ describe('tirar o que já lá está', () => {
     const turn = await pede({ workouts: ['Isto não existe'] });
     expect(turn.actions).toEqual([]);
     expect(turn.blocks.at(-1)).toMatchObject({ kind: 'notice' });
+  });
+});
+
+describe('organizar a semana com vários treinos', () => {
+  const semana = (...linhas: Array<[string, number]>): CoachAction => ({
+    kind: 'apply_schedule', label: 'Marcar os treinos',
+    draft: {
+      items: linhas.map(([label, weekday]) => ({ label, weekday, kind: 'workout', time: '18:00', durationMin: 60 })),
+      untouched: [], unplaced: [], summary: [],
+    },
+  });
+  const dias = (): Record<string, number[]> => Object.fromEntries(
+    repos.workouts.all().map((workout) => [workout.title, workout.weekdays]));
+
+  it('cada treino fica no seu dia, e o de segunda não aparece à quinta', () => {
+    repos.workouts.create({ title: 'Superior A' });
+    repos.workouts.create({ title: 'Inferior A', weekdays: [2] });
+    repos.workouts.create({ title: 'Superior B' });
+    expect(applyAction(repos, semana(['Superior A', 1], ['inferior a', 2], ['Superior B', 4])).ok).toBe(true);
+    expect(dias()).toEqual({ 'Superior A': [1], 'Inferior A': [2], 'Superior B': [4] });
+    // 31 de dezembro de 2026 é quinta.
+    expect(plannedForDay(repos, '2026-12-31').workout?.title).toBe('Superior B');
+    expect(plannedForDay(repos, '2027-01-04').workout?.title).toBe('Superior A');
+  });
+
+  it('um nome que podia ser de dois treinos não muda nenhum: fica como compromisso', () => {
+    repos.workouts.create({ title: 'Superior A' });
+    repos.workouts.create({ title: 'Superior B' });
+    applyAction(repos, semana(['Superior', 3], ['Superior B (ginásio)', 5]));
+    expect(dias()).toEqual({ 'Superior A': [], 'Superior B': [5] });
+    expect(repos.habits.all().map((habit) => [habit.title, habit.weekdays])).toEqual([['Superior', [3]]]);
+  });
+
+  it('com um treino só, os dias são dele', () => {
+    repos.workouts.create({ title: 'Corpo inteiro', weekdays: [1] });
+    applyAction(repos, semana(['Treino', 3], ['Treino', 5]));
+    expect(dias()).toEqual({ 'Corpo inteiro': [1, 3, 5] });
+  });
+
+  it('um treino que só começa na segunda não aparece antes', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00') });
+    applyAction(repos, {
+      kind: 'create_workout', label: 'Criar treino',
+      draft: {
+        title: 'Superior B', type: 'strength', estimatedMin: 60, weekdays: [4], startDate: '2027-01-04',
+        blocks: [{
+          section: 'main', exerciseName: 'Remada', muscleGroups: [], isBodyweight: false,
+          sets: 3, reps: 10, durationSec: null, restSec: null, note: null,
+        }],
+      },
+    });
+    vi.useRealTimers();
+    expect(plannedForDay(repos, '2026-12-31').workout).toBeNull();
+    expect(plannedForDay(repos, '2027-01-07').workout?.title).toBe('Superior B');
   });
 });
 

@@ -608,6 +608,14 @@ propostas continuam a precisar de um toque. Quando uma página não abre, é a
 aplicação que o diz, com o motivo, por cima da resposta. Com um servidor por
 atualizar, diz que a resposta foi escrita sem ver a página.
 
+### Treinos nos seus dias
+
+Um treino proposto pela IA traz os seus dias e, se o plano só começa mais à frente,
+a data em que começa (`startDate`): antes dela não aparece no dia nem na semana. Ao
+organizar a semana (`apply_schedule`), cada linha vai para o treino com o mesmo
+nome. Se o nome não existir, ou servir a mais do que um treino, fica como hábito
+com hora, e nenhum treino muda de dia.
+
 ### Tirar o que já lá está
 
 A IA também pode propor tirar treinos, hábitos e o plano de corrida (`remove`),

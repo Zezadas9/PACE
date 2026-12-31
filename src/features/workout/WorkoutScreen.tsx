@@ -44,6 +44,12 @@ function describeWeekdays(weekdays: number[]): string | null {
     .join(', ');
 }
 
+/** "a partir de 04/01", enquanto esse dia não chega. */
+function startsLater(workout: Workout, today: string): string | null {
+  if (!workout.startDate || workout.startDate <= today) return null;
+  return `a partir de ${workout.startDate.slice(8)}/${workout.startDate.slice(5, 7)}`;
+}
+
 export function WorkoutScreen(): ReactElement {
   const { repos, platform } = useApp();
   const feedback = useFeedback();
@@ -140,6 +146,7 @@ export function WorkoutScreen(): ReactElement {
                       workoutKind(workout),
                       ...workoutFacts(workout.blocks.length, workout.estimatedMin),
                       describeWeekdays(workout.weekdays),
+                      startsLater(workout, today),
                       workout.timeOfDay,
                     ].filter(Boolean).join(' · ')}
                     onClick={() =>
@@ -183,7 +190,9 @@ export function WorkoutScreen(): ReactElement {
             const workout = saveWorkout(repos, draft);
             setBuilder(null);
             toast(draft.id ? 'Treino atualizado.' : 'Treino criado.');
-            if (!draft.id) planSession(repos, workout.id, today);
+            // Um treino com dias marcados aparece nos seus dias. Só um sem dia
+            // nenhum fica para hoje.
+            if (!draft.id && workout.weekdays.length === 0) planSession(repos, workout.id, today);
           }}
           onArchive={
             builder.draft?.id

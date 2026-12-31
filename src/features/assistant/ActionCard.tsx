@@ -52,6 +52,7 @@ function summary(action: CoachAction): string[] {
           action.draft.weekdays.length > 0 ? describeDays(action.draft.weekdays) : '',
           `${action.draft.estimatedMin} minutos`, `${main.length} exercícios`,
         ].filter(Boolean).join(' · '),
+        action.draft.startDate ? `Começa ${startLabel(action.draft.startDate)}` : '',
         ...main.slice(0, FEW_LINES).map((block) => `${block.exerciseName} — ${amount(block)}`),
         main.length > FEW_LINES ? `… e mais ${main.length - FEW_LINES}` : '',
       ].filter(Boolean);
@@ -68,9 +69,9 @@ function summary(action: CoachAction): string[] {
         'Sobe no máximo 10% por semana.',
       ];
     case 'apply_schedule': {
-      const linhas = action.draft.items.slice(0, 5).map((item) => (item.time == null
+      const linhas = action.draft.items.slice(0, 5).map((item) => (item.kind === 'water'
         ? `${item.label} — todos os dias`
-        : `${WEEKDAY_NAMES[item.weekday]} ${item.time} — ${item.label}`));
+        : `${[WEEKDAY_NAMES[item.weekday], item.time].filter(Boolean).join(' ')} — ${item.label}`));
       return [
         action.draft.summary.length > 0 ? `Vou adicionar: ${action.draft.summary.join(', ')}` : '',
         ...linhas,

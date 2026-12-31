@@ -70,6 +70,8 @@ export interface WorkoutDraft {
   type: Workout['type'];
   estimatedMin: number;
   weekdays: number[];
+  /** Quando o plano só começa mais à frente. */
+  startDate?: DayKey | null;
   blocks: Array<{
     section: 'warmup' | 'main' | 'cardio';
     exerciseName: string;
