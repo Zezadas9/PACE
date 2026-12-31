@@ -13,8 +13,11 @@ export interface Figure { part: PostPart; value: string; unit: string; label: st
 
 export const PART_LABELS: Record<PostPart, string> = {
   route: t('Percurso'), muscles: t('Músculos'), load: t('Carga'), distance: t('Distância'),
-  duration: t('Duração'), pace: t('Ritmo'), elevation: t('Subida'), sets: t('Séries'),
+  duration: t('Duração'), pace: t('Ritmo'), splits: t('Ritmo por km'), elevation: t('Subida'), sets: t('Séries'),
 };
+
+/** "5:06", sempre por quilómetro: são os quilómetros que se contam. */
+export const splitText = (seconds: number): string => format.pace(seconds, 'km').replace(/ .*/, '');
 
 /** "1:05:30" ou "42:10". Num cartaz, o relógio lê-se melhor do que "1h 5m". */
 function clock(seconds: number): string {

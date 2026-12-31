@@ -9,6 +9,7 @@
 import { ACTIVITY_LABELS } from '../core/constants';
 import type { DayKey, RunPlanSession, Workout } from '../core/types';
 import { fromKey, toKey, todayKey, weekKeys } from '../core/utils/date';
+import { metricsOf } from '../domain/activity';
 import { sportOf, type SportId } from '../domain/sport';
 import { workoutsForDay } from '../domain/training';
 import type { Repositories } from '../data/repositories';
@@ -23,6 +24,8 @@ export interface DayTraining {
   sport: SportId;
   minutes: number | null;
   distanceM: number | null;
+  /** O ritmo de uma corrida ou de uma caminhada feita. */
+  paceSecPerKm: number | null;
 }
 
 export interface TrainingDay {
@@ -59,7 +62,7 @@ export function trainingWeek(repos: Repositories, date: DayKey, today: DayKey = 
       if (!session.completed && (!workout || workout.archived)) continue;
       const title = workout?.title ?? session.title ?? t('Treino');
       items.push({
-        key: session.id, title, distanceM: null,
+        key: session.id, title, distanceM: null, paceSecPerKm: null,
         state: session.completed ? 'done' : running ? 'running' : waiting,
         sport: sportOf(workout ?? { title, type: 'other' }),
         minutes: minutesOf(session.completed ? session.durationSec : null) ?? workout?.estimatedMin ?? null,
@@ -67,9 +70,11 @@ export function trainingWeek(repos: Repositories, date: DayKey, today: DayKey = 
     }
 
     for (const session of activities.filter((entry) => entry.date === day)) {
+      const metrics = metricsOf(session);
       items.push({
         key: session.id, state: 'done', title: ACTIVITY_LABELS[session.type], sport: sportOfActivity(session.type),
         minutes: minutesOf(session.durationSec), distanceM: session.distanceM,
+        paceSecPerKm: metrics.paceMode === 'pace' ? metrics.paceSecPerKm : null,
       });
     }
 
@@ -78,7 +83,7 @@ export function trainingWeek(repos: Repositories, date: DayKey, today: DayKey = 
       if (used.has(workout.id) || (day < today && toKey(new Date(workout.createdAt)) > day)) continue;
       items.push({
         key: `${workout.id}:${day}`, state: waiting, title: workout.title, sport: sportOf(workout),
-        minutes: workout.estimatedMin, distanceM: null,
+        minutes: workout.estimatedMin, distanceM: null, paceSecPerKm: null,
       });
     }
 
@@ -86,7 +91,7 @@ export function trainingWeek(repos: Repositories, date: DayKey, today: DayKey = 
       if (run.date !== day || run.kind === 'rest' || run.status !== 'planned') continue;
       items.push({
         key: run.id, state: waiting, title: RUN_LABELS[run.kind], sport: 'running',
-        minutes: minutesOf(run.targetDurationSec), distanceM: run.targetDistanceM,
+        minutes: minutesOf(run.targetDurationSec), distanceM: run.targetDistanceM, paceSecPerKm: null,
       });
     }
 

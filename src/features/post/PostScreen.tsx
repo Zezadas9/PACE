@@ -107,7 +107,7 @@ function PostEditor({ post, hideEnds, onHideEnds }: {
   const feedback = useFeedback();
   const { toast } = useUi();
   const navigate = useNavigate();
-  const { team, view } = useTeam();
+  const { team } = useTeam();
 
   const [format, setFormat] = useState<Format>('story');
   const [layout, setLayout] = useState<PostLayout>('art');
@@ -328,7 +328,7 @@ function PostEditor({ post, hideEnds, onHideEnds }: {
               <h2 className="t-h2">{t('Na equipa')}</h2>
               <p className="t-sm muted">
                 {team.code
-                  ? t('Só quem está em {0} vê, durante 30 dias.', view?.name ?? t('A tua equipa'))
+                  ? t('Só a tua equipa vê, durante 30 dias.')
                   : t('Com uma equipa, quem lá está vê os teus treinos aqui na PACE e pode dar-te força.')}
               </p>
             </div>

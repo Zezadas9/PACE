@@ -70,6 +70,10 @@ export function trackElevationGainM(track: ActivityTrackPoint[], thresholdM = 3)
 const GAP_MS = 60_000;
 const GAP_DISTANCE_M = 100;
 
+/** Houve caminho entre estes dois pontos, e ninguém o viu. */
+const isGap = (before: ActivityTrackPoint, after: ActivityTrackPoint): boolean => (
+  after.t - before.t >= GAP_MS && haversineM(before, after) >= GAP_DISTANCE_M);
+
 /**
  * Segundos em que se andou sem percurso.
  *
@@ -81,10 +85,49 @@ export function trackGapSec(track: ActivityTrackPoint[]): number {
   for (let i = 1; i < track.length; i += 1) {
     const before = track[i - 1]!;
     const after = track[i]!;
-    const ms = after.t - before.t;
-    if (ms >= GAP_MS && haversineM(before, after) >= GAP_DISTANCE_M) total += ms;
+    if (isGap(before, after)) total += after.t - before.t;
   }
   return Math.round(total / 1000);
+}
+
+/**
+ * O ritmo de cada quilómetro, em segundos, pela ordem em que se correram.
+ *
+ * O bocado que sobra no fim não conta, a não ser que lhe falte quase nada: quem
+ * correu 4,98 km lê "5,0 km", e espera ver cinco.
+ * Null no quilómetro em que o GPS falhou: não se sabe por onde se andou. E nada
+ * quando o percurso já não é o que ficou registado, porque alguém corrigiu a
+ * distância ou o tempo, ou porque ainda conta as pausas, como nos mais antigos.
+ */
+export function kmSplits(session: Pick<ActivitySession, 'track' | 'distanceM' | 'durationSec'>): Array<number | null> {
+  const { track, distanceM, durationSec } = session;
+  const last = track[track.length - 1];
+  if (!last || !distanceM || !durationSec || last.t / 1000 > durationSec + 5) return [];
+  if (Math.abs(trackDistanceM(track) - distanceM) > Math.max(20, distanceM * 0.01)) return [];
+
+  const splits: Array<number | null> = [];
+  let covered = 0;
+  let since = track[0]!.t;
+  let broken = false;
+  for (let i = 1; i < track.length; i += 1) {
+    const [before, after] = [track[i - 1]!, track[i]!];
+    const step = haversineM(before, after);
+    const gap = isGap(before, after);
+    broken ||= gap;
+    let used = 0;
+    while (covered + step - used >= 1000) {
+      used += 1000 - covered;
+      // O quilómetro acaba entre dois pontos: conta-se a parte do caminho que falta.
+      const at = before.t + (after.t - before.t) * (used / step);
+      splits.push(broken ? null : Math.round((at - since) / 1000));
+      since = at;
+      covered = 0;
+      broken = gap;
+    }
+    covered += step - used;
+  }
+  if (covered >= 950) splits.push(broken ? null : Math.round((last.t - since) / covered));
+  return splits.some((split) => split !== null) ? splits : [];
 }
 
 /** True when a new fix is far enough from the last to be movement, not noise. */

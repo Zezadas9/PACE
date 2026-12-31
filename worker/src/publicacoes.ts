@@ -10,6 +10,7 @@
  */
 
 import { z } from 'zod';
+import { emailConfigured, readEmail, sendEmail, type CorreioEnv } from './correio';
 import { code, label, MEMBER, TEAM, who, type Member, type Team } from './equipa';
 import {
   CHEERS, fileKey, forgetFiles, KEEP_SECONDS, POSTS, postsOf, type FileStore, type StoredPost,
@@ -19,7 +20,7 @@ import { readJson, type KvStore } from './kv';
 import { MESSAGE } from './mensagens';
 import { overDailyLimit, sha256 } from './uso';
 
-export interface PublicacoesEnv { PUSH?: KvStore }
+export interface PublicacoesEnv extends CorreioEnv { PUSH?: KvStore }
 
 export const POSTS_PER_DAY = 10;
 export const MAX_POSTS = 30;
@@ -55,6 +56,7 @@ const post = z.object({
   paceSecPerKm: amount(36_000),
   speedKmh: amount(200),
   elevationM: amount(20_000),
+  splits: z.array(amount(36_000)).min(2).max(100).nullable(),
   loadKg: amount(1_000_000),
   sets: amount(1000),
   reps: amount(100_000),
@@ -177,7 +179,7 @@ async function handleFile(
 /* --- Os pedidos ---------------------------------------------------------------------------------- */
 
 export async function handlePublicacoes(
-  request: Request, url: URL, env: PublicacoesEnv, cors: Record<string, string>, now = new Date(),
+  request: Request, url: URL, env: PublicacoesEnv, cors: Record<string, string>, now = new Date(), fetcher: typeof fetch = fetch,
 ): Promise<Response> {
   const store = env.PUSH;
   if (!store) return fail('not_configured', 503, cors);
@@ -252,17 +254,26 @@ export async function handlePublicacoes(
       if (await overDailyLimit(store, `denuncia:${clientIp(request)}`, REPORTS_PER_NETWORK, now)) {
         return fail('daily_limit', 429, cors);
       }
+      const lines = [
+        'Uma publicação foi denunciada.',
+        `Motivo: ${reason || 'não disse'}`,
+        `Título: ${String(found.post.title)}`,
+        `Texto: ${found.text || 'sem texto'}`,
+        `Ficheiros: ${found.files.map((file) => file.id).join(', ') || 'nenhum'}`,
+      ];
       await store.put(`${MESSAGE}${now.toISOString()}:${target.slice(0, 8)}`, JSON.stringify({
-        at: now.toISOString(), kind: 'mensagem', email: null, build: '', language: '', device: '', failure: null,
-        place: `denuncia ${teamId}:${author}:${target}`,
-        text: [
-          'Uma publicação foi denunciada.',
-          `Motivo: ${reason || 'não disse'}`,
-          `Título: ${String(found.post.title)}`,
-          `Texto: ${found.text || 'sem texto'}`,
-          `Ficheiros: ${found.files.map((file) => file.id).join(', ') || 'nenhum'}`,
-        ].join('\n'),
+        at: now.toISOString(), kind: 'denuncia', email: null, build: '', language: '', device: '', failure: null, place: '',
+        // É com isto que `npm run worker:mensagens` consegue apagar a publicação.
+        about: { team: teamId, author, post: target },
+        text: lines.join('\n'),
       }), { expirationTtl: REPORT_SECONDS });
+      // Já ficou guardada: o email só faz com que se veja mais cedo.
+      const to = readEmail(env.EMAIL_FROM);
+      if (emailConfigured(env) && to) {
+        await sendEmail(env, {
+          to, subject: 'PACE: uma denúncia', lines: [...lines, 'Para ver e apagar: npm run worker:mensagens'],
+        }, fetcher);
+      }
       return json({ ok: true }, 200, cors);
     }
 

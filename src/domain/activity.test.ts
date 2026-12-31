@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createActivityGoal, createActivitySession } from '../core/factories';
 import type { ActivitySession, ActivityTrackPoint } from '../core/types';
 import {
-  elapsedSec, goalProgress, goalWindow, haversineM, history, isRunning,
+  elapsedSec, goalProgress, goalWindow, haversineM, history, isRunning, kmSplits,
   metricsOf, paceSecPerKm, shouldRecordPoint, speedKmh, totals,
   trackDistanceM, trackElevationGainM, trackGapSec, weeklyBuckets,
 } from './activity';
@@ -357,5 +357,48 @@ describe('trackGapSec', () => {
     expect(trackGapSec([point(38.7, -9.1, 0), point(38.7001, -9.1, 600_000)])).toBe(0);
     expect(trackGapSec([point(38.7, -9.1, 0), point(38.7003, -9.1, 10_000)])).toBe(0);
     expect(trackGapSec([])).toBe(0);
+  });
+});
+
+describe('kmSplits', () => {
+  // Um ponto a cada 100 metros, para norte: cada passo leva os segundos que se pedirem.
+  const caminho = (steps: number[], stepM = 100): ActivityTrackPoint[] => {
+    let [t, lat] = [0, 38.7];
+    return [point(lat, -9.1, 0), ...steps.map((sec) => {
+      t += sec * 1000;
+      lat += stepM / 111_194.93;
+      return point(lat, -9.1, t);
+    })];
+  };
+  const corrida = (track: ActivityTrackPoint[], over: Partial<ActivitySession> = {}): ActivitySession => done({
+    track, distanceM: trackDistanceM(track), durationSec: track.at(-1)!.t / 1000, ...over,
+  });
+
+  it('mede cada quilómetro inteiro, e o bocado que sobra não conta', () => {
+    const track = caminho([...Array<number>(10).fill(30), ...Array<number>(10).fill(33), ...Array<number>(4).fill(20)]);
+    expect(kmSplits(corrida(track))).toEqual([300, 330]);
+  });
+
+  it('um quilómetro que acaba entre dois pontos leva só a parte dele', () => {
+    // De 300 em 300 metros: o primeiro acaba a um terço do quarto passo.
+    expect(kmSplits(corrida(caminho([45, 45, 45, 45, 55, 55, 55], 300)))).toEqual([150, 177]);
+  });
+
+  it('um último quilómetro a que quase não faltou nada também conta, com o ritmo que levava', () => {
+    // 1960 metros: o segundo quilómetro leva 960, a 3 segundos por cada 10 metros.
+    expect(kmSplits(corrida(caminho(Array<number>(98).fill(6), 20)))).toEqual([300, 300]);
+    expect(kmSplits(corrida(caminho(Array<number>(90).fill(6), 20)))).toEqual([300]);
+  });
+
+  it('o quilómetro em que o GPS falhou fica sem ritmo, e os outros não', () => {
+    const track = caminho([...Array<number>(15).fill(30), 400, ...Array<number>(14).fill(30)]);
+    expect(kmSplits(corrida(track))).toEqual([300, null, 300]);
+  });
+
+  it('não diz nada quando o percurso já não é o que ficou registado', () => {
+    const track = caminho(Array<number>(20).fill(30));
+    expect(kmSplits(corrida(track, { distanceM: 5000 }))).toEqual([]);
+    expect(kmSplits(corrida(track, { durationSec: 400 }))).toEqual([]);
+    expect(kmSplits(done({ distanceM: 5000 }))).toEqual([]);
   });
 });

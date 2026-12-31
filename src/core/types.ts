@@ -90,7 +90,7 @@ export type PaceMode = 'pace' | 'speed' | 'none';
 export interface ActivityTrackPoint {
   lat: number;
   lon: number;
-  /** Milliseconds since `startedAt`, so a track is self-contained. */
+  /** Milliseconds since `startedAt`, without the time spent paused. */
   t: number;
   altitudeM: number | null;
 }

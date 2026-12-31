@@ -93,7 +93,8 @@ export function recordPosition(
   const started = session.startedAt ? new Date(session.startedAt).getTime() : Date.now();
   const point: ActivityTrackPoint = {
     ...candidate,
-    t: Math.max(0, position.timestamp - started),
+    // Sem as pausas, para o ritmo de cada quilómetro não as contar como corrida.
+    t: Math.max(session.track.at(-1)?.t ?? 0, position.timestamp - started - session.pausedTotalSec * 1000),
     altitudeM: position.altitudeM,
   };
 

@@ -36,7 +36,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Para desenhar o percurso e medir a distância das tuas corridas e caminhadas.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>O iPhone pede-o para filmar. A PACE só usa imagens do vídeo, nunca o som.</string>
+	<string>O iPhone pede-o para filmar. Nos vídeos que publicas, o som vai com eles. Nos outros, a PACE só usa as imagens.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Para guardar nas tuas fotografias as imagens que partilhas da PACE.</string>
 	<key>UIApplicationSceneManifest</key>

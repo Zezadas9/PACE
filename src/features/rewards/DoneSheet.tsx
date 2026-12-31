@@ -31,6 +31,7 @@ export interface DoneInfo {
   sport: SportId;
   minutes: number | null;
   distanceM?: number | null;
+  paceSecPerKm?: number | null;
   /** O que se publica. */
   ref: DoneRef;
 }
@@ -67,6 +68,8 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
   );
   const distance = done.distanceM
     ? format.distance(done.distanceM, preferences.distanceUnit) : null;
+  const pace = distance && done.paceSecPerKm
+    ? format.pace(done.paceSecPerKm, preferences.distanceUnit) : null;
   const shown = missions.filter((mission) => mission.id === 'move' || mission.id === 'minutes');
 
   const publish = (): void => {
@@ -89,7 +92,7 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
         <div className="done-art"><GlyphMark glyph={glyphOfSport(done.sport)} size={104} /></div>
         <p className="t-h1">{done.title}</p>
         <p className="t-sm muted">
-          {[done.minutes ? timeText(done.minutes) : null, distance]
+          {[done.minutes ? timeText(done.minutes) : null, distance, pace]
             .filter(Boolean).join(' · ')}
         </p>
         <div className="done-lines">

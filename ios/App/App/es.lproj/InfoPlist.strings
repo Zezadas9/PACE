@@ -1,5 +1,5 @@
 "NSCameraUsageDescription" = "Para leer códigos de barras y hacer fotos de tus comidas, tu progreso o tu perfil.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Para dibujar la ruta y medir la distancia de tus carreras y caminatas.";
 "NSLocationWhenInUseUsageDescription" = "Para dibujar la ruta y medir la distancia de tus carreras y caminatas.";
-"NSMicrophoneUsageDescription" = "El iPhone lo pide para grabar vídeo. PACE solo usa imágenes del vídeo, nunca el sonido.";
+"NSMicrophoneUsageDescription" = "El iPhone lo pide para grabar vídeo. Los vídeos que publicas llevan su sonido. En los demás, PACE solo usa las imágenes.";
 "NSPhotoLibraryAddUsageDescription" = "Para guardar en tus fotos las imágenes que compartes desde PACE.";

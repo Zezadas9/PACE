@@ -13,7 +13,7 @@ import { glyphOfSport } from '../../ui/sportGlyph';
 import { tintOf, type Tint } from '../../ui/tints';
 import { locale, t } from '../../i18n';
 import { BODY_HEIGHT, BODY_WIDTH, cropOf, drawBody, sidesOf, type BodyLook } from './body';
-import { figuresOf, muscleNames, type Figure, type Units } from './words';
+import { figuresOf, muscleNames, splitText, type Figure, type Units } from './words';
 
 export const FORMATS = { story: [1080, 1920], post: [1080, 1350] } as const;
 export type Format = keyof typeof FORMATS;
@@ -352,6 +352,58 @@ function columns(ctx: CanvasRenderingContext2D, figures: readonly Figure[], ink:
   });
 }
 
+/**
+ * O ritmo de cada quilómetro: a barra maior é a do mais rápido, a cheio.
+ *
+ * O `y` é a linha de baixo. Devolve a altura que ocupou.
+ */
+function splitBars(
+  ctx: CanvasRenderingContext2D, splits: NonNullable<Post['splits']>, ink: Ink, x: number, y: number, width: number, tall: number,
+): number {
+  const known = splits.filter((split): split is number => split !== null);
+  const [fast, slow] = [Math.min(...known), Math.max(...known)];
+  const step = Math.min(150, width / splits.length);
+  const bar = step - Math.min(14, step * 0.24);
+  const floor = y - 36;
+  // Com muitos quilómetros os ritmos não cabem todos: fica só o do mais rápido.
+  ctx.font = text(26);
+  const widest = Math.max(...known.map((split) => ctx.measureText(splitText(split)).width));
+  const every = splits.length <= 21 ? 1 : 5;
+  const best = splits.indexOf(fast);
+  ctx.textAlign = 'center';
+  splits.forEach((split, index) => {
+    const middle = x + index * step + bar / 2;
+    const height = split === null ? 6 : tall * (slow === fast ? 0.8 : 0.35 + 0.65 * ((slow - split) / (slow - fast)));
+    ctx.save();
+    ctx.globalAlpha = split === null ? 0.35 : index === best ? 1 : 0.45;
+    ctx.fillStyle = split === null ? ink.main : ink.tint[0];
+    ctx.beginPath();
+    ctx.moveTo(middle - bar / 2, floor);
+    ctx.arcTo(middle - bar / 2, floor - height, middle, floor - height, Math.min(8, bar / 2, height));
+    ctx.arcTo(middle + bar / 2, floor - height, middle + bar / 2, floor, Math.min(8, bar / 2, height));
+    ctx.lineTo(middle + bar / 2, floor);
+    ctx.fill();
+    ctx.restore();
+    if (split !== null && (index === best || widest <= step - 4)) {
+      ctx.fillStyle = index === best ? ink.main : ink.soft;
+      ctx.font = text(26, index === best ? 800 : 600);
+      const half = ctx.measureText(splitText(split)).width / 2;
+      ctx.fillText(splitText(split), Math.max(x + half, Math.min(x + width - half, middle)), floor - height - 12);
+    }
+    if (index === 0 || (index + 1) % every === 0) {
+      ctx.fillStyle = ink.soft;
+      ctx.font = text(24);
+      ctx.fillText(String(index + 1), middle, y);
+    }
+  });
+  ctx.textAlign = 'left';
+  ctx.fillStyle = ink.soft;
+  ctx.font = text(30);
+  const title = floor - tall - 56;
+  ctx.fillText(t('Ritmo por km'), x, title);
+  return y - title + 30;
+}
+
 /** O número grande, com a unidade ao lado. */
 function hero(ctx: CanvasRenderingContext2D, figure: Figure, ink: Ink, x: number, y: number, max: number, size: number): number {
   const both = figure.value + (figure.unit ? ` ${figure.unit}` : '');
@@ -409,18 +461,21 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, { post, look, units, 
     // O cartaz: o número enche a largura, e o desenho fica por trás dele.
     const { lines, size: letters } = titleLines(ctx, post.title, inner, 104);
     const first = top + 76 + letters * 0.74;
+    // As barras leem-se mal com o percurso a passar-lhes por trás.
+    const floor = post.splits ? bottom - (rest.length > 0 ? 206 : 46) - (story ? 236 : 208) : bottom;
     ctx.fillStyle = ink.main;
     ctx.font = display(letters);
     lines.forEach((line, index) => ctx.fillText(line, pad, first + index * letters * 0.98));
     if (post.route || names.length > 0) {
       const from = first + (lines.length - 1) * letters * 0.98 + 40;
-      drawArt(ctx, post, ink, { x: 40, y: from, width: width - 80, height: (bottom - from) * 0.68 }, { bodies: 2, thick: 20, art });
+      drawArt(ctx, post, ink, { x: 40, y: from, width: width - 80, height: Math.min((bottom - from) * 0.68, floor - from) }, { bodies: 2, thick: 20, art });
     }
     let y = bottom - 46;
     if (rest.length > 0) {
       columns(ctx, rest, ink, pad, y, inner);
       y -= 160;
     }
+    if (post.splits) y -= splitBars(ctx, post.splits, ink, pad, y, inner, story ? 84 : 56) + 46;
     if (names.length > 0) {
       ctx.fillStyle = ink.soft;
       ctx.font = text(38);
@@ -432,13 +487,14 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, { post, look, units, 
       ctx.font = display(420);
       const natural = ctx.measureText(wide.value).width;
       const size = Math.min(story ? 520 : 440, Math.floor((420 * inner) / Math.max(1, natural)));
+      // Uma sombra separa o número do desenho que lhe passa por trás.
+      ctx.shadowColor = ink.backdropShade;
+      ctx.shadowBlur = 36;
       ctx.fillStyle = ink.tint[0];
       ctx.font = display(76);
       ctx.fillText(`${wide.unit ? `${wide.unit.toLocaleUpperCase(locale())} · ` : ''}${wide.label.toLocaleUpperCase(locale())}`, pad, y);
       ctx.fillStyle = ink.main;
       ctx.font = display(size);
-      // Uma sombra separa o número do desenho que lhe passa por trás.
-      ctx.shadowColor = ink.backdropShade;
       ctx.shadowBlur = 60;
       ctx.fillText(wide.value, pad - size * 0.02, y - 112);
     }
@@ -457,6 +513,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, { post, look, units, 
     columns(ctx, rest, ink, pad, y, inner);
     y -= 150;
   }
+  if (post.splits) y -= splitBars(ctx, post.splits, ink, pad, y, inner, story ? 84 : 56) + 46;
   const floor = y;
   if (phrase && !corner) {
     ctx.fillStyle = ink.soft;
@@ -466,7 +523,8 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, { post, look, units, 
   }
   if (main) y -= hero(ctx, main, ink, pad - 4, y, inner - side, corner ? 210 : 270) * 0.74 + 26;
   if (names.length > 0) {
-    ctx.fillStyle = ink.tint[0];
+    // Letra pequena e de cor não se lê por cima de uma fotografia.
+    ctx.fillStyle = ink.shadow ? ink.main : ink.tint[0];
     ctx.font = text(38, 700);
     ctx.fillText(namesThatFit(ctx, names, inner - side), pad, y);
     y -= 62;
@@ -532,6 +590,7 @@ export function describe(post: Post, units: Units): string {
   return [
     post.title,
     ...figuresOf(post, units).map((figure) => `${figure.label}: ${figure.value} ${figure.unit}`.trim()),
+    post.splits ? `${t('Ritmo por km')}: ${post.splits.map((split) => (split === null ? '—' : splitText(split))).join(', ')}` : null,
     muscleNames(post, 10).length > 0 ? t('Músculos: {0}', muscleNames(post, 10).join(', ')) : null,
   ].filter(Boolean).join('. ');
 }

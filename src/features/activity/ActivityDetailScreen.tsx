@@ -20,6 +20,7 @@ import { Button, Card } from '../../ui/primitives';
 import { Metric } from '../../ui/data';
 import { PageHeader } from '../../ui/page';
 import { RouteMap } from './RouteMap';
+import { SplitsCard } from './SplitsCard';
 import { GapNote } from './GapNote';
 import { ActivityForm } from './ActivityForm';
 import { useState } from 'react';
@@ -125,12 +126,12 @@ export function ActivityDetailScreen(): ReactElement {
             />
             <Metric
               label={t('Freq. cardíaca')}
-              value={session.avgHeartRate == null ? t('Não disponível') : String(session.avgHeartRate)}
+              value={session.avgHeartRate == null ? '—' : String(session.avgHeartRate)}
               suffix={session.avgHeartRate == null ? undefined : 'bpm'}
             />
             <Metric
               label={session.caloriesSource === 'estimated' ? t('Calorias (estimadas)') : t('Calorias')}
-              value={session.calories == null ? t('Não disponível') : format.number(session.calories, 0)}
+              value={session.calories == null ? '—' : format.number(session.calories, 0)}
               suffix={session.calories == null ? undefined : 'kcal'}
             />
           </div>
@@ -145,6 +146,8 @@ export function ActivityDetailScreen(): ReactElement {
             </p>
           ) : null}
         </Card>
+
+        {showPace ? <SplitsCard session={session} /> : null}
 
         {session.perceivedEffort != null || session.difficulty != null ? (
           <Card variant="quiet">

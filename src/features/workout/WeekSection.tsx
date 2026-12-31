@@ -7,7 +7,7 @@
 
 import { useMemo, useState, type ReactElement } from 'react';
 import type { DayKey } from '../../core/types';
-import { addDaysToKey, longDate, mediumDate, todayKey, weekdayShort } from '../../core/utils/date';
+import { addDaysToKey, longDate, mediumDate, todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
 import { workoutFacts, workoutKind } from '../../domain/sport';
 import { setWorkoutDay, trainingWeek, type DayTraining, type TrainingDay } from '../../services/trainingWeek';
@@ -77,7 +77,7 @@ function DayRow({ day, onOpen }: { day: TrainingDay; onOpen: () => void }): Reac
       onClick={onOpen}
     >
       <span className="train-date">
-        <b>{weekdayShort(day.date)}</b>
+        <b>{calendar().weekdaysShort[day.weekday]}</b>
         <span>{Number(day.date.slice(8))}</span>
       </span>
       <span className="train-items">
@@ -89,7 +89,9 @@ function DayRow({ day, onOpen }: { day: TrainingDay; onOpen: () => void }): Reac
               <span className="sub">{[
                 STATES[item.state],
                 item.distanceM ? format.distance(item.distanceM, distanceUnit) : null,
-                item.minutes ? `${item.minutes} min` : null,
+                // Numa corrida, a distância e o ritmo já dizem o tempo.
+                item.distanceM && item.paceSecPerKm ? format.pace(item.paceSecPerKm, distanceUnit)
+                  : item.minutes ? `${item.minutes} min` : null,
               ].filter(Boolean).join(' · ')}</span>
             </span>
             {item.state === 'done' ? <i><Icon name="check" /></i> : null}
@@ -124,9 +126,7 @@ function DaySheet({ day, onClose }: { day: TrainingDay; onClose: () => void }): 
               onChange={(on) => { setWorkoutDay(repos, workout, day.weekday, on); feedback.touch(); }}
             />
           ))}
-          <p className="t-sm muted">
-            {t('Vale para todas as semanas: {0}.', calendar().weekdays[day.weekday])}
-          </p>
+          <p className="t-sm muted">{t('O que escolheres aqui vale para todas as semanas.')}</p>
         </div>
       ) : <p className="t-sm muted">{t('Ainda não tens planos de treino. Cria o primeiro com o botão +.')}</p>}
     </Sheet>

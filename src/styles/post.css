@@ -46,6 +46,7 @@
   font-size: var(--fs-xs);
 }
 .post-swatch {
+  padding: 0;
   position: relative;
   display: grid;
   place-items: center;

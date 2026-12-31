@@ -239,11 +239,13 @@ export function ActivitySessionScreen(): ReactElement {
             }
             feedback.play('workout');
             const saved = repos.activitySessions.byId(session.id) ?? session;
+            const { paceMode, paceSecPerKm } = activity.metricsOf(saved);
             const done: DoneInfo = {
               title: ACTIVITY_LABELS[saved.type],
               sport: sportOfActivity(saved.type),
               minutes: saved.durationSec ? Math.max(1, Math.round(saved.durationSec / 60)) : null,
               distanceM: saved.distanceM,
+              paceSecPerKm: paceMode === 'pace' ? paceSecPerKm : null,
               ref: { kind: 'atividade', id: saved.id },
             };
             navigate(

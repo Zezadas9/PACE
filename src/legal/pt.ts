@@ -32,6 +32,7 @@ const texts: LegalTexts = {
             '**Procurar alimentos.** A palavra ou o código de barras vai para o Open Food Facts através do servidor da PACE, sem dizer quem pergunta.',
             '**Avisos, se os ligares.** O endereço que o teu telemóvel dá para os receber, a hora, o fuso horário e se já fechaste o dia.',
             '**Equipa, se entrares numa.** A tua alcunha, os dias em que fizeste alguma coisa e os km de cada dia. Quem está na equipa vê isto.',
+            '**Publicações na equipa, se as fizeres.** O título do treino, os números, os músculos, o desenho do percurso, o que escreveres e as fotografias e vídeos que juntares. O percurso vai sem mapa e sem coordenadas, e tu escolhes o que aparece. As fotografias e os vídeos vão sem o sítio onde foram tirados. Só quem está na equipa os vê.',
             '**Assinatura.** Um número ao acaso que identifica o telemóvel, o dia em que começou a experiência e o número da assinatura no Stripe. O cartão é escrito na página do Stripe, e a PACE nunca o vê.',
             '**Mensagens que nos mandas.** O que escreves, o teu email se o deixares, a versão da PACE, a língua, o ecrã, o tipo de telemóvel e, num problema, o que falhou.',
             '**Música.** Ao abrires uma playlist, o leitor é do Spotify, do YouTube ou da app de onde ela vem, e valem as regras deles.',
@@ -40,7 +41,7 @@ const texts: LegalTexts = {
         {
           title: 'Dados de saúde',
           body: [
-            'O peso, a alimentação, o sono e o treino podem dizer coisas sobre a tua saúde. Só saem do telemóvel com a tua autorização, quando crias uma conta ou ligas a IA, e podes voltar atrás quando quiseres.',
+            'O peso, a alimentação, o sono e o treino podem dizer coisas sobre a tua saúde. Só saem do telemóvel com a tua autorização, quando crias uma conta, ligas a IA ou publicas um treino, e podes voltar atrás quando quiseres.',
           ],
         },
         {
@@ -55,6 +56,7 @@ const texts: LegalTexts = {
             '**Conta e recuperação por email:** até as apagares.',
             '**Avisos:** até os desligares.',
             '**Equipa:** até saíres. Os teus km continuam no total da equipa, sem o teu nome.',
+            '**Publicações na equipa:** 30 dias, ou até as apagares ou saíres da equipa. Uma cópia do servidor pode demorar mais uns minutos a desaparecer.',
             '**Mensagens:** 90 dias no servidor. Se também chegarem ao nosso email, até o assunto ficar resolvido.',
             '**Contagens de uso:** 40 dias, no máximo.',
             '**Número ao acaso do telemóvel e dia da experiência:** ficam, para a semana de experiência não recomeçar.',
@@ -134,6 +136,7 @@ const texts: LegalTexts = {
           title: 'Usar com respeito',
           body: [
             'Não tentes entrar na conta de outra pessoa, não sobrecarregues o serviço, e não uses alcunhas que ofendam. Podemos fechar o acesso a quem o fizer.',
+            'Publica só o que é teu, e só mostra outras pessoas se elas concordarem. Não é permitido publicar ódio, assédio, nudez, violência ou qualquer coisa ilegal. Cada publicação tem um botão para a denunciar: lemos as denúncias, e podemos apagar a publicação e fechar o acesso a quem a fez.',
           ],
         },
         {
@@ -172,7 +175,7 @@ const texts: LegalTexts = {
         },
         {
           title: 'Equipa e avisos',
-          body: ['Sai da equipa em Perfil, Equipa, e desliga os avisos em Perfil, Notificações. O que o servidor guardava para isso é apagado nesse momento.'],
+          body: ['Sai da equipa em Perfil, Equipa, e desliga os avisos em Perfil, Notificações. O que o servidor guardava para isso é apagado nesse momento, com as tuas publicações.'],
         },
         {
           title: 'Assinatura',

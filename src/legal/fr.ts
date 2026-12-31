@@ -32,6 +32,7 @@ const texts: LegalTexts = {
             '**Recherche d’aliments.** Le mot ou le code-barres va chez Open Food Facts par le serveur de PACE, sans dire qui demande.',
             '**Notifications, si tu les actives.** L’adresse que ton téléphone donne pour les recevoir, l’heure, le fuseau horaire et si ta journée est bouclée.',
             '**Équipe, si tu en rejoins une.** Ton surnom, les jours où tu as fait quelque chose et les km de chaque jour. Toute l’équipe voit ça.',
+            '**Publications dans l’équipe, si tu en fais.** Le titre de l’entraînement, les chiffres, les muscles, le tracé du parcours, ce que tu écris et les photos et vidéos que tu ajoutes. Le parcours part sans carte ni coordonnées, et tu choisis ce qui s’affiche. Les photos et les vidéos partent sans le lieu où elles ont été prises. Seule l’équipe les voit.',
             '**Abonnement.** Un numéro au hasard qui identifie le téléphone, le jour où l’essai a commencé et le numéro de l’abonnement chez Stripe. La carte se saisit sur la page de Stripe, et PACE ne la voit jamais.',
             '**Messages que tu nous envoies.** Ce que tu écris, ton e-mail si tu le laisses, la version de PACE, la langue, l’écran, le type de téléphone et, en cas de problème, ce qui a échoué.',
             '**Musique.** Quand tu ouvres une playlist, le lecteur est celui de Spotify, de YouTube ou de l’app d’où elle vient, et ce sont leurs règles qui valent.',
@@ -40,7 +41,7 @@ const texts: LegalTexts = {
         {
           title: 'Données de santé',
           body: [
-            'Le poids, l’alimentation, le sommeil et l’entraînement peuvent dire des choses sur ta santé. Ils ne sortent du téléphone qu’avec ton accord, quand tu crées un compte ou que tu actives l’IA, et tu peux revenir en arrière quand tu veux.',
+            'Le poids, l’alimentation, le sommeil et l’entraînement peuvent dire des choses sur ta santé. Ils ne sortent du téléphone qu’avec ton accord, quand tu crées un compte, que tu actives l’IA ou que tu publies un entraînement, et tu peux revenir en arrière quand tu veux.',
           ],
         },
         {
@@ -55,6 +56,7 @@ const texts: LegalTexts = {
             '**Compte et récupération par e-mail :** jusqu’à ce que tu les supprimes.',
             '**Notifications :** jusqu’à ce que tu les désactives.',
             '**Équipe :** jusqu’à ce que tu la quittes. Tes km restent dans le total de l’équipe, sans ton nom.',
+            '**Publications dans l’équipe :** 30 jours, ou jusqu’à ce que tu les effaces ou que tu quittes l’équipe. Une copie sur le serveur peut mettre quelques minutes de plus à disparaître.',
             '**Messages :** 90 jours sur le serveur. S’ils arrivent aussi dans notre boîte mail, jusqu’à ce que la question soit réglée.',
             '**Compteurs d’utilisation :** 40 jours au plus.',
             '**Numéro au hasard du téléphone et jour de l’essai :** ils restent, pour que la semaine d’essai ne recommence pas.',
@@ -134,6 +136,7 @@ const texts: LegalTexts = {
           title: 'Du respect',
           body: [
             'N’essaie pas d’entrer dans le compte de quelqu’un d’autre, ne surcharge pas le service et n’utilise pas de surnoms blessants. Nous pouvons fermer l’accès en cas d’abus.',
+            'Publie seulement ce qui t’appartient, et ne montre d’autres personnes qu’avec leur accord. La haine, le harcèlement, la nudité, la violence et tout contenu illégal sont interdits. Chaque publication a un bouton pour la signaler : nous lisons les signalements, et nous pouvons effacer la publication et fermer l’accès à la personne qui l’a faite.',
           ],
         },
         {
@@ -172,7 +175,7 @@ const texts: LegalTexts = {
         },
         {
           title: 'Équipe et notifications',
-          body: ['Quitte l’équipe dans Profil, Équipe, et désactive les notifications dans Profil, Notifications. Ce que le serveur gardait pour ça est effacé à ce moment-là.'],
+          body: ['Quitte l’équipe dans Profil, Équipe, et désactive les notifications dans Profil, Notifications. Ce que le serveur gardait pour ça est effacé à ce moment-là, avec tes publications.'],
         },
         {
           title: 'Abonnement',

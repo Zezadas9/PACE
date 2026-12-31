@@ -199,6 +199,31 @@ menu de partilha do sistema (`SharePort`), onde aparecem o Instagram e o resto.
 Não passa por servidor nenhum, e leva só o feito e os números dele: nunca o nome,
 o peso nem o percurso. Sem menu de partilha, guarda a imagem.
 
+### Publicar
+
+Um treino ou uma atividade publica-se ao acabar, no histórico ou no detalhe
+(`features/post/`, no ecrã `/publicar/<treino|atividade>/<id>`). O post leva os
+músculos trabalhados e a carga total, ou o desenho do percurso e os km, sobre um fundo
+à escolha ou sobre fotografias e vídeos. Sai para o menu de partilha do telemóvel, para
+os ficheiros, ou para a equipa.
+
+- **Uma corrida ou uma caminhada com GPS** leva também o ritmo de cada quilómetro
+  (`kmSplits`, em `src/domain/activity.ts`), que se vê ainda no detalhe da atividade. O
+  quilómetro em que o GPS falhou fica sem ritmo.
+- **O que vai é o que se vê** (`src/domain/post.ts`). O percurso vai em desenho, sem
+  mapa nem coordenadas, e dá para lhe cortar o princípio e o fim.
+- **As fotografias e os vídeos são sempre feitos de novo no telemóvel**, e por isso
+  perdem o sítio onde foram tirados. Um vídeo fica com 30 segundos, no máximo.
+- **Nem todos os telemóveis fazem vídeos.** Quando não dá, a app diz e propõe uma
+  fotografia. O vídeo é feito com a `mediabunny` (MPL 2.0) e as letras são a Barlow
+  Condensed (OFL 1.1).
+
+### A semana na aba dos treinos
+
+`services/trainingWeek.ts` junta o que se fez, os planos com dia marcado e o plano de
+corrida: cada dia mostra o treino feito, por fazer ou que ficou por fazer. Tocar num dia
+deixa escolher os treinos desse dia da semana, e a escolha vale para todas.
+
 ### O teu mês
 
 No fim de cada mês, `services/month.ts` junta o que se fez numa história de poucas
@@ -1088,8 +1113,8 @@ Sem o email configurado, `/health` diz `recovery: false` e a aplicação não a 
 (`src/app/ErrorBoundary.tsx`). A barra de baixo continua a funcionar. "Enviar o
 problema" só envia depois de se tocar, e mostra antes tudo o que vai.
 
-**As mensagens** (Perfil, Ajuda, Escrever à PACE) e os problemas ficam 90 dias no
-KV, e chegam também por email se estiver configurado. Leem-se e apagam-se com:
+**As mensagens** (Perfil, Ajuda, Escrever à PACE), os problemas e as denúncias ficam 90
+dias no KV, e chegam também por email se estiver configurado. Leem-se e apagam-se com:
 
 ```bash
 npm run worker:mensagens
@@ -1145,6 +1170,11 @@ deu. Sem os avisos ligados, o toque vê-se ao abrir a PACE.
 **Com conta em dois telemóveis**, os dias só se entregam depois de os dois se
 juntarem (`src/services/team.ts`): entregar antes apagava da equipa o treino feito
 no outro. Da cópia de segurança a senha da equipa fica de fora.
+
+**As publicações** (`worker/src/publicacoes.ts`) só as vê quem está na equipa, e
+apagam-se sozinhas ao fim de 30 dias, ou quando se sai. São até 10 por dia e 4
+ficheiros em cada uma. Qualquer pessoa as pode denunciar: deixa de as ver, e a denúncia
+aparece em `npm run worker:mensagens`, que pergunta se é para apagar a publicação.
 
 As equipas vivem no KV `PUSH`, com as contas e as subscrições. Cada pessoa tem a
 sua chave e só ela a escreve; de resto só se escreve quando alguma coisa muda.

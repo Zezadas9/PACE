@@ -69,7 +69,7 @@ const treino = (over: object = {}): object => ({
   id: numero(1), text: 'Custou, mas foi.', look: { layout: 'art', backdrop: 'night' }, files: [],
   post: {
     kind: 'workout', sport: 'strength', title: 'Pernas', date: HOJE, durationSec: 3600, distanceM: null,
-    paceSecPerKm: null, speedKmh: null, elevationM: null, loadKg: 7840, sets: 18, reps: 160,
+    paceSecPerKm: null, speedKmh: null, elevationM: null, splits: null, loadKg: 7840, sets: 18, reps: 160,
     muscles: { quads: 1, glutes: 0.8 }, route: null,
   },
   ...over,
@@ -194,7 +194,28 @@ describe('força, apagar, sair e denunciar', () => {
     expect(chave).toMatch(/^mensagem:[0-9TZ:.-]+:[0-9a-f]{8}$/);
     expect(String(texto)).toContain('Ofende');
     expect(String(texto)).toContain('Custou, mas foi.');
+    expect(JSON.parse(String(texto))).toMatchObject({ kind: 'denuncia', about: { team: code, author: rita, post: numero(1) } });
     expect((await call('denunciar', 2, { author: rita, post: numero(9), reason: '' })).status).toBe(404);
+  });
+
+  it('com o email ligado, a denúncia também chega por lá', async () => {
+    await call('publicar', 1, treino());
+    const enviados: string[] = [];
+    const carteiro = (async (_: unknown, init?: RequestInit) => {
+      enviados.push(String(init?.body));
+      return new Response('{}', { status: 201 });
+    }) as typeof fetch;
+    const url = new URL('https://worker.dev/api/publicacoes/denunciar');
+    const pedido = new Request(url, {
+      method: 'POST', body: JSON.stringify({ ...pessoa(2), code, author: rita, post: numero(1), reason: 'Ofende' }),
+    });
+    const env = { PUSH: store, EMAIL_API_KEY: 'chave', EMAIL_FROM: 'pace@exemplo.pt' };
+    expect((await handlePublicacoes(pedido, url, env, {}, agora(), carteiro)).status).toBe(200);
+    expect(enviados).toHaveLength(1);
+    expect(enviados[0]).toContain('Custou, mas foi.');
+    // Quem denunciou não vai no email, nem o código da equipa.
+    expect(enviados[0]).not.toContain(pessoa(2).member);
+    expect(enviados[0]).not.toContain(code);
   });
 });
 

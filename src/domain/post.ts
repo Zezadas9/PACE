@@ -12,7 +12,7 @@ import type {
   ActivitySession, ActivityTrackPoint, DayKey, Exercise, MuscleGroup, Workout, WorkoutBlock, WorkoutSession,
 } from '../core/types';
 import { ACTIVITY_LABELS } from '../core/constants';
-import { haversineM, metricsOf } from './activity';
+import { haversineM, kmSplits, metricsOf } from './activity';
 import { moveFor, ZONE_LABELS } from './moves/catalog';
 import type { Zone } from './moves/rig';
 import { SPORT_LABELS, sportOf, type SportId } from './sport';
@@ -35,6 +35,8 @@ export interface Post {
   paceSecPerKm: number | null;
   speedKmh: number | null;
   elevationM: number | null;
+  /** Os segundos de cada quilómetro. Null no que o GPS não viu, e em tudo quando não há dois. */
+  splits: ReadonlyArray<number | null> | null;
   loadKg: number | null;
   sets: number | null;
   reps: number | null;
@@ -43,7 +45,7 @@ export interface Post {
 }
 
 /** O que a pessoa pode tirar da publicação. */
-export type PostPart = 'route' | 'muscles' | 'load' | 'distance' | 'duration' | 'pace' | 'elevation' | 'sets';
+export type PostPart = 'route' | 'muscles' | 'load' | 'distance' | 'duration' | 'pace' | 'splits' | 'elevation' | 'sets';
 
 /** O desenho grande ao meio, encostado a um canto, ou só o número. */
 export type PostLayout = 'art' | 'corner' | 'number';
@@ -172,6 +174,9 @@ export function routeShape(track: readonly ActivityTrackPoint[], hideM = HIDDEN_
 
 /* --- A publicação ------------------------------------------------------------------------ */
 
+/** Um quilómetro sozinho já é o ritmo todo, e mais do que isto não cabe num desenho. */
+const MAX_SPLITS = 100;
+
 const positive = (value: number | null | undefined): number | null => (value && value > 0 ? value : null);
 
 export function postOfWorkout(
@@ -189,6 +194,7 @@ export function postOfWorkout(
     paceSecPerKm: null,
     speedKmh: null,
     elevationM: null,
+    splits: null,
     loadKg: positive(training.sessionVolumeKg(session, workout)),
     sets: positive(setsCompleted),
     reps: positive(training.sessionReps(session, workout)),
@@ -199,6 +205,7 @@ export function postOfWorkout(
 
 export function postOfActivity(session: ActivitySession, sport: SportId, hideM = HIDDEN_ENDS_M): Post {
   const metrics = metricsOf(session);
+  const splits = metrics.paceMode === 'pace' ? kmSplits(session) : [];
   return {
     kind: 'activity',
     sport,
@@ -209,6 +216,7 @@ export function postOfActivity(session: ActivitySession, sport: SportId, hideM =
     paceSecPerKm: metrics.paceMode === 'pace' && metrics.distanceM ? positive(metrics.paceSecPerKm) : null,
     speedKmh: metrics.paceMode === 'speed' && metrics.distanceM ? positive(metrics.speedKmh) : null,
     elevationM: positive(metrics.elevationGainM),
+    splits: splits.length >= 2 && splits.length <= MAX_SPLITS ? splits : null,
     loadKg: null,
     sets: null,
     reps: null,
@@ -226,6 +234,7 @@ export function partsOf(post: Post): PostPart[] {
     distance: post.distanceM !== null,
     duration: post.durationSec !== null,
     pace: post.paceSecPerKm !== null || post.speedKmh !== null,
+    splits: post.splits !== null,
     elevation: post.elevationM !== null,
     sets: post.sets !== null,
   };
@@ -244,6 +253,7 @@ export function without(post: Post, hidden: ReadonlySet<PostPart>): Post {
     durationSec: drop('duration', post.durationSec, null),
     paceSecPerKm: drop('pace', post.paceSecPerKm, null),
     speedKmh: drop('pace', post.speedKmh, null),
+    splits: drop('splits', post.splits, null),
     elevationM: drop('elevation', post.elevationM, null),
     sets: drop('sets', post.sets, null),
     reps: drop('sets', post.reps, null),
@@ -271,6 +281,8 @@ export function readTeamPost(raw: unknown): TeamPost | null {
   const route = Array.isArray(post.route) && post.route.length > 1
     && post.route.every((point) => Array.isArray(point) && point.length === 2 && point.every((at) => typeof at === 'number'))
     ? post.route as unknown as RouteShape : null;
+  const splits = Array.isArray(post.splits) && post.splits.length >= 2 && post.splits.length <= MAX_SPLITS
+    ? post.splits.map(numberOf) : null;
   const files = (Array.isArray(entry.files) ? entry.files : []).map(record)
     .filter((file) => textOf(file.id) !== '')
     .map((file) => ({ id: textOf(file.id), width: numberOf(file.width) || 1, height: numberOf(file.height) || 1 }));
@@ -298,6 +310,7 @@ export function readTeamPost(raw: unknown): TeamPost | null {
       paceSecPerKm: numberOf(post.paceSecPerKm),
       speedKmh: numberOf(post.speedKmh),
       elevationM: numberOf(post.elevationM),
+      splits,
       loadKg: numberOf(post.loadKg),
       sets: numberOf(post.sets),
       reps: numberOf(post.reps),

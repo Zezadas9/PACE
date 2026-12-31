@@ -32,6 +32,7 @@ const texts: LegalTexts = {
             '**Food search.** The word or barcode goes to Open Food Facts through the PACE server, without saying who is asking.',
             '**Notifications, if you turn them on.** The address your phone gives for receiving them, the time, the time zone and whether you’ve closed your day.',
             '**Team, if you join one.** Your nickname, the days you did something and the km for each day. Everyone in the team can see this.',
+            '**Team posts, if you make any.** The workout title, the numbers, the muscles, the outline of your route, what you write and the photos and videos you add. The route goes without a map or coordinates, and you choose what shows. Photos and videos go without the place where they were taken. Only people in the team can see them.',
             '**Subscription.** A random number that identifies the phone, the day your trial started and your subscription number at Stripe. You enter your card on Stripe’s page, and PACE never sees it.',
             '**Messages you send us.** What you write, your email if you leave it, the PACE version, the language, the screen, the type of phone and, for a problem, what failed.',
             '**Music.** When you open a playlist, the player belongs to Spotify, YouTube or the app it comes from, and their rules apply.',
@@ -40,7 +41,7 @@ const texts: LegalTexts = {
         {
           title: 'Health data',
           body: [
-            'Your weight, food, sleep and training can say things about your health. They only leave your phone with your permission, when you create an account or turn on the AI, and you can change your mind whenever you like.',
+            'Your weight, food, sleep and training can say things about your health. They only leave your phone with your permission, when you create an account, turn on the AI or post a workout, and you can change your mind whenever you like.',
           ],
         },
         {
@@ -55,6 +56,7 @@ const texts: LegalTexts = {
             '**Account and email recovery:** until you delete them.',
             '**Notifications:** until you turn them off.',
             '**Team:** until you leave. Your km stay in the team total, without your name.',
+            '**Team posts:** 30 days, or until you delete them or leave the team. A copy on the server may take a few more minutes to disappear.',
             '**Messages:** 90 days on the server. If they also reach our email, until the matter is settled.',
             '**Usage counts:** 40 days at most.',
             '**The phone’s random number and trial date:** kept, so the trial week can’t restart.',
@@ -134,6 +136,7 @@ const texts: LegalTexts = {
           title: 'Be respectful',
           body: [
             'Don’t try to get into someone else’s account, don’t overload the service, and don’t use offensive nicknames. We may close access to anyone who does.',
+            'Only post what is yours, and only show other people if they agree. Hate, harassment, nudity, violence and anything illegal are not allowed. Every post has a button to report it: we read the reports, and we may delete the post and close access to whoever made it.',
           ],
         },
         {
@@ -172,7 +175,7 @@ const texts: LegalTexts = {
         },
         {
           title: 'Team and notifications',
-          body: ['Leave the team in Profile, Team, and turn off notifications in Profile, Notifications. What the server kept for them is deleted right then.'],
+          body: ['Leave the team in Profile, Team, and turn off notifications in Profile, Notifications. What the server kept for them is deleted right then, along with your posts.'],
         },
         {
           title: 'Subscription',

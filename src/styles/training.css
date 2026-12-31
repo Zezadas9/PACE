@@ -181,6 +181,19 @@
   transition: height var(--d-slow) var(--ease-out);
 }
 
+/* --- O ritmo de cada quilómetro --------------------------------------------------- */
+
+.splits { display: grid; gap: var(--s-2); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.splits li {
+  display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: var(--s-3);
+  font-size: var(--fs-sm); color: var(--c-ink-2);
+}
+.splits i { height: 0.6rem; border-radius: var(--r-full); background: var(--c-surface-3); overflow: hidden; }
+.splits b { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--c-accent) 55%, transparent); }
+.splits li[data-best='true'] { color: var(--c-ink); font-weight: var(--fw-semi); }
+.splits li[data-best='true'] b { background: var(--c-accent); }
+.splits + p { margin-top: var(--s-3); }
+
 /* --- Sparkline -------------------------------------------------------------------- */
 
 .spark {

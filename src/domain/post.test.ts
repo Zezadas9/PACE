@@ -105,6 +105,22 @@ describe('a publicação', () => {
     expect(ride).toMatchObject({ paceSecPerKm: null, speedKmh: 12 });
   });
 
+  it('uma corrida com GPS traz o ritmo de cada quilómetro, e dá para o esconder', () => {
+    // Um ponto a cada 100 metros, para norte: 25 segundos cada um, e depois 30.
+    let t = 0;
+    const track = Array.from({ length: 24 }, (_, index) => {
+      if (index > 0) t += index <= 10 ? 25_000 : 30_000;
+      return { lat: 38.7 + (index * 100.01) / 111_194.93, lon: -9.1, t, altitudeM: null };
+    });
+    const base = { startedAt: '2026-12-31T10:00:00Z', endedAt: '2026-12-31T10:12:00Z', durationSec: t / 1000, distanceM: 2300, track };
+    const run = postOfActivity(createActivitySession({ ...base, type: 'run' }), 'running');
+    expect(run.splits).toEqual([250, 300]);
+    expect(partsOf(run)).toContain('splits');
+    expect(without(run, new Set(['splits'])).splits).toBeNull();
+    // De bicicleta conta-se a velocidade.
+    expect(postOfActivity(createActivitySession({ ...base, type: 'ride' }), 'cycling').splits).toBeNull();
+  });
+
   it('o que se esconde deixa mesmo de lá estar', () => {
     const post = without(postOfWorkout(session, plan, [bench, squat]), new Set(['muscles', 'load', 'sets']));
     expect(post).toMatchObject({ muscles: {}, loadKg: null, sets: null, reps: null, durationSec: 3600 });

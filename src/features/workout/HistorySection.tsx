@@ -14,10 +14,9 @@ import { mediumDate } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
 import * as training from '../../domain/training';
 import { useApp, usePreferences, useStoreVersion } from '../../app/providers/appContext';
-import { Card, SectionHeader } from '../../ui/primitives';
+import { Card, IconButton, SectionHeader } from '../../ui/primitives';
 import { EmptyState, Row, Rows } from '../../ui/data';
 import { Segmented } from '../../ui/form';
-import { Icon } from '../../ui/Icon';
 import { workoutGlyph } from '../../ui/sportGlyph';
 import { t, tx } from '../../i18n';
 
@@ -87,12 +86,12 @@ export function HistorySection(): ReactElement {
                   ].filter(Boolean).join(' · ')}
                   trail={row.session.perceivedEffort ? t('RPE {0}', row.session.perceivedEffort) : null}
                 />
-                <button
-                  type="button" className="workout-play" aria-label={t('Publicar {0}', row.title)}
-                  onClick={() => void navigate(`${POST_PATH}/treino/${row.session.id}`)}
-                >
-                  <Icon name="upload" />
-                </button>
+                <span className="workout-post">
+                  <IconButton
+                    icon="upload" label={t('Publicar {0}', row.title)}
+                    onClick={() => void navigate(`${POST_PATH}/treino/${row.session.id}`)}
+                  />
+                </span>
                 </div>
               ))}
             </Rows>
