@@ -1,17 +1,17 @@
 /**
  * Experimenta a app num Android ligado pelo adb, simulado ou não.
  *
- *   node tools/apps/android.mjs <app.apk> <dados.json> <pasta das capturas>
+ *   node tools/apps/android.mjs <app.apk> <dados.json> <pasta das capturas> [<lojas.apk>]
  *
- * Apaga os dados da PACE que lá estiverem. Só funciona com a app de teste: a das
- * lojas não deixa espreitar para dentro.
+ * Apaga os dados da PACE que lá estiverem. Só mexe na app de teste: a das lojas não
+ * deixa espreitar para dentro, e dessa vê-se só se abre por cima da outra.
  */
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { begin, connect, until, wait } from './page.mjs';
 
-const [apk, demoFile, folder] = process.argv.slice(2);
+const [apk, demoFile, folder, storeApk] = process.argv.slice(2);
 const APP = 'io.github.zezadas9.pace';
 const PORT = 9222;
 mkdirSync(folder, { recursive: true });
@@ -136,8 +136,9 @@ await check('nada fica por baixo das barras do telemóvel', async () => {
 });
 
 await check('o botão de voltar anda para trás e, no fim, sai', async () => {
-  await page.go('#/perfil');
-  await page.go('#/ajuda');
+  await page.click('Perfil');
+  await page.click('Escrever à PACE');
+  await until('abrir a ajuda', async () => (await page.route()) === '#/ajuda', 5000);
   shell('input keyevent KEYCODE_BACK');
   await until('voltar ao perfil', async () => (await page.route()) === '#/perfil', 5000);
   shell('input keyevent KEYCODE_BACK');
@@ -202,8 +203,20 @@ await check('há vozes para guiar a sessão', () => page.run(`(async () => {
 })()`));
 
 stop();
-const real = [...new Set(problems)].filter((text) => !/ERR_|Failed to (load|fetch)|CORS/.test(text));
+// O servidor só responde às apps depois de o publicarem com as origens delas. E o
+// Capacitor escreve como erro cada ficheiro que se procura e ainda não existe.
+const real = [...new Set(problems)].filter((text) => !/ERR_|Failed to (load|fetch)|CORS|OS-PLUG-FILE-0008/.test(text));
 await check('sem erros na página', () => expect(real.length === 0, real.join(' | ').slice(0, 900)));
+
+if (storeApk) {
+  await check('a versão das lojas abre por cima desta, com os dados', async () => {
+    adb('install', '-r', storeApk);
+    shell(`am start -W -n ${APP}/.MainActivity`);
+    await wait(12_000);
+    shot('08-versao-das-lojas');
+    return expect(shell(`pidof ${APP} || true`).trim(), 'fechou-se sozinha');
+  });
+}
 
 console.log(failed === 0 ? 'Tudo certo.' : `${failed} por resolver.`);
 process.exit(failed === 0 ? 0 : 1);

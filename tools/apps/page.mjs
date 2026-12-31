@@ -60,7 +60,9 @@ export async function connect(port) {
     } else if (method === 'Runtime.exceptionThrown') {
       problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
     } else if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
-      problems.push(params.args.map((arg) => arg.value ?? arg.description).join(' '));
+      problems.push(params.args.map(({ value, preview, description }) => (
+        value ?? preview?.properties.map((one) => `${one.name}: ${one.value}`).join(', ') ?? description
+      )).join(' '));
     }
   };
   // Com a ligação cortada, quem estava à espera tem de o saber.
