@@ -73,7 +73,7 @@ export function carry(
       ...place('Link', carried.links.length, again.length),
     ];
     if (places.length > 0) {
-      carried.notes.set(id, `[O que foi junto a esta mensagem vem outra vez com a última: ${places.join(' e ')}.]`);
+      carried.notes.set(id, `[O que foi junto a esta mensagem continua disponível: ${places.join(' e ')}.]`);
     }
     carried.parts.push(...parts);
     carried.links.push(...again);

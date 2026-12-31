@@ -586,7 +586,12 @@ seguir, porque o modelo não se lembra de nada de um pedido para o outro.
 Documentos e links voltam enquanto a mensagem deles for uma das últimas 10; das
 fotografias, só as últimas, e só se não vierem outras. Ficam guardados no
 telemóvel, em IndexedDB, fora da conta e da cópia de segurança, e apagam-se com
-a conversa. Cada pergunta volta a pagar a leitura do que leva.
+a conversa.
+
+Uma leitura repetida custa pouco: o Worker põe os documentos à frente de tudo e
+sempre pela mesma ordem, e a Anthropic guarda uns 5 minutos o que já leu. Quem
+pergunta outra vez dentro desse tempo paga cerca de um décimo pelo ficheiro. As
+fotografias vão junto da pergunta e não se guardam.
 
 ### Links para a IA
 

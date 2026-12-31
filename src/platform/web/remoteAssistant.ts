@@ -269,6 +269,7 @@ export class RemoteAssistantPort implements AssistantPort {
           history: request.history ?? [],
           week: request.week,
           links: request.links ?? [],
+          carried: request.carried ?? 0,
           account: accountCredentials(),
         }, request.attachments ?? []),
       });

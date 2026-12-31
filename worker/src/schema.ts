@@ -143,8 +143,10 @@ export const requestSchema = z.object({
     lines: z.array(z.string().max(300)).max(80),
     previous: z.array(z.string().max(300)).max(80),
   }).nullable().default(null),
-  /** Os anexos desta mensagem, por ordem. */
+  /** Os anexos das mensagens anteriores que ainda contam, e depois os desta. */
   attachments: z.array(attachmentSchema).max(MAX_ATTACHMENTS).default([]),
+  /** Quantos deles, a contar do primeiro, já vinham de mensagens anteriores. */
+  carried: z.number().int().min(0).max(MAX_ATTACHMENTS).default(0),
   /**
    * O formato antigo, de um anexo so. Fica aceite porque uma aplicacao
    * instalada so se atualiza quando e aberta, e ate la continua a falar assim.

@@ -320,6 +320,7 @@ export async function ask(
     context: buildContext(repos, preferences),
     history: compactHistory(previousMessages, carried.notes),
     attachments: [...carried.parts, ...attachments],
+    carried: carried.parts.length,
     links: [...carried.links, ...links],
   }, { parts: attachments, links });
 }

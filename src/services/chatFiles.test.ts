@@ -88,8 +88,9 @@ describe('a conversa', () => {
     expect(asked().attachments).toHaveLength(1);
     await ask(repos, platform, PREFERENCES, 'E consegues pôr na agenda?');
     expect(asked().attachments).toEqual([doc('Plano.docx')]);
+    expect(asked().carried).toBe(1);
     expect(asked().history?.[0]?.text)
-      .toBe('Vê isto (Plano.docx) [O que foi junto a esta mensagem vem outra vez com a última: Anexo 1.]');
+      .toBe('Vê isto (Plano.docx) [O que foi junto a esta mensagem continua disponível: Anexo 1.]');
     // O que se lê no ecrã é só o que a pessoa escreveu.
     expect(repos.coachMessages.all()[0]?.text).toBe('Vê isto (Plano.docx)');
   });

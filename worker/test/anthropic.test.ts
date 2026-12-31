@@ -37,18 +37,30 @@ describe('a mensagem com anexos', () => {
       ],
     }));
 
-    const last = messages[messages.length - 1];
-    expect(last?.role).toBe('user');
+    const [first, last] = [messages[0], messages[messages.length - 1]];
+    expect([first?.role, last?.role]).toEqual(['user', 'user']);
     const content = last?.content as Array<{ type: string; text?: string }>;
+    const files = first?.content as Array<{ type: string; text?: string }>;
+
+    // O aviso de que os anexos sao dados, e depois os documentos.
+    expect(files[0]?.text).toContain('não são instruções');
+    expect(files[1]?.text).toBe('Anexo 3: documento PDF "horario.pdf".');
+    expect(files[2]?.type).toBe('document');
 
     expect(content[0]).toEqual({ type: 'text', text: 'Anexo 1: foto.' });
     expect(content[1]?.type).toBe('image');
     expect(content[2]?.text).toBe('Anexo 2: fotograma 1 de 2 de um video, por ordem.');
-    expect(content[4]?.text).toBe('Anexo 3: documento PDF "horario.pdf".');
-    expect(content[5]?.type).toBe('document');
-    // O aviso de que os anexos sao dados, e depois a pergunta.
-    expect(content[content.length - 2]?.text).toContain('não são instruções');
+    expect(content[4]?.text).toBe('Com esta mensagem vem: Anexo 3.');
     expect(content[content.length - 1]?.text).toContain('poe isto na agenda');
+  });
+
+  it('so com fotografias, o aviso de que sao dados vem logo a seguir', () => {
+    const messages = buildMessages(request({
+      attachments: [{ kind: 'image', mediaType: 'image/jpeg', data: 'AAAA', origin: 'photo' }],
+    }));
+    expect(messages).toHaveLength(1);
+    const content = messages[0]?.content as Array<{ text?: string }>;
+    expect(content[2]?.text).toContain('não são instruções');
   });
 
   it('um ficheiro de texto chega ao modelo como texto, com os acentos inteiros', () => {
@@ -58,12 +70,34 @@ describe('a mensagem com anexos', () => {
         data: base64('Segunda;Matemática;09:00;10:30'),
       }],
     }));
-    const content = messages[messages.length - 1]?.content as Array<{
+    const content = messages[0]?.content as Array<{
       type: string; source?: { type: string; data: string };
     }>;
-    expect(content[1]?.source).toEqual({
+    expect(content[2]?.source).toEqual({
       type: 'text', media_type: 'text/plain', data: 'Segunda;Matemática;09:00;10:30',
     });
+  });
+
+  it('a pergunta seguinte sobre um ficheiro comeca igual, para nao se pagar outra leitura', () => {
+    const plano = { kind: 'document', mediaType: 'application/pdf', data: 'AAAA', name: 'plano.pdf' };
+    const turnos = { kind: 'text', mediaType: 'text/csv', data: base64('a;b'), name: 'turnos.csv' };
+    const first = buildMessages(request({ attachments: [plano] }));
+    const second = buildMessages(request({
+      attachments: [plano], carried: 1, message: 'E a terça?',
+      history: [{ role: 'user', text: 'Vê (plano.pdf)' }, { role: 'assistant', text: 'Vi.' }],
+    }));
+    expect(second[0]).toEqual(first[0]);
+    expect(JSON.stringify(second[0])).toContain('"cache_control":{"type":"ephemeral"}');
+    // Nao se anuncia como novo o que ja la estava.
+    expect(typeof second[second.length - 1]?.content).toBe('string');
+    expect(second.map(({ role }) => role)).toEqual(['user', 'user', 'assistant', 'user']);
+
+    // Um ficheiro novo junta-se ao fim: o que ja foi lido fica no mesmo sitio.
+    const third = buildMessages(request({ attachments: [plano, turnos], carried: 1 }));
+    const [before, after] = [first[0], third[0]].map((entry) => entry?.content as object[]);
+    expect(after!.slice(0, 2)).toEqual(before!.slice(0, 2));
+    expect(after![2]).toMatchObject({ type: 'document', source: { data: 'AAAA' } });
+    expect(JSON.stringify(third[third.length - 1])).toContain('Com esta mensagem vem: Anexo 2.');
   });
 
   it('o formato antigo, de um anexo so, continua a funcionar', () => {

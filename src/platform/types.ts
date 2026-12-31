@@ -304,6 +304,8 @@ export interface AssistantRequest {
    * de 4 MB da camara nao atravessa a rede.
    */
   attachments?: AssistantAttachment[];
+  /** Quantos deles, a contar do primeiro, já vinham de mensagens anteriores. */
+  carried?: number;
   /** Os links da mensagem. Quem os abre e o servidor: o browser nao pode. */
   links?: string[];
   /** A semana a resumir. So na Max, e nao gasta perguntas. */
