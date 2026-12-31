@@ -9,7 +9,7 @@
 import { type ReactElement, type ReactNode } from 'react';
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import {
-  BODY_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, PRIVACY_PATH, STARTER_PATH,
+  BODY_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, POST_PATH, PRIVACY_PATH, STARTER_PATH,
   SUBSCRIPTION_PATH, TEAM_PATH, TERMS_PATH,
 } from '../core/constants';
 import { AppFrame } from './AppFrame';
@@ -29,6 +29,7 @@ import { SleepScreen } from '../features/sleep/SleepScreen';
 import { NutritionScreen } from '../features/nutrition/NutritionScreen';
 import { BodyScreen } from '../features/body/BodyScreen';
 import { MonthScreen } from '../features/month/MonthScreen';
+import { PostScreen } from '../features/post/PostScreen';
 import { StarterScreen } from '../features/starter/StarterScreen';
 import { InviteScreen } from '../features/team/InviteScreen';
 import { TeamScreen } from '../features/team/TeamScreen';
@@ -101,6 +102,7 @@ export function AppRoutes(): ReactElement {
             <Route path={BODY_PATH} element={<BodyScreen />} />
             {/* Ecra inteiro, como uma story. */}
             <Route path={`${MONTH_PATH}/:month`} element={<MonthScreen />} />
+            <Route path={`${POST_PATH}/:kind/:id`} element={<PostScreen />} />
             <Route path={STARTER_PATH} element={<StarterScreen />} />
             <Route path={TEAM_PATH} element={<TeamScreen />} />
             <Route path="/ia" element={<AssistantScreen />} />

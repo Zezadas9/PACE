@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { lessMotion } from './motion';
 
 const DEFAULT_MS = 620;
 
@@ -32,8 +33,7 @@ export function useCountUp(target: number, durationMs = DEFAULT_MS): number {
       return;
     }
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || durationMs <= 0) {
+    if (lessMotion() || durationMs <= 0) {
       from.current = target;
       setValue(target);
       return;

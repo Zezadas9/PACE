@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { FLOOR, drawPose, poseAt, scenery, type Figure, type Shape } from '../domain/moves/rig';
+import { lessMotion } from './motion';
 
 const VIEW = '20 -16 200 204';
 
@@ -33,7 +34,7 @@ export function MoveFigure({ figure, playing = true, label, floor = true }: {
     const svg = host.current;
     const paths = body.current ? Array.from(body.current.children) : [];
     if (!playing || !svg || paths.length === 0) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (lessMotion()) return;
 
     let frame = 0;
     let elapsed = 0;

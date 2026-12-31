@@ -24,6 +24,7 @@ import './styles/body.css';
 import './styles/starter.css';
 import './styles/tour.css';
 import './styles/team.css';
+import './styles/post.css';
 import './styles/help.css';
 import './styles/areas.css';
 

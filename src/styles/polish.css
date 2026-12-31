@@ -279,17 +279,15 @@
 
 :focus-visible { outline-color: var(--c-accent); outline-width: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .summary-card .ring-wrap::before,
-  .perfect-banner::after,
-  .streak-stat.hot .glyph svg,
-  .row-item[data-done='true']::after,
-  [data-done='true'] .tick {
-    animation: none;
-    opacity: 1;
-  }
-  .row-item[data-done='true']::after { display: none; }
+:root[data-calm="true"] .summary-card .ring-wrap::before,
+:root[data-calm="true"] .perfect-banner::after,
+:root[data-calm="true"] .streak-stat.hot .glyph svg,
+:root[data-calm="true"] .row-item[data-done='true']::after,
+:root[data-calm="true"] [data-done='true'] .tick {
+  animation: none;
+  opacity: 1;
 }
+:root[data-calm="true"] .row-item[data-done='true']::after { display: none; }
 
 /* --- The tick -------------------------------------------------------------------
    It was a hairline circle on a near-black card: technically present, visually
@@ -650,17 +648,15 @@
 }
 .streak-rung[data-reached="true"] .rung-days { color: var(--c-ink-2); }
 
-@media (prefers-reduced-motion: reduce) {
-  .streak-glow,
-  .streak-hero[data-hot="true"] .streak-flame,
-  .streak-count.is-rising,
-  .streak-chain,
-  .streak-day .mark,
-  .streak-next-bar > span::after,
-  .streak-rung .rung-art { animation: none !important; }
-  .streak-embers,
-  .streak-plus { display: none; }
-}
+:root[data-calm="true"] .streak-glow,
+:root[data-calm="true"] .streak-hero[data-hot="true"] .streak-flame,
+:root[data-calm="true"] .streak-count.is-rising,
+:root[data-calm="true"] .streak-chain,
+:root[data-calm="true"] .streak-day .mark,
+:root[data-calm="true"] .streak-next-bar > span::after,
+:root[data-calm="true"] .streak-rung .rung-art { animation: none !important; }
+:root[data-calm="true"] .streak-embers,
+:root[data-calm="true"] .streak-plus { display: none; }
 
 /* --- A corrida guiada -------------------------------------------------------------
    Lida de relance, a correr. A fase é a palavra maior; o tempo que falta, o
@@ -711,9 +707,7 @@
 }
 .guide-card[data-kind="run"] .guide-bar > span { background: var(--c-ember); }
 
-@media (prefers-reduced-motion: reduce) {
-  .guide-bar > span { transition: none; }
-}
+:root[data-calm="true"] .guide-bar > span { transition: none; }
 
 /* --- Musica -------------------------------------------------------------------------
    Um botao grande o bastante para se acertar a correr, que diz o que vai

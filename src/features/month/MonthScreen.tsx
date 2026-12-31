@@ -13,6 +13,7 @@ import type { MonthRecap } from '../../domain/month';
 import { useApp, usePreferences } from '../../app/providers/appContext';
 import { BrandIcon } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
+import { lessMotion } from '../../ui/motion';
 import { Button } from '../../ui/primitives';
 import { useCountUp } from '../../ui/useCountUp';
 import { monthCard, type ShareCard } from '../share/card';
@@ -23,8 +24,6 @@ import { t, tx } from '../../i18n';
 
 /** Um dedo parado mais do que isto está a ler, e não a pedir a página seguinte. */
 const HOLD_MS = 260;
-
-const calm = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 export function MonthScreen(): ReactElement {
   const { month = '' } = useParams();
@@ -47,7 +46,7 @@ function Story({ recap, previous }: { recap: MonthRecap; previous: MonthRecap })
   const [at, setAt] = useState(0);
   const [held, setHeld] = useState(false);
   const [share, setShare] = useState<ShareCard | null>(null);
-  const [still] = useState(calm);
+  const [still] = useState(lessMotion);
   const pressedAt = useRef(0);
   const last = at === total - 1;
   const page = pages[at];

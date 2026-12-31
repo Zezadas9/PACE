@@ -3,25 +3,26 @@
  *
  * Antes, terminar um treino era um aviso de dois segundos e um ecrã igual ao
  * que estava. É aqui que se vê o que o treino fez: a chama, a missão da semana,
- * e a imagem para mostrar a quem se quiser.
+ * e daqui se publica.
  *
  * Abre por estado de navegação (`navigate(caminho, { state: { done } })`), para
  * que uma sessão ao vivo, uma corrida e um registo rápido acabem no mesmo sítio.
  */
 
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { POST_PATH } from '../../core/constants';
 import * as format from '../../core/utils/format';
 import type { SportId } from '../../domain/sport';
 import { rewardsOf, streakOf } from '../../services/dashboard';
+import type { DoneRef } from '../../services/quickLog';
 import { useApp, usePreferences, useStoreVersion } from '../../app/providers/appContext';
 import { BrandIcon, streakIcon } from '../../ui/BrandIcon';
 import { ProgressBar } from '../../ui/data';
 import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
 import { GlyphMark, glyphOfSport } from '../../ui/sportGlyph';
-import { timeText, workoutCard } from '../share/card';
-import { ShareSheet } from '../share/ShareSheet';
+import { timeText } from '../share/card';
 import { MISSION_ART } from './look';
 import { t, tx } from '../../i18n';
 
@@ -30,12 +31,15 @@ export interface DoneInfo {
   sport: SportId;
   minutes: number | null;
   distanceM?: number | null;
+  /** O que se publica. */
+  ref: DoneRef;
 }
 
 function isDone(value: unknown): value is DoneInfo {
   return typeof value === 'object' && value !== null
     && typeof (value as DoneInfo).title === 'string'
-    && typeof (value as DoneInfo).sport === 'string';
+    && typeof (value as DoneInfo).sport === 'string'
+    && typeof (value as DoneInfo).ref?.id === 'string';
 }
 
 export function DoneHost(): ReactElement | null {
@@ -55,7 +59,7 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
   const { repos } = useApp();
   const preferences = usePreferences();
   const version = useStoreVersion();
-  const [sharing, setSharing] = useState(false);
+  const navigate = useNavigate();
 
   const { streak, missions } = useMemo(
     () => ({ streak: streakOf(repos), missions: rewardsOf(repos).missions }),
@@ -65,14 +69,10 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
     ? format.distance(done.distanceM, preferences.distanceUnit) : null;
   const shown = missions.filter((mission) => mission.id === 'move' || mission.id === 'minutes');
 
-  if (sharing) {
-    return (
-      <ShareSheet
-        card={workoutCard({ ...done, distance, streak: streak.current })}
-        onClose={() => setSharing(false)}
-      />
-    );
-  }
+  const publish = (): void => {
+    onClose();
+    void navigate(`${POST_PATH}/${done.ref.kind}/${done.ref.id}`);
+  };
 
   return (
     <Sheet
@@ -80,8 +80,8 @@ function DoneSheet({ done, onClose }: { done: DoneInfo; onClose: () => void }): 
       onClose={onClose}
       footer={(
         <>
-          <Button variant="outline" icon="upload" label={t('Partilhar')} onClick={() => setSharing(true)} />
-          <Button variant="primary" label={t('Fechar')} onClick={onClose} />
+          <Button variant="outline" label={t('Fechar')} onClick={onClose} />
+          <Button variant="primary" icon="upload" label={t('Publicar')} onClick={publish} />
         </>
       )}
     >

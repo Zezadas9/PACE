@@ -55,15 +55,13 @@
   to { stroke-dashoffset: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pace-mark-svg.is-drawing .mark-bowl,
-  .pace-mark-svg.is-drawing .mark-stem,
-  .pace-mark-svg.is-drawing .mark-arrow,
-  .pace-mark-svg.is-drawing .mark-head {
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-    animation: none;
-  }
+:root[data-calm="true"] .pace-mark-svg.is-drawing .mark-bowl,
+:root[data-calm="true"] .pace-mark-svg.is-drawing .mark-stem,
+:root[data-calm="true"] .pace-mark-svg.is-drawing .mark-arrow,
+:root[data-calm="true"] .pace-mark-svg.is-drawing .mark-head {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
 }
 
 /* --- Illustrated icons ---------------------------------------------------------
@@ -119,11 +117,9 @@ button:active > .brand-tile { transform: scale(0.94); }
 button:active .brand-icon { transform: scale(0.92); }
 .brand-tile, .brand-icon { transition: transform 220ms cubic-bezier(0.34, 1.4, 0.5, 1); }
 
-@media (prefers-reduced-motion: reduce) {
-  .brand-icon.is-floating,
-  .stagger .brand-tile,
-  .stagger .brand-icon:not(.is-floating) { animation: none; }
-}
+:root[data-calm="true"] .brand-icon.is-floating,
+:root[data-calm="true"] .stagger .brand-tile,
+:root[data-calm="true"] .stagger .brand-icon:not(.is-floating) { animation: none; }
 
 /* Um icone ilustrado a abrir uma linha. Ocupa a mesma largura do glifo de
    linha, para o texto alinhar de linha para linha, mas sem disco por tras. */

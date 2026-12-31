@@ -20,11 +20,13 @@ export const TEAM_PROBLEMS: Record<JoinProblem, string> = {
   no_member: t('Essa pessoa já não está na equipa.'),
   team_full: t('Esta equipa já tem {0} pessoas.', MAX_MEMBERS),
   still_active: t('Essa pessoa deu notícias há pouco tempo.'),
+  daily_limit: t('Por hoje já chega. Amanhã podes publicar mais.'),
+  payload_too_large: t('Este ficheiro é grande demais.'),
   invalid: t('O código tem 8 letras e números, como ABCD-2345.'),
 };
 
 /** O que os outros veem. Diz-se antes de se entrar, e fica no fundo do ecrã. */
-export const PRIVACY = t('A equipa só vê a tua alcunha, os teus km e se já fizeste alguma coisa hoje. Nunca o teu peso, o que comes nem por onde andaste.');
+export const PRIVACY = t('A equipa vê a tua alcunha, os teus km, se já fizeste alguma coisa hoje e o que decidires publicar. Nunca o teu peso nem o que comes.');
 
 export function daysTogether(days: number): string {
   if (days === 0) return t('Por acender');

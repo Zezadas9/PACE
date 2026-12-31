@@ -84,7 +84,11 @@ export interface QuickLog {
   date: DayKey;
 }
 
-export function saveQuickLog(repos: Repositories, log: QuickLog): void {
+/** Um treino ou uma atividade já guardados, como vão no endereço de publicar. */
+export interface DoneRef { kind: 'treino' | 'atividade'; id: string }
+
+/** Devolve onde ficou, para se poder publicar. */
+export function saveQuickLog(repos: Repositories, log: QuickLog): DoneRef {
   const durationSec = Math.max(1, Math.round(log.minutes)) * 60;
 
   if (log.sport.activity) {
@@ -94,10 +98,10 @@ export function saveQuickLog(repos: Repositories, log: QuickLog): void {
       durationSec,
     });
     if (log.difficulty) repos.activitySessions.update(session.id, { difficulty: log.difficulty });
-    return;
+    return { kind: 'atividade', id: session.id };
   }
 
-  repos.workoutSessions.create({
+  const session = repos.workoutSessions.create({
     title: log.sport.label,
     date: log.date,
     completed: true,
@@ -105,6 +109,7 @@ export function saveQuickLog(repos: Repositories, log: QuickLog): void {
     durationSec,
     difficulty: log.difficulty,
   });
+  return { kind: 'treino', id: session.id };
 }
 
 /**

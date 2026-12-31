@@ -55,11 +55,11 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
     const log = { minutes, difficulty, date };
     let done: DoneInfo;
     if (workout) {
-      savePlannedAsDone(repos, workout.id, log);
-      done = { title: workout.title, sport: sportOf(workout), minutes };
+      const { id } = savePlannedAsDone(repos, workout.id, log);
+      done = { title: workout.title, sport: sportOf(workout), minutes, ref: { kind: 'treino', id } };
     } else if (sport) {
-      saveQuickLog(repos, { ...log, sport });
-      done = { title: sport.label, sport: sport.id, minutes };
+      const ref = saveQuickLog(repos, { ...log, sport });
+      done = { title: sport.label, sport: sport.id, minutes, ref };
     } else return;
     feedback.play('workout');
     onClose();

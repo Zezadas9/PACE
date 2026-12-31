@@ -244,6 +244,7 @@ export function ActivitySessionScreen(): ReactElement {
               sport: sportOfActivity(saved.type),
               minutes: saved.durationSec ? Math.max(1, Math.round(saved.durationSec / 60)) : null,
               distanceM: saved.distanceM,
+              ref: { kind: 'atividade', id: saved.id },
             };
             navigate(
               session.planSessionId ? '/atividade/plano' : '/atividade',

@@ -26,6 +26,7 @@ import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
 import { handleEquipa } from './equipa';
+import { handlePublicacoes } from './publicacoes';
 import { handleMensagem } from './mensagens';
 import { handleRecuperar, recoveryConfigured } from './recuperar';
 import { languageOf } from './linguas';
@@ -132,6 +133,17 @@ export default {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
       return handleEquipa(request, url, env, cors);
+    }
+
+    // O que se publica na equipa. Ver src/publicacoes.ts. As fotografias sao um
+    // pedido cada uma, e por isso contam a parte, e com mais folga.
+    if (url.pathname.startsWith('/api/publicacoes/')) {
+      if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
+      const files = url.pathname.endsWith('/ficheiro');
+      if (files ? rateLimited(`ficheiros:${clientIp(request)}`, Date.now(), 120) : rateLimited(clientIp(request))) {
+        return fail('rate_limited', 429, cors);
+      }
+      return handlePublicacoes(request, url, env, cors);
     }
 
     // O lembrete da sequencia. Ver src/push.ts.

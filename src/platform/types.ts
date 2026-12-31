@@ -15,6 +15,7 @@
 
 import type { ActivitySession, DayKey } from '../core/types';
 import type { CoachContext, CoachTurn } from '../domain/coach/types';
+import type { PostDraft, TeamPost } from '../domain/post';
 import type { TeamView } from '../domain/team';
 
 export type PlatformName = 'web' | 'ios' | 'android';
@@ -272,7 +273,9 @@ export interface TeamReport {
  */
 export type TeamProblem =
   | 'offline' | 'unsupported' | 'rate_limited' | 'denied'
-  | 'no_team' | 'no_member' | 'team_full' | 'still_active';
+  | 'no_team' | 'no_member' | 'team_full' | 'still_active'
+  /** Só das publicações: já se publicou muito hoje, ou o ficheiro é grande demais. */
+  | 'daily_limit' | 'payload_too_large';
 
 export type TeamAnswer = { ok: true; view: TeamView } | { ok: false; problem: TeamProblem };
 
@@ -288,6 +291,23 @@ export interface TeamPort {
   leave(who: TeamCredentials, input: { code: string; today: DayKey }): Promise<TeamProblem | null>;
   /** Deixa ao service worker o que ele precisa para dizer de quem é um toque. */
   remember(who: (TeamCredentials & { code: string }) | null): Promise<void>;
+}
+
+/* --- As publicações da equipa ------------------------------------------------ */
+
+export type TeamPass = TeamCredentials & { code: string };
+export type PostsAnswer = { ok: true; posts: TeamPost[] } | { ok: false; problem: TeamProblem };
+
+/** O que se publica na equipa. Só quem lá está o consegue ler, ficheiros incluídos. */
+export interface PostsPort {
+  list(pass: TeamPass): Promise<PostsAnswer>;
+  /** Null quando correu bem. Os ficheiros vão antes da publicação que os mostra. */
+  upload(pass: TeamPass, id: string, file: Blob): Promise<TeamProblem | null>;
+  publish(pass: TeamPass, draft: PostDraft): Promise<PostsAnswer>;
+  cheer(pass: TeamPass, input: { author: string; post: string; on: boolean }): Promise<PostsAnswer>;
+  remove(pass: TeamPass, post: string): Promise<PostsAnswer>;
+  report(pass: TeamPass, input: { author: string; post: string; reason: string }): Promise<TeamProblem | null>;
+  file(pass: TeamPass, author: string, id: string): Promise<Blob | null>;
 }
 
 /* --- Partilha --------------------------------------------------------------- */
@@ -619,6 +639,7 @@ export interface Platform {
   network: NetworkPort;
   account: AccountPort;
   team: TeamPort;
+  posts: PostsPort;
   assistant: AssistantPort;
   foodDatabase: FoodDatabasePort;
   scanner: ScannerPort;

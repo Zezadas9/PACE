@@ -330,9 +330,9 @@
 @keyframes emoji-punch { 0%, 45%, 100% { transform: none; } 12% { transform: translateX(-4px) rotate(-12deg); } 22% { transform: translateX(6px) scale(1.12); } }
 @keyframes emoji-breathe { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.06); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .art [class*="a-"], .emoji-mark, .row-item .lead-emoji { animation: none !important; }
-}
+:root[data-calm="true"] .art [class*="a-"],
+:root[data-calm="true"] .emoji-mark,
+:root[data-calm="true"] .row-item .lead-emoji { animation: none !important; }
 
 /* --- Corações e níveis --------------------------------------------------------- */
 .art .a-beat { transform-origin: 48px 50px; animation-name: art-beat; animation-duration: 2.4s; }

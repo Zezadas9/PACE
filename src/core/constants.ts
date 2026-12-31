@@ -311,6 +311,8 @@ export const BODY_PATH = '/corpo';
 export const STARTER_PATH = '/plano-inicial';
 /** A equipa. Com um código no fim, é um convite. */
 export const TEAM_PATH = '/equipa';
+/** Fazer uma publicação de um treino: `/publicar/treino/<id>` ou `/publicar/atividade/<id>`. */
+export const POST_PATH = '/publicar';
 /** Estas abrem-se sem perfil, e as páginas públicas apontam para a primeira. */
 export const HELP_PATH = '/ajuda';
 export const PRIVACY_PATH = '/privacidade';

@@ -227,9 +227,7 @@
   text-underline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .coach-typing span { animation: none; }
-}
+:root[data-calm="true"] .coach-typing span { animation: none; }
 
 /* A IA falhou: diz-se porquê, com a saída ao lado. Em cinzento pequeno ninguém via. */
 .coach-notice-line {

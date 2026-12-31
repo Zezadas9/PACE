@@ -131,7 +131,7 @@ function calendar(
 }
 
 /** O desenho vetorial que está no ecrã, passado a imagem. */
-async function rasterize(svg: SVGSVGElement, size: number): Promise<HTMLImageElement> {
+export async function rasterize(svg: SVGSVGElement, size: number): Promise<HTMLImageElement> {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.setAttribute('width', String(size));
   copy.setAttribute('height', String(size));

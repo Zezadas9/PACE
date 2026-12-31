@@ -525,13 +525,14 @@
 }
 .perfect-streak span { display: inline-flex; align-items: center; gap: var(--s-2); }
 
-@media (prefers-reduced-motion: reduce) {
-  .perfect-card, .perfect-list li, .streak-flame, .streak-day[data-state="perfect"] .mark {
-    animation: none;
-    transition: none;
-    opacity: 1;
-    transform: none;
-  }
+:root[data-calm="true"] .perfect-card,
+:root[data-calm="true"] .perfect-list li,
+:root[data-calm="true"] .streak-flame,
+:root[data-calm="true"] .streak-day[data-state="perfect"] .mark {
+  animation: none;
+  transition: none;
+  opacity: 1;
+  transform: none;
 }
 
 /* --- Avatar ------------------------------------------------------------------------

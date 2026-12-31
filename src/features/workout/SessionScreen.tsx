@@ -357,6 +357,7 @@ export function SessionScreen(): ReactElement {
               title: workout?.title ?? t('Treino'),
               sport,
               minutes: Math.max(1, Math.round(elapsed / 60)),
+              ref: { kind: 'treino', id: session.id },
             };
             navigate('/treino', { replace: true, state: { done } });
           }}

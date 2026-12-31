@@ -4,7 +4,8 @@
  * O que cada pessoa entrega é uma alcunha e, por dia, um número de metros. Um
  * dia com um número (mesmo zero) é um dia em que fez alguma coisa; um dia que
  * não vem é um dia parado. Peso, refeições, percursos e o que se fez não chegam
- * aqui, e por isso também não chegam aos outros.
+ * aqui, e por isso também não chegam aos outros. O que alguém decide publicar é
+ * outra coisa, e vai por outro lado: ver `publicacoes.ts`.
  *
  * Aos outros mostra-se menos ainda: a alcunha, os quilómetros ao todo e se já
  * fez alguma coisa hoje. O dia a dia fica no servidor, só para a conta da chama.
@@ -14,6 +15,7 @@
  */
 
 import { z } from 'zod';
+import { forgetPosts } from './guardadas';
 import { clientIp, fail, json } from './http';
 import { readJson, writeJson, type KvStore } from './kv';
 import { sendPush, type PushEnv, type PushRecord } from './push';
@@ -72,8 +74,8 @@ export interface Member {
 /** Quem deu um toque a esta pessoa, e quando. */
 type Touches = Record<string, { day: string; at: string }>;
 
-const TEAM = 'equipa:';
-const MEMBER = 'membro:';
+export const TEAM = 'equipa:';
+export const MEMBER = 'membro:';
 const TOUCHES = 'toques:';
 const TOUCH_TTL = 3 * 24 * 3600;
 
@@ -156,17 +158,17 @@ function totalOf(team: Team, members: Member[]): number {
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 /** Sem caracteres de controlo nem espaços a mais: isto aparece no ecrã dos outros. */
-const label = (max: number): z.ZodType<string, string> => z.string().max(200).transform((text) => (
+export const label = (max: number): z.ZodType<string, string> => z.string().max(200).transform((text) => (
   text.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, (char) => (char === '\u200d' ? char : ' '))
     .replace(/\s+/g, ' ').trim()))
   .pipe(z.string().min(1).refine((text) => [...text].length <= max));
 
-const who = z.object({
+export const who = z.object({
   member: z.string().regex(/^[0-9a-f]{16}$/),
   token: z.string().regex(/^[0-9a-f]{64}$/),
 });
 /** Sem I, L, O nem U, como o código da conta. */
-const code = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{8}$/);
+export const code = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{8}$/);
 const report = z.object({
   today: day,
   /** Os dias em que se fez alguma coisa, com os metros. Os que faltam estão parados. */
@@ -273,6 +275,7 @@ async function drop(
   };
   await store.delete(`${MEMBER}${id}:${member}`);
   await store.delete(`${TOUCHES}${id}:${member}`);
+  await forgetPosts(store, id, member);
   people.delete(member);
   if (next.members.length === 0) {
     await store.delete(TEAM + id);

@@ -43,6 +43,8 @@
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/share": "^9.0.3",
     "@capacitor/splash-screen": "^9.0.3",
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "mediabunny": "^1.66.8",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.1",

@@ -1,29 +1,38 @@
 /** Por onde se chega à equipa: o cartão do Hoje e a linha do Perfil. */
 
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TEAM_PATH } from '../../core/constants';
 import { longDistance } from '../../core/utils/format';
 import { MAX_MEMBERS, goalNews } from '../../domain/team';
+import { loadPosts } from '../../services/posts';
 import { countryOf } from '../../services/profile';
 import { useApp, usePreferences } from '../../app/providers/appContext';
 import { flameVars, paletteFor } from '../../ui/art';
 import { BrandIcon, streakIcon } from '../../ui/BrandIcon';
 import { Row, Rows } from '../../ui/data';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
+import { usePosts } from '../post/usePosts';
 import { Person } from './Person';
 import { useTeam } from './useTeam';
 import { daysTogether, flameLine, newsTitle, touchesLine } from './words';
 import { t } from '../../i18n';
 
+/** De quanto em quanto tempo o Hoje pergunta se há publicações novas. */
+const POSTS_MAX_AGE_MS = 10 * 60_000;
+
 /** A equipa no Hoje, ou um convite por responder. Sem nenhum dos dois, nada. */
 export function TeamToday(): ReactElement | null {
-  const { platform } = useApp();
+  const app = useApp();
+  const { platform } = app;
   const navigate = useNavigate();
   const preferences = usePreferences();
   const { flame, distanceUnit } = preferences;
   const { team, view } = useTeam();
+  const { fresh } = usePosts(team.code);
   const open = (): void => { void navigate(TEAM_PATH); };
+
+  useEffect(() => { void loadPosts(app, POSTS_MAX_AGE_MS); }, [app, team.code]);
 
   if (!team.code) {
     if (!team.invite || !platform.team.available()) return null;
@@ -44,7 +53,8 @@ export function TeamToday(): ReactElement | null {
   const mine = view.members.find((member) => member.me);
   const line = view.touches.length > 0 && !mine?.done
     ? `${touchesLine(view.touches.map((touch) => touch.nick))}.`
-    : news ? newsTitle(news) : flameLine(view);
+    : news ? newsTitle(news)
+      : fresh ? t('{0} publicou {1}', fresh.by.nick, fresh.post.title) : flameLine(view);
 
   return (
     <button

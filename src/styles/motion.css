@@ -94,11 +94,9 @@
               background var(--d-base) var(--ease);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .row-item[data-done="true"] .tick svg,
-  .water-total,
-  .card.is-new,
-  .goal-card.is-new { animation: none; }
-  :root.theme-switching,
-  :root.theme-switching * { transition: none !important; }
-}
+:root[data-calm="true"] .row-item[data-done="true"] .tick svg,
+:root[data-calm="true"] .water-total,
+:root[data-calm="true"] .card.is-new,
+:root[data-calm="true"] .goal-card.is-new { animation: none; }
+:root[data-calm="true"].theme-switching,
+:root[data-calm="true"].theme-switching * { transition: none !important; }

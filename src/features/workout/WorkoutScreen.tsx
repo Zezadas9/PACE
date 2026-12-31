@@ -29,6 +29,7 @@ import { PageHeader } from '../../ui/page';
 import { Icon } from '../../ui/Icon';
 import { GlyphMark, glyphOfSport, workoutGlyph } from '../../ui/sportGlyph';
 import { QuickLogSheet } from '../rewards/QuickLogSheet';
+import { WeekSection } from './WeekSection';
 import { WorkoutBuilder } from './WorkoutBuilder';
 import { HistorySection } from './HistorySection';
 import { AskPace } from '../assistant/AskPace';
@@ -126,6 +127,8 @@ export function WorkoutScreen(): ReactElement {
           onResume={() => navigate('/treino/sessao')}
           onDone={() => todayWorkout && setLogging({ workout: todayWorkout })}
         />
+
+        <WeekSection />
 
         <section>
           <SectionHeader title={t('Planos')} actionLabel={String(data.workouts.length)} />

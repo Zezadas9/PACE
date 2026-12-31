@@ -153,6 +153,9 @@ export type DataSource = 'manual' | 'healthkit' | 'health_connect' | 'device' | 
 export type FlameColor =
   | 'auto' | 'laranja' | 'vermelho' | 'rosa' | 'roxo' | 'azul' | 'verde' | 'dourado';
 
+/** `system` segue o que o telemóvel pede. Ver `ui/motion.ts`. */
+export type MotionPreference = 'system' | 'always' | 'never';
+
 export interface UserPreferences {
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
@@ -161,6 +164,8 @@ export interface UserPreferences {
   theme: ThemePreference;
   /** A cor da chama da sequência. Sem escolha, muda sozinha com os marcos. */
   flame?: FlameColor;
+  /** Quanto se mexe a aplicação. Sem escolha, como o telemóvel. */
+  motion?: MotionPreference;
   timezone: string | null;
   /** O país de quem usa, em duas letras. Sem escolha, é um palpite. Ver `services/profile.ts`. */
   country?: string;

@@ -33,6 +33,7 @@ import { CountryMap } from './CountryMap';
 import { CountrySheet } from './CountrySheet';
 import { CreateTeamSheet } from './CreateTeamSheet';
 import { JoinTeamSheet } from './JoinTeamSheet';
+import { TeamFeed } from '../post/TeamFeed';
 import { Person } from './Person';
 import { useInvite } from './useInvite';
 import { useTeam } from './useTeam';
@@ -183,6 +184,7 @@ function TeamHome({ view, problem, invite, seen }: {
           </Card>
         ) : null}
         <Members view={view} />
+        <TeamFeed view={view} />
         <GoalCard view={view} country={country} onChange={() => { setNews(null); setSheet('country'); }} />
         <TouchNotices />
         <section>

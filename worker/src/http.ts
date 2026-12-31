@@ -89,7 +89,7 @@ export const RATE_LIMIT = { requests: 20, windowMs: 60_000 } as const;
  */
 const hits = new Map<string, number[]>();
 
-export function rateLimited(ip: string, now = Date.now()): boolean {
+export function rateLimited(ip: string, now = Date.now(), limit: number = RATE_LIMIT.requests): boolean {
   const window = now - RATE_LIMIT.windowMs;
   const recent = (hits.get(ip) ?? []).filter((time) => time > window);
   recent.push(now);
@@ -101,7 +101,7 @@ export function rateLimited(ip: string, now = Date.now()): boolean {
       if (times.every((time) => time <= window)) hits.delete(key);
     }
   }
-  return recent.length > RATE_LIMIT.requests;
+  return recent.length > limit;
 }
 
 export function resetRateLimit(): void {

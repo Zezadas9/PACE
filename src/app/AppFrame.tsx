@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, type ReactElement } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ACTIVITY_SESSION_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, PRIVACY_PATH,
+  ACTIVITY_SESSION_PATH, DEFAULT_PATH, DELETE_PATH, HELP_PATH, MONTH_PATH, ONBOARDING_PATH, POST_PATH, PRIVACY_PATH,
   SESSION_PATH, STARTER_PATH, SUBSCRIPTION_PATH, TEAM_PATH, TERMS_PATH,
 } from '../core/constants';
 import { MusicPlayer } from '../features/music/MusicPlayer';
@@ -17,6 +17,7 @@ import { DoneHost } from '../features/rewards/DoneSheet';
 import { RewardWatcher } from '../features/rewards/RewardWatcher';
 import { Tour } from '../features/tour/Tour';
 import { FLAME_PALETTES, flameVars } from '../ui/art';
+import { applyMotion } from '../ui/motion';
 import { areaOf } from './area';
 import { ErrorBoundary } from './ErrorBoundary';
 import { TabBar } from './navigation/TabBar';
@@ -48,6 +49,7 @@ export function AppFrame(): ReactElement {
    */
   const bare = BARE.includes(location.pathname)
     || location.pathname.startsWith(`${MONTH_PATH}/`)
+    || location.pathname.startsWith(`${POST_PATH}/`)
     // Um convite, antes de haver perfil.
     || location.pathname.startsWith(`${TEAM_PATH}/`);
 
@@ -59,6 +61,7 @@ export function AppFrame(): ReactElement {
   useHardwareBack();
   useNotificationTaps(bare);
   useTheme();
+  useMotion();
   useAreaColor(location.pathname);
   useFlameColor();
   useAudioUnlock();
@@ -144,6 +147,12 @@ function useTheme(): void {
     void platform.device.setStatusBarStyle(preferences.theme === 'dark' ? 'dark' : 'light');
     return () => window.clearTimeout(timer);
   }, [platform, preferences.theme]);
+}
+
+/** Quanto se mexe tudo isto: o que o telemóvel pede, ou o que se escolheu no Perfil. */
+function useMotion(): void {
+  const { motion } = usePreferences();
+  useLayoutEffect(() => applyMotion(motion), [motion]);
 }
 
 /** A cor da área, na raiz: as folhas que sobem de baixo vivem fora da moldura. */

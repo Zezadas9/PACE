@@ -176,6 +176,6 @@
 .people .person > i { width: 0.875rem; height: 0.875rem; right: -2px; bottom: -2px; }
 .people .person > i svg { width: 8px; height: 8px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .team-map .way-done, .team-map .here-pulse, .team-news { animation: none; }
-}
+:root[data-calm="true"] .team-map .way-done,
+:root[data-calm="true"] .team-map .here-pulse,
+:root[data-calm="true"] .team-news { animation: none; }
