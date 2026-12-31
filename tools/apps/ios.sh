@@ -44,11 +44,11 @@ case $1 in
       console.error(`${phone.name}, ${system.name}`);
       console.log(phone.udid);' "$(xcrun --sdk iphonesimulator --show-sdk-version)")
     echo "$phone" > "$note"
-    sim 600 bootstatus -b | tail -1
-    # Um telemóvel em português. A língua só se lê ao ligar, por isso liga-se outra vez.
-    sim 60 spawn defaults write -g AppleLanguages -array pt-PT
-    sim 60 spawn defaults write -g AppleLocale -string pt_PT
-    sim 120 shutdown
+    # Um telemóvel em português. Escreve-se antes de o ligar, que é quando ele lê a língua.
+    prefs="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/Preferences"
+    mkdir -p "$prefs"
+    defaults write "$prefs/.GlobalPreferences" AppleLanguages -array pt-PT
+    defaults write "$prefs/.GlobalPreferences" AppleLocale -string pt_PT
     sim 600 bootstatus -b | tail -1
     ;;
   instalar)
