@@ -134,7 +134,7 @@ describe('os ecrãs', () => {
     ['/atividade/historico', ''], ['/atividade/preparar/run', ''], ['/atividade/plano', ''],
     ['/alimentacao', 'Alimentação'], ['/sono', 'Sono'], ['/conquistas', ''], ['/ia', 'Treinador'],
     ['/ia/dados', ''], ['/perfil', 'Rita'], ['/corpo', 'Evolução do corpo'], ['/plano-inicial', 'Em que dias'],
-    ['/assinatura', ''],
+    ['/assinatura', ''], ['/equipa', 'Mais gente, mais longe'],
   ])('%s abre sem erros', async (path, expected) => {
     await open(path, week);
     expect(window.location.hash).toBe(`#${path}`);
@@ -903,5 +903,97 @@ describe('registar uma refeição', () => {
     await type('#target-calories', '');
     await tap('Guardar');
     expect(text()).not.toContain('Meta de 2000 kcal');
+  });
+});
+
+describe('a equipa', () => {
+  const person = (patch: object) => ({
+    id: 'a', nick: 'Rita', me: false, metres: 0, done: false, paused: false, touched: false, removable: false, ...patch,
+  });
+  const team = (patch: object = {}) => ({
+    code: 'ABCD2345', name: 'Passo a passo', flame: { days: 6, best: 9, rest: 1, today: false },
+    members: [person({ me: true, done: true, metres: 5000 }), person({ id: 'b', nick: 'Rui', metres: 31_000 })],
+    trip: { id: 'costa', metres: 36_000 }, finished: [], touches: [], ...patch,
+  });
+  const inTeam = (repos: Repositories): void => {
+    week(repos);
+    repos.settings.updateTeam({
+      code: 'ABCD2345', member: 'a'.repeat(16), token: 'b'.repeat(64), nick: 'Rita', at: new Date().toISOString(), seen: '0.0',
+    });
+  };
+
+  it('cria-se com um nome, e mostra logo o código a enviar', async () => {
+    await open('/equipa', week);
+    await tap('Criar equipa');
+    expect(document.querySelector<HTMLInputElement>('.sheet input:nth-of-type(1)')).not.toBeNull();
+    await type('.sheet input[placeholder]', 'Passo a passo');
+    answers['/api/equipa/criar'] = () => Response.json({ error: 'rate_limited' }, { status: 429 });
+    await act(async () => { document.querySelector<HTMLElement>('.sheet-foot button')!.click(); });
+    await settle(10);
+    expect(text()).toContain('Foram muitos pedidos seguidos');
+
+    const alone = team({ members: [person({ me: true })], flame: { days: 0, best: 0, rest: 0, today: false } });
+    answers['/api/equipa/criar'] = () => Response.json(alone);
+    answers['/api/equipa/dia'] = () => Response.json(alone);
+    await act(async () => { document.querySelector<HTMLElement>('.sheet-foot button')!.click(); });
+    await settle(20);
+    expect(asked.find((item) => item.path === '/api/equipa/criar')?.body).toMatchObject({ nick: 'Rita', name: 'Passo a passo', trip: 'costa' });
+    expect(document.querySelector('h1')?.textContent).toBe('Passo a passo');
+    expect(text()).toContain('ABCD-2345');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('mostra a chama, a viagem e quem falta, e dá um toque', async () => {
+    answers['/api/equipa/dia'] = () => Response.json(team());
+    await open('/equipa', inTeam);
+    await settle(20);
+    expect(text()).toContain('6 dias');
+    expect(text()).toContain('Para o dia contar, falta: Rui.');
+    expect(text()).toContain('Chegámos a ');
+    expect(document.querySelector('.team-map')?.getAttribute('aria-label')).toContain('36% do caminho');
+
+    answers['/api/equipa/toque'] = () => Response.json(team({
+      members: [person({ me: true, done: true }), person({ id: 'b', nick: 'Rui', touched: true })],
+    }));
+    await tap('Dar um toque a Rui');
+    expect(asked.at(-1)).toMatchObject({ path: '/api/equipa/toque', body: { to: 'b' } });
+    expect((button('Já deste um toque a Rui') as HTMLButtonElement).disabled).toBe(true);
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('no Hoje, diz quem deu um toque', async () => {
+    answers['/api/equipa/dia'] = () => Response.json(team({
+      members: [person({ me: true }), person({ id: 'b', nick: 'Rui', done: true })],
+      touches: [{ nick: 'Rui', at: new Date().toISOString() }],
+    }));
+    await open('/hoje', inTeam);
+    await settle(20);
+    expect(document.querySelector('.team-card')?.textContent).toContain('Rui deu-te um toque');
+  });
+
+  it('a ideia aparece no Hoje a quem não tem, e o "agora não" cala-a', async () => {
+    await open('/hoje', week);
+    expect(text()).toContain('Faz equipa com alguém');
+    await act(async () => {
+      [...document.querySelectorAll<HTMLElement>('.card')].find((card) => card.textContent?.includes('Faz equipa'))!
+        .querySelector('button')!.click();
+    });
+    expect(text()).not.toContain('Faz equipa com alguém');
+  });
+
+  it('um convite espera por quem ainda não tem perfil', async () => {
+    await open('/equipa/ABCD2345');
+    expect(text()).toContain('Tens lugar numa equipa PACE');
+    expect(text()).toContain('ABCD-2345');
+    await tap('Começar');
+    expect(window.location.hash).toBe('#/onboarding');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('e quem já tem vai direito a responder', async () => {
+    await open('/equipa/ABCD2345', week);
+    expect(window.location.hash).toBe('#/equipa');
+    expect(document.querySelector('#sheet-title')?.textContent).toBe('Entrar numa equipa');
+    expect(document.querySelector<HTMLInputElement>('.sheet input')?.value).toBe('ABCD-2345');
   });
 });

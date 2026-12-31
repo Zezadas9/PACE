@@ -509,6 +509,28 @@ const ART = {
       </>
     ),
   },
+  'equipa': {
+    paints: [
+      ['left', 'd', '#A98BFF', '#5B32D6'], ['right', 'd', '#FFD15C', '#F08A00'], ['front', 'd', '#FF8A70', '#D92B4B'],
+    ],
+    draw: (p) => (
+      <>
+        <g className="a-nod" style={{ '--n': 1 } as CSSProperties}>
+          <circle cx="25" cy="30" r="12.5" fill={p('left')} />
+          <path d="M5 73C5 56 13 47 25 47C37 47 45 56 45 73C45 76 43 78 40 78H10C7 78 5 76 5 73Z" fill={p('left')} />
+        </g>
+        <g className="a-nod" style={{ '--n': 2 } as CSSProperties}>
+          <circle cx="71" cy="30" r="12.5" fill={p('right')} />
+          <path d="M51 73C51 56 59 47 71 47C83 47 91 56 91 73C91 76 89 78 86 78H56C53 78 51 76 51 73Z" fill={p('right')} />
+        </g>
+        <g className="a-nod">
+          <circle cx="48" cy="36" r="15" fill={p('front')} />
+          <path d="M22 84C22 64 32 55 48 55C64 55 74 64 74 84C74 87 72 89 69 89H27C24 89 22 87 22 84Z" fill={p('front')} />
+          <Shine d="M37 34C38 28 42 24 48 24C44 26 41 30 40 36C39 39 36 38 37 34Z" o={0.5} />
+        </g>
+      </>
+    ),
+  },
 
   'progresso': {
     paints: [

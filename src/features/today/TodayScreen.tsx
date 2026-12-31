@@ -40,6 +40,7 @@ import { AskPace } from '../assistant/AskPace';
 import { BackupNudge } from './BackupNudge';
 import { MonthInvite } from '../month/MonthCards';
 import { WeekCard } from './WeekCard';
+import { TeamPrompt, TeamToday } from '../team/TeamCards';
 import { FirstRunCard } from './FirstRunCard';
 
 /** Um copo. É o que o botão da água regista de cada vez. */
@@ -120,6 +121,7 @@ export function TodayScreen(): ReactElement {
           onShare={() => setShare(streakCard(model.streak, preferences.flame))}
         />
       )}
+      <TeamToday />
       {primeiroDia ? (
         <>
           <QuickActions
@@ -180,6 +182,7 @@ export function TodayScreen(): ReactElement {
           <UpcomingSection model={model} />
         </>
       )}
+      {primeiroDia ? null : <TeamPrompt />}
       <BackupNudge />
       {/* No primeiro dia, "como esta o meu dia?" e uma pergunta sobre nada.
           As perguntas de arranque pedem a PACE que crie o que ainda nao ha. */}

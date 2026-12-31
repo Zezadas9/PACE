@@ -727,6 +727,24 @@ export interface AccountSettings {
   hash: string | null;
 }
 
+/** A equipa, tal como este telemóvel a conhece. Ver `services/team.ts`. */
+export interface TeamSettings {
+  /** O código da equipa. Null sem equipa. */
+  code: string | null;
+  /** Quem se é lá dentro, e a senha que o prova. */
+  member: string | null;
+  token: string | null;
+  nick: string | null;
+  /** Quando se entrou ou saiu. Com dois telemóveis, vale o que mexeu por último. */
+  at: Timestamp | null;
+  /** O código de um convite por responder. */
+  invite: string | null;
+  /** "Agora não": o cartão do Hoje não volta a propor uma equipa. */
+  hidden: boolean;
+  /** Até onde já se viu a viagem chegar. Ver `stopMark`. */
+  seen: string | null;
+}
+
 /**
  * A assinatura, tal como este telemovel a conhece.
  *
@@ -775,6 +793,7 @@ export interface AppSettings {
   ai: AiSettings;
   backup: BackupSettings;
   account: AccountSettings;
+  team: TeamSettings;
 }
 
 /* --- Assistant ------------------------------------------------------------- */

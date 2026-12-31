@@ -360,6 +360,9 @@ export function createSettings(partial: Partial<AppSettings> = {}): AppSettings 
     },
     backup: { lastExportAt: null, snoozedUntil: null },
     account: { code: null, version: null, savedAt: null, hash: null },
+    team: {
+      code: null, member: null, token: null, nick: null, at: null, invite: null, hidden: false, seen: null,
+    },
     ...partial,
   };
 }

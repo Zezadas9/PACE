@@ -9,7 +9,7 @@
  * não é nenhum.
  */
 
-import type { BodyEntry, HabitEntry } from '../core/types';
+import type { BodyEntry, HabitEntry, TeamSettings } from '../core/types';
 import { COLLECTION_KEYS, type Snapshot } from './snapshot';
 
 interface Dated {
@@ -43,6 +43,15 @@ const habitDay = (entry: HabitEntry): string => `${entry.habitId}|${entry.date}`
 const bodyDay = (entry: BodyEntry): string => entry.date;
 
 /**
+ * A equipa não se junta, escolhe-se: vale a do telemóvel que entrou ou saiu por
+ * último. Sem isto, um telemóvel sem equipa apagava a do outro.
+ */
+function lastTeam(mine: TeamSettings, theirs: TeamSettings | undefined): TeamSettings {
+  if (!theirs || (mine.at ?? '') >= (theirs.at ?? '')) return mine;
+  return { ...theirs, invite: mine.invite ?? theirs.invite };
+}
+
+/**
  * `joining`: este telemóvel acabou de entrar numa conta que já existia. O perfil
  * e as definições são os da conta, porque os daqui acabaram de ser estreados.
  */
@@ -65,6 +74,9 @@ export function mergeSnapshots(mine: Snapshot, theirs: Snapshot, joining = false
   merged.user = mine.user && theirs.user && !joining
     ? newest(mine.user, theirs.user)
     : theirs.user ?? mine.user;
-  if (joining) merged.settings = theirs.settings;
+  merged.settings = {
+    ...(joining ? theirs.settings : mine.settings),
+    team: lastTeam(mine.settings.team, theirs.settings.team),
+  };
   return merged;
 }

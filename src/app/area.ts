@@ -6,7 +6,8 @@
  */
 
 export type Area =
-  | 'hoje' | 'agenda' | 'treino' | 'atividade' | 'alimentacao' | 'sono' | 'conquistas' | 'ia' | 'perfil';
+  | 'hoje' | 'agenda' | 'treino' | 'atividade' | 'alimentacao' | 'sono' | 'conquistas' | 'ia' | 'perfil'
+  | 'equipa';
 
 const PATHS: ReadonlyArray<[string, Area]> = [
   ['/agenda', 'agenda'],
@@ -21,6 +22,7 @@ const PATHS: ReadonlyArray<[string, Area]> = [
   ['/plano-inicial', 'ia'],
   ['/perfil', 'perfil'],
   ['/corpo', 'perfil'],
+  ['/equipa', 'equipa'],
 ];
 
 export function areaOf(pathname: string): Area {

@@ -70,6 +70,8 @@ export function exportBackup(store: Store, repos: Repositories): ExportResult {
   // que se envia a alguém não o pode levar dentro.
   const snapshot = JSON.parse(store.exportJson()) as Snapshot;
   snapshot.settings.account = emptySnapshot().settings.account;
+  // E a senha da equipa deixava falar em nome de quem fez a cópia.
+  snapshot.settings.team = emptySnapshot().settings.team;
   const json = JSON.stringify(snapshot);
   repos.settings.updateBackup({ lastExportAt: new Date().toISOString() });
   return {
@@ -134,15 +136,15 @@ export function inspectBackup(json: string): ImportPreview | { ok: false; proble
 /**
  * Aplica a copia. Substitui tudo — quem chama ja perguntou.
  *
- * Menos a conta: quem esta numa continua nela, e e para la que vai o que se
- * restaurou.
+ * Menos a conta e a equipa: quem esta numa continua nela, e e para a conta que
+ * vai o que se restaurou.
  */
 export async function restoreBackup(store: Store, json: string): Promise<boolean> {
   try {
-    const account = store.snapshot.settings.account;
+    const { account, team } = store.snapshot.settings;
     const snapshot = JSON.parse(json) as Snapshot;
     return await store.importJson(JSON.stringify({
-      ...snapshot, settings: { ...snapshot.settings, account },
+      ...snapshot, settings: { ...snapshot.settings, account, team },
     }));
   } catch {
     return false;

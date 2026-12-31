@@ -8,7 +8,7 @@
 
 import { type ReactElement, type ReactNode } from 'react';
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { BODY_PATH, DEFAULT_PATH, MONTH_PATH, ONBOARDING_PATH, STARTER_PATH, SUBSCRIPTION_PATH } from '../core/constants';
+import { BODY_PATH, DEFAULT_PATH, MONTH_PATH, ONBOARDING_PATH, STARTER_PATH, SUBSCRIPTION_PATH, TEAM_PATH } from '../core/constants';
 import { AppFrame } from './AppFrame';
 import { useUser } from './providers/appContext';
 import { SubscriptionScreen } from '../features/subscription/SubscriptionScreen';
@@ -27,6 +27,8 @@ import { NutritionScreen } from '../features/nutrition/NutritionScreen';
 import { BodyScreen } from '../features/body/BodyScreen';
 import { MonthScreen } from '../features/month/MonthScreen';
 import { StarterScreen } from '../features/starter/StarterScreen';
+import { InviteScreen } from '../features/team/InviteScreen';
+import { TeamScreen } from '../features/team/TeamScreen';
 import { RewardsScreen } from '../features/rewards/RewardsScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { AssistantScreen } from '../features/assistant/AssistantScreen';
@@ -60,6 +62,8 @@ export function AppRoutes(): ReactElement {
               </RequireNoProfile>
             }
           />
+          {/* Um convite chega a quem ainda não tem perfil: é o ecrã que decide. */}
+          <Route path={`${TEAM_PATH}/:code`} element={<InviteScreen />} />
           <Route
             element={
               <RequireOnboarding>
@@ -88,6 +92,7 @@ export function AppRoutes(): ReactElement {
             {/* Ecra inteiro, como uma story. */}
             <Route path={`${MONTH_PATH}/:month`} element={<MonthScreen />} />
             <Route path={STARTER_PATH} element={<StarterScreen />} />
+            <Route path={TEAM_PATH} element={<TeamScreen />} />
             <Route path="/ia" element={<AssistantScreen />} />
             <Route path="/ia/dados" element={<ConsentScreen />} />
             {/* O plano corre-se na Atividade. O endereco antigo continua a

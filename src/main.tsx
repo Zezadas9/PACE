@@ -25,6 +25,7 @@ import './styles/month.css';
 import './styles/body.css';
 import './styles/starter.css';
 import './styles/tour.css';
+import './styles/team.css';
 import './styles/areas.css';
 
 const container = document.getElementById('root');

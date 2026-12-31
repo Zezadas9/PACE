@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, type ReactElement } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import {
   ACTIVITY_SESSION_PATH, MONTH_PATH, ONBOARDING_PATH, STARTER_PATH, SESSION_PATH, SUBSCRIPTION_PATH,
+  TEAM_PATH,
 } from '../core/constants';
 import { MusicPlayer } from '../features/music/MusicPlayer';
 import { useNowPlaying } from '../features/music/player';
@@ -26,6 +27,7 @@ import { useUi } from './providers/uiContext';
 import { useAccountSync } from './useAccountSync';
 import { useLicenceSync } from './useLicenceSync';
 import { useReminderSync } from './useReminderSync';
+import { useTeamSync } from './useTeamSync';
 
 export function AppFrame(): ReactElement {
   const location = useLocation();
@@ -40,6 +42,8 @@ export function AppFrame(): ReactElement {
     || location.pathname === ACTIVITY_SESSION_PATH
     || location.pathname.startsWith(`${MONTH_PATH}/`)
     || location.pathname === STARTER_PATH
+    // Um convite, antes de haver perfil.
+    || location.pathname.startsWith(`${TEAM_PATH}/`)
     || location.pathname === SUBSCRIPTION_PATH;
 
   const music = useNowPlaying() !== null;
@@ -58,6 +62,7 @@ export function AppFrame(): ReactElement {
   useReminderSync();
   useLicenceSync();
   useAccountSync();
+  useTeamSync();
 
   return (
     <div

@@ -30,6 +30,10 @@ const CACHE = `pace-${CACHE_VERSION}`;
  */
 const STATE_CACHE = 'pace-estado';
 const STREAK_KEY = './_sequencia';
+/** A equipa: onde se pergunta quem deu um toque, e com que senha. */
+const TEAM_KEY = './_equipa';
+/** A hora do ultimo toque ja mostrado. */
+const TOUCH_KEY = './_toque';
 
 /**
  * A versao da arte dos icones. GERADO por tools/stamp-icons.cjs.
@@ -133,8 +137,57 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+async function readState(key) {
+  try {
+    const hit = await (await caches.open(STATE_CACHE)).match(key);
+    return hit ? await hit.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Espera-se pouco: um push que nao mostra nada faz o sistema cortar os avisos. */
+const TOUCH_TIMEOUT_MS = 6000;
+const TOUCH_FRESH_MS = 12 * 3600 * 1000;
+
 /**
- * O lembrete da sequencia.
+ * Quem deu um toque desde o ultimo aviso.
+ *
+ * O push nao diz porque veio. Se ha um toque por mostrar, foi por isso; se nao
+ * ha, foi o lembrete da sequencia.
+ */
+async function newTouches() {
+  const team = await readState(TEAM_KEY);
+  if (!team) return null;
+  const seen = (await readState(TOUCH_KEY))?.at ?? '';
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TOUCH_TIMEOUT_MS);
+  try {
+    const { url, ...who } = team;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(who),
+      signal: abort.signal,
+    });
+    if (!response.ok) return null;
+    const answer = await response.json();
+    // Um toque de ontem que nao chegou ja nao serve: hoje e outro dia.
+    const recent = new Date(Date.now() - TOUCH_FRESH_MS).toISOString();
+    const fresh = answer.touches.filter((touch) => touch.at > seen && touch.at > recent);
+    if (fresh.length === 0) return null;
+    const last = fresh.map((touch) => touch.at).sort().at(-1);
+    await (await caches.open(STATE_CACHE)).put(TOUCH_KEY, new Response(JSON.stringify({ at: last })));
+    return { team: answer.team, names: fresh.map((touch) => touch.nick) };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * O lembrete da sequencia, e os toques da equipa.
  *
  * O push chega vazio — o servidor nao sabe nada da sequencia, de proposito — e
  * o texto escreve-se aqui, com o numero que a aplicacao deixou na cache. So
@@ -145,14 +198,27 @@ self.addEventListener('fetch', (event) => {
  */
 self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
-    let days = 0;
-    try {
-      const cache = await caches.open(STATE_CACHE);
-      const hit = await cache.match(STREAK_KEY);
-      if (hit) days = Number((await hit.json()).days) || 0;
-    } catch {
-      /* Sem o numero, fica o texto generico. */
+    const touched = await newTouches();
+    if (touched) {
+      const { names } = touched;
+      await self.registration.showNotification(
+        names.length === 1
+          ? `${names[0]} deu-te um toque 👋`
+          : `${names.slice(0, -1).join(', ')} e ${names.at(-1)} deram-te um toque 👋`,
+        {
+          body: `${touched.team} está à tua espera. Basta uma coisa hoje.`,
+          tag: 'pace-equipa',
+          renotify: true,
+          icon: './apple-touch-icon.png',
+          badge: './apple-touch-icon.png',
+          data: { route: '/equipa' },
+        },
+      );
+      return;
     }
+
+    // Sem o numero, fica o texto generico.
+    const days = Number((await readState(STREAK_KEY))?.days) || 0;
 
     const body = days > 0
       ? `Basta uma coisa hoje para chegares aos ${days + 1} dias. Dez minutos contam.`

@@ -305,6 +305,8 @@ export const MONTH_PATH = '/mes';
 export const BODY_PATH = '/corpo';
 /** As perguntas com que a IA monta a primeira semana. */
 export const STARTER_PATH = '/plano-inicial';
+/** A equipa. Com um código no fim, é um convite. */
+export const TEAM_PATH = '/equipa';
 
 /* --- Agenda --------------------------------------------------------------- */
 

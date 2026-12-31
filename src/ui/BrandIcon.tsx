@@ -22,8 +22,8 @@ export type BrandIconName =
   | 'sequencia' | 'melhor-sequencia' | 'dias-perfeitos' | 'consistencia'
   | 'planos' | 'refeicoes' | 'caminhada' | 'caminhada-rapida'
   | 'relogio' | 'vibracao' | 'frequencia' | 'som' | 'cadeado' | 'caixote'
-  // Desenhado por codigo: nenhuma folha trazia hiking
-  | 'hiking'
+  // Desenhados por codigo: nenhuma folha os trazia
+  | 'hiking' | 'equipa'
   // As bolas dos desportos
   | 'basquetebol' | 'futebol' | 'tenis' | 'voleibol'
   | 'imc-baixo' | 'imc-normal' | 'imc-alto'

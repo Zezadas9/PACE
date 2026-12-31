@@ -29,6 +29,7 @@
 [data-area='conquistas']  { --area: var(--t-gold);   --area-2: var(--t-orange); }
 [data-area='ia']          { --area: var(--t-pink);   --area-2: var(--t-cyan); }
 [data-area='perfil']      { --area: var(--t-cyan);   --area-2: var(--t-blue); }
+[data-area='equipa']      { --area: var(--t-violet); --area-2: var(--t-coral); }
 
 /* A mesma cor em peças soltas: um bloco de água é azul em qualquer ecrã. */
 [data-tone='orange'] { --tone: var(--t-orange); }

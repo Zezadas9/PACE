@@ -15,6 +15,7 @@
 
 import type { ActivitySession, DayKey } from '../core/types';
 import type { CoachContext, CoachTurn } from '../domain/coach/types';
+import type { TeamView } from '../domain/team';
 
 export type PlatformName = 'web' | 'ios' | 'android';
 
@@ -213,6 +214,47 @@ export interface AccountPort {
   read(credentials: AccountCredentials, known: string | null): Promise<AccountRead>;
   save(credentials: AccountCredentials, base: string | null, data: string): Promise<AccountSave>;
   remove(credentials: AccountCredentials): Promise<boolean>;
+}
+
+/* --- Equipa ------------------------------------------------------------------ */
+
+/** Quem se é dentro da equipa, e a senha que o prova. */
+export interface TeamCredentials {
+  member: string;
+  token: string;
+}
+
+/** Os dias em que se fez alguma coisa, com os metros. Ver `teamDays`. */
+export interface TeamReport {
+  today: DayKey;
+  days: Record<DayKey, number>;
+  /** Para onde vão os toques. Null sem avisos ligados. */
+  push: string | null;
+}
+
+/**
+ * - `offline`: não se chegou ao servidor, ou ele não respondeu nada que se leia.
+ * - `unsupported`: o servidor ainda não sabe o que é uma equipa.
+ */
+export type TeamProblem =
+  | 'offline' | 'unsupported' | 'rate_limited' | 'denied'
+  | 'no_team' | 'no_member' | 'team_full' | 'still_active';
+
+export type TeamAnswer = { ok: true; view: TeamView } | { ok: false; problem: TeamProblem };
+
+/** A equipa no servidor. Cada pedido responde com a equipa como ficou. */
+export interface TeamPort {
+  available(): boolean;
+  create(who: TeamCredentials, input: TeamReport & { name: string; nick: string; trip: string }): Promise<TeamAnswer>;
+  join(who: TeamCredentials, input: TeamReport & { code: string; nick: string }): Promise<TeamAnswer>;
+  report(who: TeamCredentials, input: TeamReport & { code: string; nick: string }): Promise<TeamAnswer>;
+  changeTrip(who: TeamCredentials, input: { code: string; today: DayKey; trip: string }): Promise<TeamAnswer>;
+  touch(who: TeamCredentials, input: { code: string; today: DayKey; to: string }): Promise<TeamAnswer>;
+  removeMember(who: TeamCredentials, input: { code: string; today: DayKey; target: string }): Promise<TeamAnswer>;
+  /** Null quando correu bem. */
+  leave(who: TeamCredentials, input: { code: string; today: DayKey }): Promise<TeamProblem | null>;
+  /** Deixa ao service worker o que ele precisa para dizer de quem é um toque. */
+  remember(who: (TeamCredentials & { code: string }) | null): Promise<void>;
 }
 
 /* --- Partilha --------------------------------------------------------------- */
@@ -534,6 +576,7 @@ export interface Platform {
   sensors: SensorPort;
   network: NetworkPort;
   account: AccountPort;
+  team: TeamPort;
   assistant: AssistantPort;
   foodDatabase: FoodDatabasePort;
   scanner: ScannerPort;

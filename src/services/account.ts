@@ -158,6 +158,8 @@ function apply(store: Store, next: Snapshot): void {
       account: here.account,
       backup: here.backup,
       notifications: here.notifications,
+      // Uma PACE mais antiga no outro telemóvel não sabe o que é uma equipa.
+      team: next.settings.team ?? here.team,
     },
   });
 }

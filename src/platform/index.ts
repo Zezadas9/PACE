@@ -34,6 +34,7 @@ import { WebSharePort } from './web/share';
 import { WebPhotoPort } from './web/photos';
 import { WebChatFilesPort } from './web/chatFiles';
 import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
+import { RemoteTeamPort, UnavailableTeamPort } from './web/team';
 import type { Platform } from './types';
 import { WebScannerPort } from './web/scanner';
 import { SpotifyPlaylistCheck } from './web/playlistCheck';
@@ -56,6 +57,7 @@ export async function createWebPlatform(): Promise<Platform> {
     sensors: new UnavailableSensorPort(),
     network: new WebNetworkPort(),
     account: createAccount(),
+    team: createTeam(),
     assistant: createAssistant(),
     foodDatabase: createFoodDatabase(),
     scanner: new WebScannerPort(),
@@ -83,6 +85,11 @@ function createAssistant(): Platform['assistant'] {
 function createAccount(): Platform['account'] {
   const url = import.meta.env.VITE_PACE_API_URL?.trim();
   return url ? new RemoteAccountPort(url) : new UnavailableAccountPort();
+}
+
+function createTeam(): Platform['team'] {
+  const url = import.meta.env.VITE_PACE_API_URL?.trim();
+  return url ? new RemoteTeamPort(url) : new UnavailableTeamPort();
 }
 
 /**

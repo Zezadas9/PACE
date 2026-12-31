@@ -35,6 +35,8 @@ import { MusicSection } from '../music/MusicSection';
 import { IdentitySection } from './IdentitySection';
 import { NotificationsSection } from './NotificationsSection';
 import type { Repositories } from '../../data/repositories';
+import { TeamSection } from '../team/TeamCards';
+import { resetTeam } from '../../services/team';
 import { AskPace } from '../assistant/AskPace';
 import { AccountSection } from '../account/AccountSection';
 import { SubscriptionSection } from '../subscription/SubscriptionSection';
@@ -67,6 +69,7 @@ export function ProfileScreen(): ReactElement {
     <Screen>
       <ProfileHead summary={summary} />
       <IdentitySection user={summary.user} />
+      <TeamSection />
       <MetricsSection summary={summary} />
       <BodySection summary={summary} repos={repos} />
       <AppearanceSection />
@@ -436,11 +439,13 @@ function DataSection(): ReactElement {
       title: 'Repor a aplicação?',
       body: repos.settings.get().account.code
         ? 'Apaga tudo neste telemóvel, incluindo as fotografias do corpo, que não estão em mais lado nenhum. A tua conta continua guardada, mas só voltas a ela com o código: confirma que o tens.'
-        : 'Apaga o perfil, as fotografias e todos os registos guardados neste dispositivo. Não é reversível.',
+        : `Apaga o perfil, as fotografias e todos os registos guardados neste dispositivo. Não é reversível.${
+          repos.settings.get().team.code ? ' Também sais da equipa.' : ''}`,
       confirmLabel: 'Apagar tudo',
       danger: true,
     });
     if (!ok) return;
+    await resetTeam({ repos, store, platform });
     await store.reset();
     // Vivem fora do resto dos dados: sem isto sobreviviam a "apagar tudo".
     await platform.photos.clear().catch(() => {});

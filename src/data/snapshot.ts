@@ -343,6 +343,7 @@ export function normalize(input: Partial<Snapshot> | null): Snapshot {
     },
     backup: { ...defaults.backup, ...(snapshot.settings?.backup ?? {}) },
     account: { ...defaults.account, ...(snapshot.settings?.account ?? {}) },
+    team: { ...defaults.team, ...(snapshot.settings?.team ?? {}) },
   };
   return snapshot;
 }
