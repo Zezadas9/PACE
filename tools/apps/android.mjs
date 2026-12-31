@@ -217,7 +217,13 @@ await check('sem erros na página', () => {
 await check('nunca deixou de responder', () => {
   const frozen = shell('logcat -d -b events -s am_anr').split('\n').filter((line) => line.includes(APP));
   if (frozen.length === 0) return;
-  console.log(shell('dumpsys dropbox --print data_app_anr').split('\n').slice(0, 90).join('\n'));
+  // O que estava a fazer a parte que responde ao toque, em cada vez.
+  const reports = shell('dumpsys dropbox --print data_app_anr').split('========================================');
+  for (const report of reports.filter((text) => text.includes(`Process: ${APP}`))) {
+    const load = /CPU usage from[\s\S]*?TOTAL[^\n]*/.exec(report)?.[0].split('\n').slice(0, 6) ?? [];
+    const main = /^"main" [\s\S]*?\n\n/m.exec(report)?.[0].split('\n').slice(0, 60) ?? ['sem registo'];
+    console.log([/Process-Runtime: \d+/.exec(report)?.[0], ...load, ...main].join('\n'));
+  }
   throw new Error(frozen.map((line) => line.slice(0, 300)).join(' | '));
 });
 
