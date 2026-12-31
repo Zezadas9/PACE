@@ -18,7 +18,7 @@ import { WebStoragePort } from '../platform/web/storage';
 import { emptyManualEntry, saveManual, startSession as startActivity } from '../services/activity';
 import { grantAll } from '../services/coach';
 import { playlistFromLink, setWorkoutPlaylist } from '../services/music';
-import { completeOnboarding } from '../services/profile';
+import { completeOnboarding, updatePreferences } from '../services/profile';
 import { emptyBlockDraft, emptyWorkoutDraft, saveWorkout, startSession } from '../services/training';
 import { App } from './App';
 
@@ -913,12 +913,13 @@ describe('a equipa', () => {
   const team = (patch: object = {}) => ({
     code: 'ABCD2345', name: 'Passo a passo', flame: { days: 6, best: 9, rest: 1, today: false },
     members: [person({ me: true, done: true, metres: 5000 }), person({ id: 'b', nick: 'Rui', metres: 31_000 })],
-    trip: { id: 'costa', metres: 36_000 }, finished: [], touches: [], ...patch,
+    metres: 300_000, touches: [], ...patch,
   });
   const inTeam = (repos: Repositories): void => {
     week(repos);
+    updatePreferences(repos, { country: 'PT' });
     repos.settings.updateTeam({
-      code: 'ABCD2345', member: 'a'.repeat(16), token: 'b'.repeat(64), nick: 'Rita', at: new Date().toISOString(), seen: '0.0',
+      code: 'ABCD2345', member: 'a'.repeat(16), token: 'b'.repeat(64), nick: 'Rita', at: new Date().toISOString(), seen: 'PT.0',
     });
   };
 
@@ -937,20 +938,31 @@ describe('a equipa', () => {
     answers['/api/equipa/dia'] = () => Response.json(alone);
     await act(async () => { document.querySelector<HTMLElement>('.sheet-foot button')!.click(); });
     await settle(20);
-    expect(asked.find((item) => item.path === '/api/equipa/criar')?.body).toMatchObject({ nick: 'Rita', name: 'Passo a passo', trip: 'costa' });
+    expect(asked.find((item) => item.path === '/api/equipa/criar')?.body).toMatchObject({ nick: 'Rita', name: 'Passo a passo' });
     expect(document.querySelector('h1')?.textContent).toBe('Passo a passo');
     expect(text()).toContain('ABCD-2345');
     expect(consoleError.mock.calls).toEqual([]);
   });
 
-  it('mostra a chama, a viagem e quem falta, e dá um toque', async () => {
+  it('mostra a chama, o total, a meta do país e quem falta, e dá um toque', async () => {
     answers['/api/equipa/dia'] = () => Response.json(team());
     await open('/equipa', inTeam);
     await settle(20);
     expect(text()).toContain('6 dias');
     expect(text()).toContain('Para o dia contar, falta: Rui.');
-    expect(text()).toContain('Chegámos a ');
-    expect(document.querySelector('.team-map')?.getAttribute('aria-label')).toContain('36% do caminho');
+    expect(document.querySelector('.team-total')?.textContent).toBe('300 km');
+    expect(text()).toContain('Metade do caminho!');
+    expect(document.querySelector('.team-map')?.getAttribute('aria-label')).toMatch(/^Portugal: 51% do caminho/);
+
+    await tap('Mudar de país');
+    await act(async () => {
+      const field = document.querySelector<HTMLSelectElement>('.sheet select')!;
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(field, 'ES');
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await tap('Guardar');
+    expect(text()).toContain('Meta: Espanha de ponta a ponta');
+    expect(document.querySelector('.team-total')?.textContent).toBe('300 km');
 
     answers['/api/equipa/toque'] = () => Response.json(team({
       members: [person({ me: true, done: true }), person({ id: 'b', nick: 'Rui', touched: true })],

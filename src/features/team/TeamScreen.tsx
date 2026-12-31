@@ -1,22 +1,22 @@
 /**
  * A Equipa PACE.
  *
- * Uma chama que é de todas as pessoas da equipa, e uma viagem que se faz com os
- * quilómetros de todas. Sem lista de melhores: aqui ninguém fica em último.
+ * Uma chama que é de todas as pessoas da equipa, e uma meta que se faz com os
+ * quilómetros de todas: percorrer o país de ponta a ponta. Sem lista de melhores: aqui ninguém fica em último.
  */
 
 import { useEffect, useState, type ReactElement } from 'react';
-import { distance } from '../../core/utils/format';
-import { shortDate } from '../../core/utils/date';
+import { distance, longDistance } from '../../core/utils/format';
 import {
-  MAX_MEMBERS, NICK_MAX, showTeamCode, tripNews, type TeamMember, type TeamView, type TripNews,
+  MAX_MEMBERS, NICK_MAX, goalNews, showTeamCode, type GoalNews, type TeamMember, type TeamView,
 } from '../../domain/team';
-import { placeOn, tripById } from '../../domain/trips';
+import { countryName, crossing } from '../../domain/countries';
 import type { TeamProblem } from '../../platform/types';
 import {
-  changeTrip, leaveTeam, removeMember, rename, seeTrip, syncTeam, touchesReachMe, touchMember,
+  leaveTeam, removeMember, rename, seeGoal, syncTeam, touchesReachMe, touchMember,
 } from '../../services/team';
 import { setEnabled } from '../../services/notifications';
+import { countryOf } from '../../services/profile';
 import {
   useApp, useFeedback, usePreferences, useStoreVersion,
 } from '../../app/providers/appContext';
@@ -29,15 +29,15 @@ import { Field, Input } from '../../ui/form';
 import { PageHeader } from '../../ui/page';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
+import { CountryMap } from './CountryMap';
+import { CountrySheet } from './CountrySheet';
 import { CreateTeamSheet } from './CreateTeamSheet';
 import { JoinTeamSheet } from './JoinTeamSheet';
 import { Person } from './Person';
-import { TeamMap } from './TeamMap';
-import { TripPicker } from './TripPicker';
 import { useInvite } from './useInvite';
 import { useTeam } from './useTeam';
 import {
-  daysTogether, flameLine, memberState, PRIVACY, TEAM_PROBLEMS, touchesLine, tripLine,
+  daysTogether, flameLine, goalLine, memberState, newsTitle, PRIVACY, TEAM_PROBLEMS, timesLine, touchesLine,
 } from './words';
 
 export function TeamScreen(): ReactElement {
@@ -52,7 +52,7 @@ export function TeamScreen(): ReactElement {
 const POINTS = [
   { icon: 'sequencia', title: 'Uma chama em comum', body: 'Cresce nos dias em que toda a gente faz alguma coisa.' },
   { icon: 'lembretes', title: 'Um toque a quem falta', body: 'Um por dia. Dá vontade, sem chatear.' },
-  { icon: 'corrida', title: 'Uma viagem no mapa', body: 'Os km de cada pessoa somam-se, de paragem em paragem.' },
+  { icon: 'corrida', title: 'Uma meta no mapa', body: 'Os km de cada pessoa somam-se. A meta é percorrer o teu país de ponta a ponta.' },
 ] as const;
 
 function TeamWelcome({ invite }: { invite: string | null }): ReactElement {
@@ -130,29 +130,31 @@ function TeamHome({ view, problem, invite, seen }: {
 }): ReactElement {
   const app = useApp();
   const { repos } = app;
+  const country = countryOf(usePreferences());
   const feedback = useFeedback();
   const { confirm, toast } = useUi();
   const share = useInvite();
-  const [sheet, setSheet] = useState<'trip' | 'nick' | null>(null);
-  const [news, setNews] = useState<TripNews | null>(null);
+  const [sheet, setSheet] = useState<'country' | 'nick' | null>(null);
+  const [news, setNews] = useState<GoalNews | null>(null);
   const room = view.members.length < MAX_MEMBERS;
 
   // Ao abrir, a equipa pode ter mudado desde a última vez.
   useEffect(() => { void syncTeam(app); }, [app]);
 
   useEffect(() => {
-    const fresh = tripNews(view, seen);
+    const fresh = goalNews(view, country, seen);
     if (fresh) {
       setNews(fresh);
       feedback.play('success');
     }
-    if (fresh || !seen) seeTrip(repos);
-  }, [view, seen, repos, feedback]);
+    // Sem marca, ou com a de outro país, começa-se a contar daqui.
+    if (fresh || !seen?.startsWith(`${country}.`)) seeGoal(repos);
+  }, [view, country, seen, repos, feedback]);
 
   const leave = async (): Promise<void> => {
     const ok = await confirm({
       title: 'Sair da equipa?',
-      body: 'Os km que deste à viagem ficam lá. Para voltares a entrar precisas do código.',
+      body: 'Os km que deste à equipa ficam lá. Para voltares a entrar precisas do código.',
       confirmLabel: 'Sair', danger: true,
     });
     if (!ok) return;
@@ -165,7 +167,7 @@ function TeamHome({ view, problem, invite, seen }: {
       <Screen>
         <PageHeader eyebrow="Equipa" title={view.name} art="equipa" />
         {invite && invite !== view.code ? <OtherInvite code={invite} /> : null}
-        {news ? <News news={news} /> : null}
+        {news ? <News news={news} country={country} /> : null}
         <FlameCard view={view} />
         {room && view.members.length < 2 ? (
           <Card>
@@ -180,8 +182,7 @@ function TeamHome({ view, problem, invite, seen }: {
           </Card>
         ) : null}
         <Members view={view} />
-        <TripCard view={view} onChange={() => setSheet('trip')} />
-        <Finished view={view} />
+        <GoalCard view={view} country={country} onChange={() => setSheet('country')} />
         <TouchNotices />
         <section>
           <SectionHeader title="A tua equipa" />
@@ -205,7 +206,7 @@ function TeamHome({ view, problem, invite, seen }: {
           {problem ? `${TEAM_PROBLEMS[problem]} ` : ''}{PRIVACY}
         </p>
       </Screen>
-      {sheet === 'trip' ? <TripSheet current={view.trip.id} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'country' ? <CountrySheet current={country} onClose={() => setSheet(null)} /> : null}
       {sheet === 'nick' ? <NickSheet onClose={() => setSheet(null)} /> : null}
     </>
   );
@@ -261,7 +262,7 @@ function Members({ view }: { view: TeamView }): ReactElement {
   const remove = async (member: TeamMember): Promise<void> => {
     const ok = await confirm({
       title: `Tirar ${member.nick} da equipa?`,
-      body: 'Não dá notícias há mais de duas semanas. Os km que deu à viagem ficam.',
+      body: 'Não dá notícias há mais de duas semanas. Os km que deu à equipa ficam.',
       confirmLabel: 'Tirar', danger: true,
     });
     if (!ok) return;
@@ -301,64 +302,42 @@ function Members({ view }: { view: TeamView }): ReactElement {
   );
 }
 
-function TripCard({ view, onChange }: { view: TeamView; onChange: () => void }): ReactElement | null {
+/** O total primeiro, e depois a meta que se faz com ele. */
+function GoalCard({ view, country, onChange }: {
+  view: TeamView; country: string; onChange: () => void;
+}): ReactElement | null {
   const unit = usePreferences().distanceUnit;
-  const trip = tripById(view.trip.id);
-  // Uma viagem que esta versão ainda não conhece: o resto da equipa continua.
-  if (!trip) return null;
-  const place = placeOn(trip, view.trip.metres);
+  const goal = crossing(country, view.metres);
+  if (!goal) return null;
 
   return (
     <section>
-      <SectionHeader title="A viagem" actionLabel="Mudar" onAction={onChange} />
+      <SectionHeader title="Os km da equipa" actionLabel="Mudar de país" onAction={onChange} />
       <Card className="team-trip">
-        <TeamMap trip={trip} metres={view.trip.metres} />
+        <CountryMap country={country} goal={goal} />
         <div className="team-trip-body">
-          <p className="t-h2">{trip.name}</p>
-          <ProgressBar ratio={place.ratio} />
-          <p className="t-sm">
-            <strong>{distance(view.trip.metres, unit)}</strong> de {distance(trip.metres, unit)}. {tripLine(place, unit)}
-          </p>
-          <p className="t-sm muted">Contam os km que registas na Atividade. As distâncias são em linha reta.</p>
+          <p className="team-total">{longDistance(view.metres, unit)}</p>
+          <div>
+            <p className="title">Meta: {countryName(country)} de ponta a ponta, {longDistance(goal.length, unit)}</p>
+            <p className="t-sm muted">{goalLine(goal, unit)}</p>
+          </div>
+          <ProgressBar ratio={goal.ratio} />
+          <p className="t-sm muted">Contam os km que registas na Atividade. O país mede-se em linha reta.</p>
         </div>
       </Card>
     </section>
   );
 }
 
-function Finished({ view }: { view: TeamView }): ReactElement | null {
-  const done = view.finished.flatMap(({ id, on }) => {
-    const trip = tripById(id);
-    return trip ? [{ trip, on }] : [];
-  });
-  if (done.length === 0) return null;
-  return (
-    <section>
-      <SectionHeader title="Viagens feitas" />
-      <div className="badge-grid">
-        {done.map(({ trip, on }, index) => (
-          <div className="badge-tile" data-won="true" key={`${trip.id}-${index}`}>
-            <BrandIcon name="melhor-sequencia" size={46} />
-            <span className="title">{trip.name}</span>
-            <span className="sub">{shortDate(on)}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function News({ news }: { news: TripNews }): ReactElement {
+function News({ news, country }: { news: GoalNews; country: string }): ReactElement {
   return (
     <div className="team-news" role="status">
       <BrandIcon name={news.kind === 'finish' ? 'melhor-sequencia' : 'objetivos'} size={56} />
       <span>
-        <span className="title">
-          {news.kind === 'finish' ? 'Viagem feita!' : `Chegámos a ${news.stop.name}!`}
-        </span>
+        <span className="title">{newsTitle(news)}</span>
         <span className="sub">
           {news.kind === 'finish'
-            ? `${news.trip.name} está feito. A viagem seguinte já começou.`
+            ? `${countryName(country)} de ponta a ponta, ${timesLine(news.times)}, com os km de toda a gente.`
             : 'Foi com os km de toda a gente.'}
         </span>
       </span>
@@ -420,37 +399,6 @@ function TouchNotices(): ReactElement | null {
         ) : null}
       </div>
     </Card>
-  );
-}
-
-function TripSheet({ current, onClose }: { current: string; onClose: () => void }): ReactElement {
-  const app = useApp();
-  const { toast } = useUi();
-  const [trip, setTrip] = useState(current);
-  const [busy, setBusy] = useState(false);
-
-  const save = (): void => {
-    void (async () => {
-      setBusy(true);
-      const failed = await changeTrip(app, trip);
-      setBusy(false);
-      if (failed) { toast(TEAM_PROBLEMS[failed]); return; }
-      onClose();
-    })();
-  };
-
-  return (
-    <Sheet
-      title="Mudar de viagem" subtitle="Muda para toda a equipa. Os km que já têm contam na nova." onClose={onClose}
-      footer={(
-        <Button
-          variant="primary" block disabled={busy || trip === current}
-          label={busy ? 'A mudar…' : 'Mudar'} onClick={save}
-        />
-      )}
-    >
-      <TripPicker value={trip} onChange={setTrip} />
-    </Sheet>
   );
 }
 

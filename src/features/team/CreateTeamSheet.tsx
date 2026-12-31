@@ -1,15 +1,13 @@
-/** Criar a equipa: o nome, a alcunha e a primeira viagem. */
+/** Criar a equipa: o nome e a alcunha. */
 
 import { useState, type ReactElement } from 'react';
 import { firstName } from '../../core/utils/format';
 import { NICK_MAX, TEAM_NAME_MAX } from '../../domain/team';
-import { TRIPS } from '../../domain/trips';
 import { createTeam } from '../../services/team';
 import { useApp, useFeedback, useUser } from '../../app/providers/appContext';
 import { Field, Input } from '../../ui/form';
 import { Button } from '../../ui/primitives';
 import { Sheet } from '../../ui/Sheet';
-import { TripPicker } from './TripPicker';
 import { TEAM_PROBLEMS } from './words';
 
 export function CreateTeamSheet({ onClose, onDone }: {
@@ -20,7 +18,6 @@ export function CreateTeamSheet({ onClose, onDone }: {
   const feedback = useFeedback();
   const [name, setName] = useState('');
   const [nick, setNick] = useState(firstName(user?.name).slice(0, NICK_MAX));
-  const [trip, setTrip] = useState(TRIPS[0]!.id);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -28,7 +25,7 @@ export function CreateTeamSheet({ onClose, onDone }: {
     void (async () => {
       setBusy(true);
       setProblem(null);
-      const failed = await createTeam(app, { name, nick, trip });
+      const failed = await createTeam(app, { name, nick });
       setBusy(false);
       if (failed) { setProblem(TEAM_PROBLEMS[failed]); return; }
       feedback.play('success');
@@ -55,9 +52,6 @@ export function CreateTeamSheet({ onClose, onDone }: {
         </Field>
         <Field label="A tua alcunha" hint="É o nome que a equipa vê.">
           <Input value={nick} maxLength={NICK_MAX} onChange={setNick} />
-        </Field>
-        <Field label="Primeira viagem" hint="Anda com os km de toda a gente. Podem mudar quando quiserem.">
-          <TripPicker value={trip} onChange={setTrip} />
         </Field>
       </div>
     </Sheet>

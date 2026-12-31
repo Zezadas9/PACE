@@ -41,8 +41,8 @@ export function InviteScreen(): ReactElement | null {
         <BrandIcon name="equipa" size={132} />
         <h1 className="t-title balance">Tens lugar numa equipa PACE</h1>
         <p>
-          Uma chama em comum, que cresce quando toda a gente faz alguma coisa no dia, e uma viagem
-          no mapa com os km de cada pessoa.
+          Uma chama em comum, que cresce quando toda a gente faz alguma coisa no dia, e os km de
+          cada pessoa a somar para a mesma meta.
         </p>
         <p className="t-sm muted">{PRIVACY}</p>
         <Button

@@ -13,9 +13,9 @@ const TEAM_KEY = './_equipa';
 
 function isView(body: Record<string, unknown>): boolean {
   return typeof body.code === 'string' && typeof body.name === 'string'
-    && Array.isArray(body.members) && Array.isArray(body.finished) && Array.isArray(body.touches)
+    && Array.isArray(body.members) && Array.isArray(body.touches)
     && typeof body.flame === 'object' && body.flame !== null
-    && typeof body.trip === 'object' && body.trip !== null;
+    && typeof body.metres === 'number';
 }
 
 export class RemoteTeamPort implements TeamPort {
@@ -56,7 +56,7 @@ export class RemoteTeamPort implements TeamPort {
     return { ok: true, view: answer.body as unknown as TeamView };
   }
 
-  create(who: TeamCredentials, input: TeamReport & { name: string; nick: string; trip: string }): Promise<TeamAnswer> {
+  create(who: TeamCredentials, input: TeamReport & { name: string; nick: string }): Promise<TeamAnswer> {
     return this.ask('criar', { ...who, ...input });
   }
 
@@ -66,10 +66,6 @@ export class RemoteTeamPort implements TeamPort {
 
   report(who: TeamCredentials, input: TeamReport & { code: string; nick: string }): Promise<TeamAnswer> {
     return this.ask('dia', { ...who, ...input });
-  }
-
-  changeTrip(who: TeamCredentials, input: { code: string; today: string; trip: string }): Promise<TeamAnswer> {
-    return this.ask('viagem', { ...who, ...input });
   }
 
   touch(who: TeamCredentials, input: { code: string; today: string; to: string }): Promise<TeamAnswer> {
@@ -108,7 +104,6 @@ export class UnavailableTeamPort implements TeamPort {
   create(): Promise<TeamAnswer> { return this.none(); }
   join(): Promise<TeamAnswer> { return this.none(); }
   report(): Promise<TeamAnswer> { return this.none(); }
-  changeTrip(): Promise<TeamAnswer> { return this.none(); }
   touch(): Promise<TeamAnswer> { return this.none(); }
   removeMember(): Promise<TeamAnswer> { return this.none(); }
   async leave(): Promise<TeamProblem | null> { return 'offline'; }

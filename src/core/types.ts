@@ -162,6 +162,8 @@ export interface UserPreferences {
   /** A cor da chama da sequência. Sem escolha, muda sozinha com os marcos. */
   flame?: FlameColor;
   timezone: string | null;
+  /** O país de quem usa, em duas letras. Sem escolha, é um palpite. Ver `services/profile.ts`. */
+  country?: string;
 }
 
 export interface BodyMetrics {
@@ -741,7 +743,7 @@ export interface TeamSettings {
   invite: string | null;
   /** "Agora não": o cartão do Hoje não volta a propor uma equipa. */
   hidden: boolean;
-  /** Até onde já se viu a viagem chegar. Ver `stopMark`. */
+  /** Até onde já se viu a meta chegar. Ver `goalMark`. */
   seen: string | null;
 }
 

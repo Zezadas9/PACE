@@ -1044,7 +1044,7 @@ e não faz uma cópia há 30 dias.
 
 ## A equipa
 
-Duas a seis pessoas com uma chama em comum e uma viagem que se faz com os km de
+Duas a seis pessoas com uma chama em comum e uma meta que se faz com os km de
 todas. É grátis para toda a gente: um convite que pedisse cartão a quem o recebe
 não era um convite. O ecrã é `/equipa`, e `/equipa/<código>` é um convite.
 
@@ -1058,11 +1058,14 @@ e foram pelo menos duas. No dia em que se entra ajuda-se e não se trava. Ao fim
 três dias sem nada fica-se em pausa, e a chama segue com as outras. Tem a mesma
 folga da chama de cada um: uma por cada sete dias, até duas.
 
-**A viagem** soma os km de caminhada, corrida e bicicleta. As distâncias são em
-linha reta entre paragens, e o ecrã di-lo. Os mapas estão em
-`src/domain/tripsData.ts`, gerado por `tools/build-trips.mjs` (contornos: Natural
-Earth, domínio público; cidades: GeoNames, CC BY 4.0). O Worker tem a sua lista de
-comprimentos, e um teste compara as duas.
+**A meta** é o total dos km de caminhada, corrida e bicicleta de toda a gente, medido
+com um país: quantos já se fizeram, e quanto falta para o percorrer de ponta a ponta.
+Do Worker só vem o total. O país é o de cada pessoa (`preferences.country`, ou um
+palpite pelo fuso horário), e por isso quem vive noutro vê o seu. Quando se chega ao
+fim, recomeça e conta-se mais uma vez. O comprimento é a linha reta entre os dois
+pontos mais afastados, sem as ilhas que ficam longe, e o ecrã diz que é em linha reta.
+Os comprimentos e os contornos estão em `src/domain/countries/`, gerados por
+`tools/build-countries.mjs` (Natural Earth, domínio público); os nomes dá-os o browser.
 
 **Um toque** vai a quem ainda não fez nada hoje, um por dia de cada pessoa. O push
 chega vazio, como o do lembrete: é o service worker que pergunta ao Worker quem o

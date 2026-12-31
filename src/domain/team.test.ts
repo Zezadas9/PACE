@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createActivitySession, createHabit } from '../core/factories';
 import type { ProgressDataset } from './progress';
 import {
-  missing, onDay, readTeamCode, showTeamCode, stopMark, teamDays, tripNews, type TeamMember, type TeamView,
+  goalMark, goalNews, missing, onDay, readTeamCode, showTeamCode, teamDays, type TeamMember, type TeamView,
 } from './team';
-import { TRIPS } from './trips';
+import { countryLength } from './countries';
 
 const TODAY = '2026-12-31';
 
@@ -23,7 +23,7 @@ const member = (patch: Partial<TeamMember>): TeamMember => ({
 const view = (patch: Partial<TeamView> = {}): TeamView => ({
   code: 'ABCD2345', name: 'Passo a passo', flame: { days: 3, best: 5, rest: 0, today: true },
   members: [member({ me: true, done: true }), member({ id: 'b', nick: 'Rui', done: true, touched: true })],
-  trip: { id: TRIPS[0]!.id, metres: 0 }, finished: [], touches: [{ nick: 'Rui', at: '2026-12-31T10:00:00Z' }],
+  metres: 0, touches: [{ nick: 'Rui', at: '2026-12-31T10:00:00Z' }],
   ...patch,
 });
 
@@ -82,16 +82,26 @@ describe('o que se recebe da equipa', () => {
     expect(waiting.map((one) => one.id)).toEqual(['a']);
   });
 
-  it('diz a paragem nova uma vez, e a viagem feita quando muda', () => {
-    const [first, second] = [TRIPS[0]!, TRIPS[1]!];
-    const start = view();
-    const there = view({ trip: { id: first.id, metres: first.stops[1]!.at + 10 } });
-    expect(tripNews(there, null)).toBeNull();
-    expect(tripNews(there, stopMark(start))).toMatchObject({ kind: 'stop', stop: { name: first.stops[1]!.name } });
-    expect(tripNews(there, stopMark(there))).toBeNull();
+  it('diz cada quarto do caminho uma vez, e a chegada de cada volta', () => {
+    const length = countryLength('PT');
+    const at = (part: number): TeamView => view({ metres: part * length });
+    expect(goalNews(at(0.3), 'PT', null)).toBeNull();
+    expect(goalNews(at(0.3), 'PT', goalMark(at(0), 'PT'))).toEqual({ kind: 'part', part: 1 });
+    expect(goalNews(at(0.3), 'PT', goalMark(at(0.26), 'PT'))).toBeNull();
+    expect(goalNews(at(1.1), 'PT', goalMark(at(0.3), 'PT'))).toEqual({ kind: 'finish', times: 1 });
+    expect(goalNews(at(1.6), 'PT', goalMark(at(1.1), 'PT'))).toEqual({ kind: 'part', part: 2 });
+    expect(goalNews(at(3), 'PT', goalMark(at(1.6), 'PT'))).toEqual({ kind: 'finish', times: 3 });
+    // Um dia corrigido faz o total descer: não é notícia, nem agora nem quando voltar a subir.
+    expect(goalNews(at(0.9), 'PT', goalMark(at(1.1), 'PT'))).toBeNull();
+  });
 
-    const done = view({ trip: { id: second.id, metres: 5 }, finished: [{ id: first.id, on: TODAY }] });
-    expect(tripNews(done, stopMark(there))).toMatchObject({ kind: 'finish', trip: { id: first.id } });
-    expect(tripNews(done, stopMark(done))).toBeNull();
+  it('noutro país não há com que comparar, e num pequeno só conta a chegada', () => {
+    const far = view({ metres: 400_000 });
+    expect(goalNews(far, 'ES', goalMark(view(), 'PT'))).toBeNull();
+    const length = countryLength('LU');
+    expect(length).toBeLessThan(100_000);
+    const start = goalMark(view(), 'LU');
+    expect(goalNews(view({ metres: 0.6 * length }), 'LU', start)).toBeNull();
+    expect(goalNews(view({ metres: length }), 'LU', start)).toEqual({ kind: 'finish', times: 1 });
   });
 });

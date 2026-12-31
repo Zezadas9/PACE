@@ -1,9 +1,11 @@
 /** As frases da equipa. Servem para quem quer que as leia, seja quem for. */
 
-import { distance } from '../../core/utils/format';
+import { longDistance } from '../../core/utils/format';
 import type { DistanceUnit } from '../../core/types';
-import { MAX_MEMBERS, missing, showTeamCode, type TeamView } from '../../domain/team';
-import type { TripPlace } from '../../domain/trips';
+import {
+  MAX_MEMBERS, missing, showTeamCode, type GoalNews, type TeamView,
+} from '../../domain/team';
+import type { Crossing } from '../../domain/countries';
 import type { JoinProblem } from '../../services/team';
 
 export const TEAM_PROBLEMS: Record<JoinProblem, string> = {
@@ -56,8 +58,20 @@ export function touchesLine(names: string[]): string {
     : `${listNames(names)} deram-te um toque`;
 }
 
-export function tripLine(place: TripPlace, unit: DistanceUnit): string {
-  return place.next ? `Próxima paragem: ${place.next.name}, a ${distance(place.toNext, unit)}.` : 'É o fim da viagem.';
+export function timesLine(times: number): string {
+  return times === 1 ? 'uma vez' : `${times} vezes`;
+}
+
+/** O que falta para a meta, e quantas vezes já lá se chegou. */
+export function goalLine(goal: Crossing, unit: DistanceUnit): string {
+  const left = `Faltam ${longDistance(goal.left, unit)}`;
+  return goal.times === 0 ? `${left}.` : `Já lá chegaram ${timesLine(goal.times)}. ${left} para a próxima.`;
+}
+
+const PARTS = { 1: 'Um quarto do caminho', 2: 'Metade do caminho', 3: 'Três quartos do caminho' } as const;
+
+export function newsTitle(news: GoalNews): string {
+  return news.kind === 'finish' ? 'Meta cumprida!' : `${PARTS[news.part]}!`;
 }
 
 export function inviteLink(code: string): string {
@@ -65,7 +79,7 @@ export function inviteLink(code: string): string {
 }
 
 export function inviteText(code: string): string {
-  return `Anda fazer equipa comigo na PACE: uma chama em comum e uma viagem com os km de toda a gente.\n${
+  return `Anda fazer equipa comigo na PACE: uma chama em comum e os km de toda a gente a somar.\n${
     inviteLink(code)}\nSe já tens a PACE no ecrã principal, abre-a, vai a Perfil, Equipa, e escreve o código ${
     showTeamCode(code)}.`;
 }

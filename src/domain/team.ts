@@ -3,14 +3,15 @@
  *
  * Entrega-se um número de metros por dia, e mais nada. Um dia com um número
  * (mesmo zero) é um dia em que se fez alguma coisa. Do que se recebe, as contas
- * da chama e da viagem já vêm feitas do servidor.
+ * da chama já vêm feitas do servidor. A da meta faz-se aqui: cada pessoa mede os
+ * km da equipa com o seu país.
  */
 
 import type { DayKey } from '../core/types';
 import { addDaysToKey } from '../core/utils/date';
 import type { ProgressDataset } from './progress';
 import { createDayEvaluator } from './streak';
-import { placeOn, tripById, type Trip, type TripStop } from './trips';
+import { crossing } from './countries';
 
 export const MAX_MEMBERS = 6;
 /** Quantos dias para trás ainda se corrigem. O servidor não aceita mais. */
@@ -40,8 +41,8 @@ export interface TeamView {
   name: string;
   flame: { days: number; best: number; rest: number; today: boolean };
   members: TeamMember[];
-  trip: { id: string; metres: number };
-  finished: Array<{ id: string; on: DayKey }>;
+  /** Os de toda a gente, incluindo quem já saiu. */
+  metres: number;
   /** Quem me deu um toque hoje. */
   touches: Array<{ nick: string; at: string }>;
 }
@@ -100,30 +101,30 @@ export function missing(view: TeamView): TeamMember[] {
   return view.members.filter((member) => !member.done && !member.paused);
 }
 
-const reached = (trip: Trip, metres: number): number =>
-  trip.stops.indexOf(placeOn(trip, metres).last);
+/* --- A meta ------------------------------------------------------------------------------- */
 
-/** Até onde a viagem já chegou, numa marca que se guarda e se compara. */
-export function stopMark(view: TeamView): string {
-  const trip = tripById(view.trip.id);
-  return `${view.finished.length}.${trip ? reached(trip, view.trip.metres) : 0}`;
+const PARTS = 4;
+/** Num país pequeno, um quarto do caminho faz-se numa tarde: só se festeja a chegada. */
+const PARTS_FROM = 100_000;
+
+/** Até onde a meta já chegou, numa marca que se guarda e se compara. */
+export function goalMark(view: TeamView, country: string): string {
+  const now = crossing(country, view.metres);
+  return `${country}.${now ? now.times * PARTS + Math.floor(now.ratio * PARTS) : 0}`;
 }
 
-export type TripNews =
-  | { kind: 'finish'; trip: Trip }
-  | { kind: 'stop'; trip: Trip; stop: TripStop };
+export type GoalNews =
+  | { kind: 'finish'; times: number }
+  | { kind: 'part'; part: 1 | 2 | 3 };
 
-/** O que aconteceu na viagem desde a última vez que se viu. */
-export function tripNews(view: TeamView, seen: string | null): TripNews | null {
-  if (!seen) return null;
-  const [trips = 0, stop = 0] = seen.split('.').map(Number);
-  const last = view.finished.at(-1);
-  if (view.finished.length > trips && last) {
-    const trip = tripById(last.id);
-    return trip ? { kind: 'finish', trip } : null;
-  }
-  const trip = tripById(view.trip.id);
-  if (!trip || view.finished.length !== trips) return null;
-  const at = reached(trip, view.trip.metres);
-  return at > stop ? { kind: 'stop', trip, stop: trip.stops[at]! } : null;
+/** O que aconteceu na meta desde a última vez que se viu. Noutro país não há com que comparar. */
+export function goalNews(view: TeamView, country: string, seen: string | null): GoalNews | null {
+  const now = crossing(country, view.metres);
+  const [before, at] = (seen ?? '').split('.');
+  if (!now || before !== country) return null;
+  const old = Number(at);
+  if (now.times > Math.floor(old / PARTS)) return { kind: 'finish', times: now.times };
+  const part = Math.floor(now.ratio * PARTS);
+  if (now.length < PARTS_FROM || now.times * PARTS + part <= old) return null;
+  return { kind: 'part', part: part as 1 | 2 | 3 };
 }

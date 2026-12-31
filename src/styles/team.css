@@ -87,7 +87,7 @@
 .team-touch:active { transform: scale(0.94); }
 .team-touch:disabled, .team-touch[data-quiet='true'] { background: var(--c-surface-2); color: var(--c-ink-2); }
 
-/* --- A viagem ----------------------------------------------------------------------------- */
+/* --- A meta ------------------------------------------------------------------------------- */
 
 .team-trip { padding: 0; overflow: hidden; }
 .team-map {
@@ -103,34 +103,15 @@
   stroke-dasharray: 1; animation: team-way 1100ms var(--ease-out) both;
 }
 @keyframes team-way { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.team-map .stop circle { fill: var(--c-surface); stroke: color-mix(in srgb, var(--c-ink) 55%, transparent); stroke-width: 2; }
-.team-map .stop[data-done='true'] circle { fill: var(--area-2); stroke: var(--c-surface); }
-.team-map .stop text {
-  fill: var(--c-ink); font-size: 13px; font-weight: 500;
-  stroke: var(--c-surface); stroke-width: 3.5; paint-order: stroke; stroke-linejoin: round;
-}
+.team-map .end { fill: var(--c-surface); stroke: color-mix(in srgb, var(--c-ink) 55%, transparent); stroke-width: 2; }
+.team-map .end[data-done='true'] { fill: var(--area-2); stroke: var(--c-surface); }
 .team-map .here-dot { fill: var(--area); stroke: var(--c-surface); stroke-width: 3; }
 .team-map .here-pulse { fill: var(--area); opacity: 0.35; animation: team-here 2.2s var(--ease-out) infinite; }
 @keyframes team-here { from { transform: scale(1); opacity: 0.45; } to { transform: scale(2.6); opacity: 0; } }
 .team-trip-body { display: grid; gap: var(--s-2); padding: var(--s-4); }
 
-.trip-picker { display: grid; gap: var(--s-2); }
-.trip-choice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 var(--s-3);
-  min-height: 3.25rem;
-  padding: var(--s-3) var(--s-4);
-  border: 1.5px solid transparent;
-  border-radius: var(--r-md);
-  background: var(--c-surface-2);
-  text-align: left;
-}
-.trip-choice[aria-pressed='true'] { border-color: var(--c-accent); background: var(--c-accent-soft); }
-.trip-choice .title { font-weight: var(--fw-medium); }
-.trip-choice .sub { font-size: var(--fs-sm); color: var(--c-ink-2); }
+.team-total { font-size: var(--fs-display, 2.4rem); font-weight: var(--fw-bold); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.team-trip-body .title { font-weight: var(--fw-medium); }
 
 /* --- Novidades, convites e códigos ------------------------------------------------------------ */
 

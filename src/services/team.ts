@@ -1,7 +1,7 @@
 /**
  * PACE — a equipa.
  *
- * Duas a seis pessoas com uma chama em comum e uma viagem que se faz com os
+ * Duas a seis pessoas com uma chama em comum e uma meta que se faz com os
  * quilómetros de todas. Sai deste telemóvel uma alcunha e, por dia, um número de
  * metros. O peso, a comida e os percursos não saem.
  *
@@ -9,15 +9,17 @@
  * cópia do que está lá, e não vale a pena ir com ela para a conta.
  */
 
+import { createUser } from '../core/factories';
 import type { DayKey, TeamSettings } from '../core/types';
 import { todayKey, toKey } from '../core/utils/date';
 import {
-  onDay, readTeamCode, stopMark, teamDays, type TeamView,
+  goalMark, onDay, readTeamCode, teamDays, type TeamView,
 } from '../domain/team';
 import type { Repositories } from '../data/repositories';
 import type { TeamAnswer, TeamCredentials, TeamProblem, TeamReport } from '../platform/types';
 import { syncAccount, type AccountContext } from './account';
 import { progressDataset } from './agenda';
+import { countryOf, updatePreferences } from './profile';
 
 export type TeamContext = AccountContext;
 
@@ -186,7 +188,7 @@ async function enter(
   if (!answer.ok) return answer.problem;
   repos.settings.updateTeam({
     code: answer.view.code, ...pending, nick, at: new Date().toISOString(),
-    invite: null, hidden: true, seen: stopMark(answer.view),
+    invite: null, hidden: true, seen: goalMark(answer.view, countryHere(repos)),
   });
   pending = null;
   reported = '';
@@ -197,11 +199,11 @@ async function enter(
 
 /** Null quando correu bem. */
 export function createTeam(
-  context: TeamContext, input: { name: string; nick: string; trip: string },
+  context: TeamContext, input: { name: string; nick: string },
 ): Promise<TeamProblem | null> {
   const nick = input.nick.trim();
   return enter(context, nick, (me, report) => (
-    context.platform.team.create(me, { ...report, name: input.name.trim(), nick, trip: input.trip })));
+    context.platform.team.create(me, { ...report, name: input.name.trim(), nick })));
 }
 
 export type JoinProblem = TeamProblem | 'invalid';
@@ -253,23 +255,27 @@ export function removeMember(context: TeamContext, target: string): Promise<Team
   return act(context, (me, base) => context.platform.team.removeMember(me, { ...base, target }));
 }
 
-export async function changeTrip(context: TeamContext, trip: string): Promise<TeamProblem | null> {
-  const problem = await act(context, (me, base) => context.platform.team.changeTrip(me, { ...base, trip }));
-  // Quem escolheu a viagem não precisa que lhe festejem as paragens que já lá estavam.
-  if (!problem) seeTrip(context.repos);
-  return problem;
-}
-
 export async function rename(context: TeamContext, nick: string): Promise<void> {
   context.repos.settings.updateTeam({ nick: nick.trim() });
   await running;
   await syncTeam(context);
 }
 
-/** Já se viu até onde a viagem chegou. */
-export function seeTrip(repos: Repositories): void {
+/* --- A meta ----------------------------------------------------------------------------------- */
+
+const countryHere = (repos: Repositories): string => (
+  countryOf((repos.user.get() ?? createUser()).preferences));
+
+/** Já se viu até onde a meta chegou. */
+export function seeGoal(repos: Repositories): void {
   const view = viewOf(teamOf(repos), state);
-  if (view) repos.settings.updateTeam({ seen: stopMark(view) });
+  if (view) repos.settings.updateTeam({ seen: goalMark(view, countryHere(repos)) });
+}
+
+/** Mudar de país não é notícia: o que já lá estava feito não se festeja outra vez. */
+export function changeCountry(repos: Repositories, country: string): void {
+  updatePreferences(repos, { country });
+  seeGoal(repos);
 }
 
 /** Guarda um convite até se poder responder: quem chega de novo ainda não tem perfil. */

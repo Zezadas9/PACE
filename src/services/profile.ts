@@ -9,10 +9,11 @@
 import { GOAL_CATALOG, APP } from '../core/constants';
 import { createUser } from '../core/factories';
 import type {
-  DayKey, DistanceUnit, Gender, Goal, GoalType, ThemePreference, User, WeightUnit,
+  DayKey, DistanceUnit, Gender, Goal, GoalType, ThemePreference, User, UserPreferences, WeightUnit,
 } from '../core/types';
 import { todayKey } from '../core/utils/date';
 import { heightUnitFor } from '../core/utils/units';
+import { countryLength, guessCountry } from '../domain/countries';
 import { profileMetrics, type ProfileMetrics } from '../domain/metrics';
 import type { Repositories } from '../data/repositories';
 import { recordWeight } from './body';
@@ -37,6 +38,12 @@ function resolveTimezone(): string | null {
   } catch {
     return null;
   }
+}
+
+/** O país de quem usa: o que escolheu, ou o que o telemóvel dá a entender. */
+export function countryOf({ country, timezone }: UserPreferences): string {
+  if (country && countryLength(country) > 0) return country;
+  return guessCountry(timezone ?? resolveTimezone(), navigator.languages ?? [navigator.language]);
 }
 
 function labelFor(type: GoalType, customGoal: string): string {

@@ -3,9 +3,9 @@
 import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TEAM_PATH } from '../../core/constants';
-import { distance } from '../../core/utils/format';
-import { MAX_MEMBERS, tripNews } from '../../domain/team';
-import { placeOn, tripById } from '../../domain/trips';
+import { longDistance } from '../../core/utils/format';
+import { MAX_MEMBERS, goalNews } from '../../domain/team';
+import { countryOf } from '../../services/profile';
 import { useApp, usePreferences } from '../../app/providers/appContext';
 import { flameVars, paletteFor } from '../../ui/art';
 import { BrandIcon, streakIcon } from '../../ui/BrandIcon';
@@ -13,13 +13,14 @@ import { Row, Rows } from '../../ui/data';
 import { Button, Card, SectionHeader } from '../../ui/primitives';
 import { Person } from './Person';
 import { useTeam } from './useTeam';
-import { daysTogether, flameLine, touchesLine } from './words';
+import { daysTogether, flameLine, newsTitle, touchesLine } from './words';
 
 /** A equipa no Hoje, ou um convite por responder. Sem nenhum dos dois, nada. */
 export function TeamToday(): ReactElement | null {
   const { platform } = useApp();
   const navigate = useNavigate();
-  const { flame, distanceUnit } = usePreferences();
+  const preferences = usePreferences();
+  const { flame, distanceUnit } = preferences;
   const { team, view } = useTeam();
   const open = (): void => { void navigate(TEAM_PATH); };
 
@@ -30,7 +31,7 @@ export function TeamToday(): ReactElement | null {
         <BrandIcon name="equipa" size={60} />
         <span className="grow">
           <span className="title">Tens um convite para uma equipa</span>
-          <span className="sub">Uma chama em comum e uma viagem no mapa.</span>
+          <span className="sub">Uma chama em comum e os km de toda a gente a somar.</span>
         </span>
         <span className="today-cta">Ver</span>
       </button>
@@ -38,14 +39,11 @@ export function TeamToday(): ReactElement | null {
   }
   if (!view) return null;
 
-  const trip = tripById(view.trip.id);
-  const news = tripNews(view, team.seen);
+  const news = goalNews(view, countryOf(preferences), team.seen);
   const mine = view.members.find((member) => member.me);
   const line = view.touches.length > 0 && !mine?.done
     ? `${touchesLine(view.touches.map((touch) => touch.nick))}.`
-    : news ? (news.kind === 'finish' ? 'Viagem feita! Vem ver.' : `Chegámos a ${news.stop.name}!`)
-      : flameLine(view);
-  const next = trip ? placeOn(trip, view.trip.metres) : null;
+    : news ? newsTitle(news) : flameLine(view);
 
   return (
     <button
@@ -60,7 +58,7 @@ export function TeamToday(): ReactElement | null {
           <span className="people">
             {view.members.map((member, index) => <Person key={member.id} member={member} index={index} />)}
           </span>
-          {next?.next ? <span className="sub">{next.next.name} a {distance(next.toNext, distanceUnit)}</span> : null}
+          {view.metres > 0 ? <span className="sub">{longDistance(view.metres, distanceUnit)}</span> : null}
         </span>
       </span>
     </button>
@@ -81,7 +79,7 @@ export function TeamPrompt(): ReactElement | null {
         <div className="grow">
           <p className="t-h2">Faz equipa com alguém</p>
           <p className="t-sm muted" style={{ marginTop: '0.2rem' }}>
-            Uma chama em comum e uma viagem no mapa, com os km de cada pessoa.
+            Uma chama em comum e os km de cada pessoa a somar.
           </p>
         </div>
       </div>
@@ -113,7 +111,7 @@ export function TeamSection(): ReactElement | null {
             sub={view
               ? `${view.flame.days > 0 ? `Chama de ${daysTogether(view.flame.days)}` : 'Chama por acender'}, ${
                 view.members.length} de ${MAX_MEMBERS} pessoas`
-              : team.code ? 'Ver a chama e a viagem' : `Uma chama em comum, até ${MAX_MEMBERS} pessoas`}
+              : team.code ? 'Ver a chama e os km' : `Uma chama em comum, até ${MAX_MEMBERS} pessoas`}
           />
         </Rows>
       </Card>

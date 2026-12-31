@@ -1,0 +1,32 @@
+/**
+ * GERADO por tools/build-countries.mjs. Não editar à mão.
+ *
+ * Quantos quilómetros tem cada país de ponta a ponta, em linha reta.
+ * Contornos: Natural Earth, domínio público.
+ */
+
+export const COUNTRY_KM: Readonly<Record<string, number>> = {
+  AD: 31, AE: 511, AF: 1536, AG: 83, AI: 24, AL: 338, AM: 360, AO: 1760, AR: 3425, AS: 150,
+  AT: 578, AU: 4047, AW: 30, AX: 40, AZ: 469, BA: 364, BB: 34, BD: 767, BE: 290, BF: 879, BG: 535,
+  BH: 51, BI: 263, BJ: 701, BL: 8, BM: 25, BN: 154, BO: 1606, BR: 4399, BS: 871, BT: 333,
+  BW: 1115, BY: 661, BZ: 305, CA: 4977, CD: 2363, CF: 1449, CG: 1200, CH: 356, CI: 802, CK: 1445,
+  CL: 4048, CM: 1308, CN: 5017, CO: 1867, CR: 462, CU: 1138, CV: 320, CW: 59, CY: 224, CZ: 491,
+  DE: 879, DJ: 242, DK: 364, DM: 49, DO: 388, DZ: 2137, EC: 752, EE: 294, EG: 1584, EH: 1143,
+  ER: 819, ES: 1079, ET: 1651, FI: 1164, FJ: 358, FK: 233, FM: 2792, FO: 109, FR: 1079, GA: 730,
+  GB: 976, GD: 31, GE: 603, GG: 15, GH: 750, GI: 4, GL: 2652, GM: 326, GN: 860, GQ: 246, GR: 681,
+  GT: 491, GU: 50, GW: 333, GY: 833, HK: 63, HN: 673, HR: 463, HT: 321, HU: 525, ID: 5329,
+  IE: 467, IL: 426, IM: 48, IN: 3081, IQ: 1001, IR: 2275, IS: 514, IT: 1164, JE: 19, JM: 234,
+  JO: 576, JP: 1965, KE: 1170, KG: 965, KH: 638, KI: 347, KM: 175, KN: 46, KP: 715, KR: 509,
+  KW: 205, KY: 183, KZ: 2959, LA: 1069, LB: 211, LC: 44, LI: 24, LK: 439, LR: 550, LS: 242,
+  LT: 371, LU: 84, LV: 447, LY: 1982, MA: 1339, MC: 6, MD: 345, ME: 191, MF: 15, MG: 1578,
+  MH: 761, MK: 216, ML: 1852, MM: 2065, MN: 2397, MO: 13, MP: 525, MR: 1591, MS: 16, MT: 43,
+  MU: 65, MV: 826, MW: 898, MX: 3329, MY: 2122, MZ: 2021, NA: 1509, NC: 400, NE: 1846, NF: 10,
+  NG: 1463, NI: 543, NL: 318, NO: 1785, NP: 840, NR: 7, NU: 21, NZ: 1415, OM: 988, PA: 657,
+  PE: 2112, PF: 1583, PG: 1391, PH: 1536, PK: 1863, PL: 812, PM: 40, PR: 178, PS: 136, PT: 586,
+  PW: 43, PY: 1061, QA: 179, RO: 743, RS: 490, RU: 7889, RW: 249, SA: 2271, SB: 803, SC: 1198,
+  SD: 2056, SE: 1567, SG: 41, SH: 3643, SI: 259, SK: 425, SL: 347, SM: 11, SN: 714, SO: 1851,
+  SR: 517, SS: 1374, ST: 212, SV: 262, SX: 11, SY: 781, SZ: 186, TC: 93, TD: 1778, TG: 581,
+  TH: 1652, TJ: 713, TL: 276, TM: 1300, TN: 792, TO: 660, TR: 1649, TT: 141, TV: 465, TW: 383,
+  TZ: 1520, UA: 1319, UG: 793, US: 4649, UY: 596, UZ: 1471, VC: 28, VE: 1495, VG: 60, VI: 84,
+  VN: 1646, VU: 564, WF: 249, WS: 156, XK: 158, YE: 1149, ZA: 1826, ZM: 1426, ZW: 853,
+};

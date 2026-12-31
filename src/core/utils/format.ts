@@ -32,6 +32,12 @@ export function distance(meters: number | null, unit: DistanceUnit): string {
   return `${number(distanceUnits.fromMeters(meters, unit), 1)} ${unit}`;
 }
 
+/** A mesma, para distâncias de país: a partir de cem, as décimas só atrapalham. */
+export function longDistance(meters: number, unit: DistanceUnit): string {
+  const value = distanceUnits.fromMeters(meters, unit) ?? 0;
+  return `${number(value, value >= 100 ? 0 : 1)} ${unit}`;
+}
+
 /** 5400 -> "1h 30m", 900 -> "15m" */
 export function duration(seconds: number | null): string {
   if (seconds == null) return '—';

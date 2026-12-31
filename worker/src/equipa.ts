@@ -1,5 +1,5 @@
 /**
- * A Equipa PACE: 2 a 6 pessoas com uma chama e uma viagem em comum.
+ * A Equipa PACE: 2 a 6 pessoas com uma chama e uma meta de quilómetros em comum.
  *
  * O que cada pessoa entrega é uma alcunha e, por dia, um número de metros. Um
  * dia com um número (mesmo zero) é um dia em que fez alguma coisa; um dia que
@@ -38,20 +38,6 @@ const MAX_METRES_PER_DAY = 300_000;
 const SETTLE_AFTER = 45;
 const SETTLE_EVERY = 15;
 
-/**
- * As viagens, pela ordem em que se seguem, e quanto tem cada uma.
- *
- * O mapa e as paragens vivem na aplicação, em `src/domain/trips.ts`. Um teste
- * compara as duas listas.
- */
-export const TRIPS: ReadonlyArray<readonly [string, number]> = [
-  ['costa', 100811],
-  ['algarve', 143895],
-  ['santiago', 195753],
-  ['lisboa-porto', 296535],
-  ['paris', 1531590],
-];
-
 export interface EquipaEnv extends PushEnv {
   PUSH?: KvStore;
 }
@@ -64,10 +50,7 @@ export interface Team {
   name: string;
   createdOn: string;
   members: string[];
-  /** A viagem que está a decorrer, e quantos metros já havia quando começou. */
-  trip: { id: string; startsAt: number };
-  finished: Array<{ id: string; on: string }>;
-  /** Os metros de quem saiu: a viagem não anda para trás. */
+  /** Os metros de quem saiu: o total da equipa não anda para trás. */
   gone: number;
   /** A chama até este dia, inclusive. O que vem antes já não se recalcula. */
   mark: (FlameState & { on: string }) | null;
@@ -159,7 +142,7 @@ export function flameUntil(
   return { run, best, rest };
 }
 
-/* --- A viagem ----------------------------------------------------------------------- */
+/* --- Os quilómetros ------------------------------------------------------------------- */
 
 export function metresOf(member: Pick<Member, 'base' | 'days'>): number {
   return member.base + Object.values(member.days).reduce((sum, metres) => sum + metres, 0);
@@ -167,19 +150,6 @@ export function metresOf(member: Pick<Member, 'base' | 'days'>): number {
 
 function totalOf(team: Team, members: Member[]): number {
   return team.gone + members.reduce((sum, member) => sum + metresOf(member), 0);
-}
-
-/** Fecha as viagens que já chegaram ao fim. Os metros a mais passam para a seguinte. */
-export function advance(team: Team, total: number, today: string): Team {
-  let { trip, finished } = team;
-  for (let guard = 0; guard < 20; guard += 1) {
-    const at = TRIPS.findIndex(([id]) => id === trip.id);
-    const length = TRIPS[at]?.[1];
-    if (!length || total - trip.startsAt < length) break;
-    finished = [...finished, { id: trip.id, on: today }].slice(-50);
-    trip = { id: TRIPS[(at + 1) % TRIPS.length]![0], startsAt: trip.startsAt + length };
-  }
-  return trip === team.trip ? team : { ...team, trip, finished };
 }
 
 /* --- O que chega -------------------------------------------------------------------- */
@@ -204,13 +174,11 @@ const report = z.object({
   push: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/).nullable().default(null),
 });
 const nick = label(20);
-const trip = z.string().refine((id) => TRIPS.some(([known]) => known === id));
 
 const SCHEMAS = {
-  criar: who.extend({ ...report.shape, nick, name: label(30), trip }),
+  criar: who.extend({ ...report.shape, nick, name: label(30) }),
   entrar: who.extend({ ...report.shape, code, nick }),
   dia: who.extend({ ...report.shape, code, nick: nick.optional() }),
-  viagem: who.extend({ code, today: day, trip }),
   toque: who.extend({ code, today: day, to: z.string().regex(/^[0-9a-f]{16}$/) }),
   tirar: who.extend({ code, today: day, target: z.string().regex(/^[0-9a-f]{16}$/) }),
   sair: who.extend({ code, today: day }),
@@ -273,8 +241,8 @@ async function view(
       touched: touches.get(member)?.[me]?.day === today,
       removable: member !== me && person.seen < addDays(today, -REMOVE_AFTER),
     })),
-    trip: { id: team.trip.id, metres: Math.max(0, totalOf(team, all) - team.trip.startsAt) },
-    finished: team.finished,
+    /** O total. Que país dá para percorrer com ele é conta de cada telemóvel. */
+    metres: totalOf(team, all),
     touches: Object.entries(mine)
       .filter(([from, touch]) => touch.day === today && people.has(from))
       .map(([from, touch]) => ({ nick: people.get(from)!.nick, at: touch.at })),
@@ -347,7 +315,7 @@ export async function handleEquipa(
     const id = newCode();
     const team: Team = {
       name: input.name, createdOn: input.today, members: [input.member],
-      trip: { id: input.trip, startsAt: 0 }, finished: [], gone: 0, mark: null,
+      gone: 0, mark: null,
     };
     const member = merged(await stranger(input), input);
     await writeJson(store, `${MEMBER}${id}:${input.member}`, member);
@@ -437,22 +405,10 @@ export async function handleEquipa(
         }
       }
 
-      const moved = advance(team, totalOf(team, [...people.values()]), today);
-      if (changed || moved !== team) await writeJson(store, TEAM + id, moved);
-      team = moved;
+      if (changed) await writeJson(store, TEAM + id, team);
       // O plano gratuito do KV conta as escritas: só se escreve o que mudou.
       if (JSON.stringify(next) !== JSON.stringify(mine)) {
         await writeJson(store, `${MEMBER}${id}:${me}`, next);
-      }
-      break;
-    }
-
-    case 'viagem': {
-      const { trip: chosen } = parsed.data as z.infer<typeof SCHEMAS.viagem>;
-      // Mudar de ideias não apaga o que já se andou.
-      if (chosen !== team.trip.id) {
-        team = advance({ ...team, trip: { ...team.trip, id: chosen } }, totalOf(team, [...people.values()]), today);
-        await writeJson(store, TEAM + id, team);
       }
       break;
     }

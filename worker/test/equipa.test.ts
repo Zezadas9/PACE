@@ -1,8 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  addDays, flameUntil, handleEquipa, isPaused, MAX_MEMBERS, MAX_NEW_TEAMS, teamDay, TRIPS,
+  addDays, flameUntil, handleEquipa, isPaused, MAX_MEMBERS, MAX_NEW_TEAMS, teamDay,
   type Member, type Team,
 } from '../src/equipa';
 import { resetRateLimit } from '../src/http';
@@ -35,8 +33,7 @@ interface View {
     id: string; nick: string; me: boolean; metres: number; done: boolean; paused: boolean;
     touched: boolean; removable: boolean;
   }>;
-  trip: { id: string; metres: number };
-  finished: Array<{ id: string; on: string }>;
+  metres: number;
   touches: Array<{ nick: string; at: string }>;
 }
 
@@ -58,7 +55,7 @@ const pessoa = (n: number): { member: string; token: string } => ({
   member: String(n).repeat(16), token: String(n).repeat(64),
 });
 const criar = (over: object = {}, today = HOJE): ReturnType<typeof call> => call('criar', {
-  ...pessoa(1), nick: 'Rita', name: 'Os do costume', trip: 'costa', today, days: {}, ...over,
+  ...pessoa(1), nick: 'Rita', name: 'Os do costume', today, days: {}, ...over,
 }, today);
 const entrar = (code: string, n: number, over: object = {}, today = HOJE): ReturnType<typeof call> => call('entrar', {
   ...pessoa(n), code, nick: `Pessoa ${n}`, today, days: {}, ...over,
@@ -118,7 +115,7 @@ describe('a equipa', () => {
     const { status, body } = await entrar(nova.code, 2, { days: { [HOJE]: 3000.4, [dia(1)]: 9000 } });
     expect(status).toBe(200);
     // O que se fez antes de entrar não conta.
-    expect(body.trip).toEqual({ id: 'costa', metres: 8000 });
+    expect(body.metres).toBe(8000);
     expect(body.members.map(({ nick, me, metres, done }) => [nick, me, metres, done])).toEqual([
       ['Rita', false, 5000, true], ['Pessoa 2', true, 3000, true],
     ]);
@@ -159,7 +156,7 @@ describe('a equipa', () => {
     const { body: { code } } = await criar({}, dia(2));
     await contar(code, 1, { [dia(2)]: 1000, [dia(1)]: 2000 }, dia(1));
     const { body } = await contar(code, 1, { [dia(2)]: 1000 }, dia(1));
-    expect(body.trip.metres).toBe(1000);
+    expect(body.metres).toBe(1000);
     const antes = store.writes;
     await contar(code, 1, { [dia(2)]: 1000 }, dia(1));
     expect(store.writes).toBe(antes);
@@ -171,7 +168,7 @@ describe('a equipa', () => {
     expect((await call('dia', { ...pessoa(1), code, today: '2026-02-31', days: {} })).status).toBe(400);
     expect((await contar(code, 1, { [HOJE]: 9e6 })).status).toBe(400);
     // Um dia no futuro, ou de antes da janela, não entra.
-    expect((await contar(code, 1, { '2027-01-02': 5000, '2026-01-01': 5000 })).body.trip.metres).toBe(0);
+    expect((await contar(code, 1, { '2027-01-02': 5000, '2026-01-01': 5000 })).body.metres).toBe(0);
   });
 
   it('limpa a alcunha, e não aceita uma vazia nem enorme', async () => {
@@ -195,28 +192,6 @@ describe('a equipa', () => {
   });
 });
 
-describe('a viagem', () => {
-  it('tem as mesmas viagens e as mesmas distâncias que a aplicação', () => {
-    const app = readFileSync(fileURLToPath(new URL('../../src/domain/tripsData.ts', import.meta.url).href), 'utf8');
-    const theirs = [...app.matchAll(/id: '([\w-]+)'.*?metres: (\d+)/g)].map((found) => [found[1], Number(found[2])]);
-    expect(TRIPS).toEqual(theirs);
-  });
-
-  it('chega ao fim, fica na lista, e os quilómetros a mais seguem para a próxima', async () => {
-    const { body: { code } } = await criar({}, dia(1));
-    const { body } = await contar(code, 1, { [dia(1)]: 60_000, [HOJE]: 50_000 });
-    expect(body.finished).toEqual([{ id: 'costa', on: HOJE }]);
-    expect(body.trip).toEqual({ id: 'algarve', metres: 110_000 - TRIPS[0]![1] });
-  });
-
-  it('muda-se a meio sem perder o que já se andou', async () => {
-    const { body: { code } } = await criar({ days: { [HOJE]: 40_000 } });
-    const { body } = await call('viagem', { ...pessoa(1), code, today: HOJE, trip: 'paris' });
-    expect(body.trip).toEqual({ id: 'paris', metres: 40_000 });
-    expect((await call('viagem', { ...pessoa(1), code, today: HOJE, trip: 'lua' })).status).toBe(400);
-  });
-});
-
 describe('sair e tirar', () => {
   it('quem sai deixa os quilómetros e a chama, e leva o resto', async () => {
     const dias = (n: number): Record<string, number> => (
@@ -231,7 +206,7 @@ describe('sair e tirar', () => {
     expect([...store.data].some(([key, value]) => `${key}${value}`.includes('Pessoa 3'))).toBe(false);
     const { body } = await contar(code, 1, dias(5));
     expect(body.members).toHaveLength(2);
-    expect(body.trip.metres).toBe(15_000);
+    expect(body.metres).toBe(15_000);
     expect(body.flame.days).toBe(5);
     expect((await contar(code, 3, {})).body.error).toBe('no_member');
   });
@@ -308,7 +283,7 @@ describe('os toques', () => {
 describe('um passado comprido', () => {
   it('fecha-se sem mudar a chama nem os quilómetros', async () => {
     const start = dia(120);
-    const { body: { code } } = await criar({ trip: 'paris' }, start);
+    const { body: { code } } = await criar({}, start);
     await entrar(code, 2, {}, start);
     let last: View | undefined;
     for (let back = 119; back >= 0; back -= 1) {
@@ -319,7 +294,7 @@ describe('um passado comprido', () => {
       last = (await contar(code, 2, days, today)).body;
     }
     expect(last?.flame).toMatchObject({ days: 120, best: 120, rest: 2 });
-    expect(last?.trip.metres).toBe(240_000);
+    expect(last?.metres).toBe(240_000);
     const guardado = JSON.parse(store.data.get(`membro:${code}:${pessoa(1).member}`)!) as Member;
     expect(Object.keys(guardado.days).length).toBeLessThan(70);
     expect(store.data.size).toBeLessThan(10);

@@ -16,7 +16,7 @@ import {
 
 const VIEW: TeamView = {
   code: 'ABCD2345', name: 'Passo a passo', flame: { days: 1, best: 1, rest: 0, today: false },
-  members: [], trip: { id: 'costa', metres: 0 }, finished: [], touches: [],
+  members: [], metres: 0, touches: [],
 };
 
 function fakePort() {
@@ -28,7 +28,6 @@ function fakePort() {
     create: vi.fn<TeamPort['create']>(reply),
     join: vi.fn<TeamPort['join']>(reply),
     report: vi.fn<TeamPort['report']>(reply),
-    changeTrip: vi.fn<TeamPort['changeTrip']>(reply),
     touch: vi.fn<TeamPort['touch']>(reply),
     removeMember: vi.fn<TeamPort['removeMember']>(reply),
     leave: vi.fn<TeamPort['leave']>(async () => (answer.ok ? null : answer.problem)),
@@ -64,11 +63,11 @@ const settle = (): void => {
 
 describe('entrar e sair de uma equipa', () => {
   it('cria, guarda quem se é, e deixa a senha ao service worker', async () => {
-    expect(await createTeam(context, { name: ' Passo a passo ', nick: ' Zé ', trip: 'costa' })).toBeNull();
+    expect(await createTeam(context, { name: ' Passo a passo ', nick: ' Zé ' })).toBeNull();
     const [who, sent] = port.create.mock.calls[0]!;
     expect(who.member).toMatch(/^[0-9a-f]{16}$/);
     expect(who.token).toMatch(/^[0-9a-f]{64}$/);
-    expect(sent).toMatchObject({ name: 'Passo a passo', nick: 'Zé', trip: 'costa', push: null });
+    expect(sent).toMatchObject({ name: 'Passo a passo', nick: 'Zé', push: null });
     expect(team()).toMatchObject({ code: 'ABCD2345', nick: 'Zé', member: who.member, token: who.token });
     expect(viewOf(team(), teamState())).toEqual(VIEW);
     expect(port.remember).toHaveBeenLastCalledWith({ code: 'ABCD2345', ...who });
@@ -96,7 +95,7 @@ describe('entrar e sair de uma equipa', () => {
   });
 
   it('só se sai depois de o servidor o saber', async () => {
-    await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' });
+    await createTeam(context, { name: 'A', nick: 'Zé' });
     port.say('offline');
     expect(await leaveTeam(context)).toBe('offline');
     expect(team().code).toBe('ABCD2345');
@@ -108,20 +107,20 @@ describe('entrar e sair de uma equipa', () => {
   });
 
   it('repor a aplicação sai da equipa, a não ser que a conta a guarde', async () => {
-    await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' });
+    await createTeam(context, { name: 'A', nick: 'Zé' });
     context.repos.settings.updateAccount({ code: 'PACE-X' });
     await resetTeam(context);
     expect(port.leave).not.toHaveBeenCalled();
 
     context.repos.settings.updateAccount({ code: null });
-    await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' });
+    await createTeam(context, { name: 'A', nick: 'Zé' });
     await resetTeam(context);
     expect(port.leave).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('manter a equipa a par', () => {
-  beforeEach(async () => { await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' }); });
+  beforeEach(async () => { await createTeam(context, { name: 'A', nick: 'Zé' }); });
 
   it('leva só alcunha, dias e metros', async () => {
     context.repos.activitySessions.insert(createActivitySession({
@@ -189,7 +188,7 @@ describe('manter a equipa a par', () => {
 
 describe('a equipa e os outros dados', () => {
   it('entre dois telemóveis vale o que mexeu por último', async () => {
-    await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' });
+    await createTeam(context, { name: 'A', nick: 'Zé' });
     const withTeam = context.store.snapshot;
     const without = normalize(null);
     expect(mergeSnapshots(without, withTeam).settings.team.code).toBe('ABCD2345');
@@ -210,7 +209,7 @@ describe('a equipa e os outros dados', () => {
   });
 
   it('a senha não vai na cópia, e restaurar não tira da equipa', async () => {
-    await createTeam(context, { name: 'A', nick: 'Zé', trip: 'costa' });
+    await createTeam(context, { name: 'A', nick: 'Zé' });
     const { token } = team();
     const { json } = exportBackup(context.store, context.repos);
     expect(json).not.toContain(token);

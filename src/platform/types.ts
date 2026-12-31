@@ -245,10 +245,9 @@ export type TeamAnswer = { ok: true; view: TeamView } | { ok: false; problem: Te
 /** A equipa no servidor. Cada pedido responde com a equipa como ficou. */
 export interface TeamPort {
   available(): boolean;
-  create(who: TeamCredentials, input: TeamReport & { name: string; nick: string; trip: string }): Promise<TeamAnswer>;
+  create(who: TeamCredentials, input: TeamReport & { name: string; nick: string }): Promise<TeamAnswer>;
   join(who: TeamCredentials, input: TeamReport & { code: string; nick: string }): Promise<TeamAnswer>;
   report(who: TeamCredentials, input: TeamReport & { code: string; nick: string }): Promise<TeamAnswer>;
-  changeTrip(who: TeamCredentials, input: { code: string; today: DayKey; trip: string }): Promise<TeamAnswer>;
   touch(who: TeamCredentials, input: { code: string; today: DayKey; to: string }): Promise<TeamAnswer>;
   removeMember(who: TeamCredentials, input: { code: string; today: DayKey; target: string }): Promise<TeamAnswer>;
   /** Null quando correu bem. */
