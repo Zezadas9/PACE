@@ -33,7 +33,7 @@ export function describeGoal(goal: ActivityGoal, unit: 'km' | 'mi'): string {
 
   if (goal.metric === 'distance') {
     const value = distanceUnits.fromMeters(goal.target, unit) ?? 0;
-    return `${what}: ${value} ${unit} ${when}`;
+    return t('{0}: {1}', what, `${value} ${unit} ${when}`);
   }
   if (goal.metric === 'duration') {
     return t('{0}: {1} min {2}', what, Math.round(goal.target / 60), when);
@@ -49,7 +49,7 @@ export function describeGoal(goal: ActivityGoal, unit: 'km' | 'mi'): string {
     return t('{0}: manter {1} {2}/h {3}', what, comma((goal.target / 10).toFixed(1)), unit, when);
   }
   const times = goal.target === 1 ? t('vez') : t('vezes');
-  return `${what}: ${goal.target} ${times} ${when}`;
+  return t('{0}: {1}', what, `${goal.target} ${times} ${when}`);
 }
 
 const PERIOD_WORDS: Record<string, string> = {

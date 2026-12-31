@@ -44,7 +44,7 @@ export function registerServiceWorker(): void {
     window.location.reload();
   });
 
-  window.addEventListener('load', () => {
+  const register = (): void => {
     void navigator.serviceWorker
       // Relativo, para funcionar a partir de um subcaminho no GitHub Pages.
       // `updateViaCache: 'none'` impede o browser de servir um sw.js em cache,
@@ -68,5 +68,10 @@ export function registerServiceWorker(): void {
       .catch(() => {
         // Funcionar offline é um bónus; falhar o registo não é um erro da app.
       });
-  });
+  };
+
+  // A aplicação só começa depois de carregar a língua, e o `load` pode já ter
+  // passado. À espera de um que não volta, o service worker nunca se registava.
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }

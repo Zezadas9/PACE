@@ -129,7 +129,7 @@ function summary(action: CoachAction): string[] {
     }
     case 'remove':
       return [
-        ...(action.draft.targets ?? []).map(({ kind, title }) => `${REMOVED[kind]}: ${title}`),
+        ...(action.draft.targets ?? []).map(({ kind, title }) => t('{0}: {1}', REMOVED[kind], title)),
         t('O histórico do que já fizeste fica guardado.'),
       ];
     case 'move_workout':

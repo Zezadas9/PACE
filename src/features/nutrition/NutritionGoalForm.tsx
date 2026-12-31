@@ -27,7 +27,7 @@ export function describeNutritionGoal(goal: NutritionGoal): string {
     ?? t('Objetivo');
   const unit = unitFor(goal);
   const when = goal.period === 'day' ? t('por dia') : t('por semana');
-  return `${label}: ${goal.target}${unit ? ` ${unit}` : ''} ${when}`.replace(/\s+/g, ' ');
+  return t('{0}: {1}', label, `${goal.target}${unit ? ` ${unit}` : ''} ${when}`.replace(/\s+/g, ' '));
 }
 
 /** Só onde há um número óbvio. Calorias e macros ficam por escrever. */
