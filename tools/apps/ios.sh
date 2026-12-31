@@ -27,6 +27,15 @@ shot() {
   echo "::warning::Não consegui a captura $2"
 }
 files() { sim 60 get_app_container "$id" data; }
+spoken() { sim 90 spawn defaults read -g AppleLanguages | tr -d ' \n'; }
+# A língua que a PACE escolheu ao abrir, tal como a página a guardou (em UTF-16).
+chosen() {
+  local base; base=$(find "$1/Library/WebKit" -name localstorage.sqlite3 | head -1)
+  [ -n "$base" ] || return 0
+  case $(sqlite3 -readonly "$base" "select hex(value) from ItemTable where key='pace.idioma'") in
+    70007400) echo pt ;; 65006E00) echo en ;; 65007300) echo es ;; 66007200) echo fr ;;
+  esac
+}
 
 case $1 in
   ligar)
@@ -50,6 +59,14 @@ case $1 in
     defaults write "$prefs/.GlobalPreferences" AppleLanguages -array pt-PT
     defaults write "$prefs/.GlobalPreferences" AppleLocale -string pt_PT
     sim 600 bootstatus -b | tail -1
+    # Ao ligar pela primeira vez, às vezes escreve por cima: diz-se-lhe outra vez, e religa-se.
+    if ! spoken | grep -q pt-PT; then
+      sim 90 spawn defaults write -g AppleLanguages -array pt-PT
+      sim 90 spawn defaults write -g AppleLocale -string pt_PT
+      sim 120 shutdown
+      sim 400 bootstatus -b | tail -1
+    fi
+    echo "línguas do telemóvel: $(spoken)"
     ;;
   instalar)
     sim 240 install "$2"
@@ -60,6 +77,9 @@ case $1 in
     shot "$2" 01-primeira-abertura
     data=$(files)
     (cd "$data" && find . -path '*dados*' -type f) | grep . || { echo '✗ a app não escreveu nada'; exit 1; }
+    language=$(chosen "$data")
+    echo "a PACE abriu em: ${language:-não sei}"
+    [ "$language" = pt ] || { echo '✗ num iPhone em português, a PACE não abriu em português'; exit 1; }
     ;;
   dados)
     data=$(files)
@@ -67,7 +87,7 @@ case $1 in
     node -e '
       const fs = require("fs"); const [, demo, folder] = process.argv;
       const { key, value } = JSON.parse(fs.readFileSync(demo, "utf8"));
-      fs.writeFileSync(`${folder}/${key}.a.json`, JSON.stringify({ n: 1, v: value }));
+      fs.writeFileSync(`${folder}/${key}.a.json`, JSON.stringify({ n: 999, v: value }));
     ' "$2" "$(dirname "$place")"
     start
     sleep 15

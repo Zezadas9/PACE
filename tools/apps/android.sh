@@ -19,13 +19,11 @@ image=$(head -1 <<< "$images")
 echo "$image"
 (yes || true) 2> /dev/null | "$sdk/sdkmanager" emulator platform-tools "$image" > /dev/null
 
-# O emulador do 35 e do 36 vai abaixo sem dizer porquê: cada tentativa liga-o de uma
-# maneira diferente, e a que o aguentar é a que fica.
-ways=(
-  '-gpu swiftshader_indirect -feature -Vulkan'
-  '-gpu swiftshader_indirect -feature -Vulkan -cores 2'
-  '-gpu guest -cores 3'
-)
+# O emulador do 35 e do 36 rebenta quando é ele a desenhar. Com o desenho feito dentro do
+# próprio Android, aguenta-se. O 37 dá-se bem com a primeira.
+host='-gpu swiftshader_indirect -feature -Vulkan'
+guest='-gpu guest -cores 3'
+if [ "$api" -ge 37 ]; then ways=("$host" "$guest" "$host"); else ways=("$guest" "$guest" "$host"); fi
 for try in 1 2 3; do
   echo no | "$sdk/avdmanager" create avd --force -n pace -k "$image" -d pixel_7 > /dev/null 2>&1
   emulator -avd pace -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 4096 \

@@ -217,10 +217,12 @@ await check('partilhar abre o menu do telemóvel', async () => {
   await wait(1500);
   shot('07-partilhar');
   // Um toque enquanto o menu ainda está a abrir perde-se, e a partilha ficava à espera.
+  // No 35, o botão de voltar nem sempre o fecha: toca-se fora dele, como faria uma pessoa.
+  let turn = 0;
   const answer = await until('fechar o menu', async () => {
-    shell('input keyevent KEYCODE_BACK');
+    shell((turn += 1) % 2 ? 'input keyevent KEYCODE_BACK' : 'input tap 540 300');
     return page.run("Promise.race([window.__share, new Promise((done) => { setTimeout(done, 2500, ''); })])");
-  }, 20_000);
+  }, 30_000);
   return `${outcome} → ${answer}`;
 });
 
