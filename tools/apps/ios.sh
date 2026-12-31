@@ -30,21 +30,19 @@ files() { sim 60 get_app_container "$id" data; }
 
 case $1 in
   ligar)
-    # Um iPhone dos normais. Se não houver nenhum, faz-se: há versões que só trazem o que dobra.
+    # Um iPhone dos normais, na versão mais nova que este Xcode conhece. Há mais novas
+    # instaladas, e há uma que só traz o que dobra.
     phone=$(xcrun simctl list -j | node -e '
-      const { devices, devicetypes, runtimes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const plain = ({ name }) => /^iPhone \d+e?$/.test(name);
-      const systems = runtimes.filter(({ platform, name, isAvailable }) => isAvailable && /iOS/.test(platform ?? name));
-      console.error(systems.map(({ name, identifier }) => `${name}: ${(devices[identifier] ?? []).map((one) => one.name).join(", ")}`).join("\n"));
-      const system = systems.at(-1);
-      const ready = (devices[system.identifier] ?? []).filter(plain).at(-1);
-      if (ready) console.log(ready.udid);
-      else {
-        const model = (system.supportedDeviceTypes ?? devicetypes).filter(plain).at(-1);
-        console.log(`${model.identifier} ${system.identifier}`);
-      }')
-    [[ $phone == *' '* ]] && phone=$(xcrun simctl create PACE $phone)
-    xcrun simctl list devices | grep "$phone"
+      const { devices, runtimes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      const known = Number(process.argv[1]);
+      const plain = ({ name, isAvailable }) => isAvailable && /^iPhone \d+e?$/.test(name);
+      const system = runtimes
+        .filter(({ name, version, isAvailable }) => isAvailable && /^iOS/.test(name) && parseFloat(version) <= known)
+        .filter(({ identifier }) => (devices[identifier] ?? []).some(plain))
+        .at(-1);
+      const phone = devices[system.identifier].filter(plain).at(-1);
+      console.error(`${phone.name}, ${system.name}`);
+      console.log(phone.udid);' "$(xcrun --sdk iphonesimulator --show-sdk-version)")
     echo "$phone" > "$note"
     sim 600 bootstatus -b | grep -v 'Migrat\|^$\|Reason' | tail -5
     ;;
