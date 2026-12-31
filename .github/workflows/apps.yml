@@ -64,20 +64,38 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Experimentar num Android simulado
+        timeout-minutes: 15
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # O avdmanager e o emulador não procuram os telemóveis na mesma pasta.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-36;google_apis;x86_64'
-          yes | "$sdk/sdkmanager" emulator platform-tools "$image" > /dev/null
+          (yes || true) 2> /dev/null | "$sdk/sdkmanager" emulator platform-tools "$image" > /dev/null
           echo no | "$sdk/avdmanager" create avd -n pace -k "$image" -d pixel_7
           emulator -avd pace -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          for _ in $(seq 150); do
+            [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
+            kill -0 $! || { cat emulator.log; exit 1; }
+            sleep 2
+          done
+          [ "$(adb shell getprop sys.boot_completed)" = 1 ] || { tail -50 emulator.log; exit 1; }
           npx esbuild tools/apps/demo.ts --bundle --platform=node --format=esm --outfile=demo.mjs
           node demo.mjs light > dados.json
           node tools/apps/android.mjs android/app/build/outputs/apk/debug/app-debug.apk dados.json capturas
 
+      - name: Capturas no registo
+        if: always()
+        run: |
+          sudo apt-get install -y -q imagemagick > /dev/null
+          for file in capturas/*.png; do
+            echo "::group::$(basename "$file" .png)"
+            convert "$file" -resize 480x -quality 72 jpg:- | base64 -w 0; echo
+            echo '::endgroup::'
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -107,11 +125,21 @@ jobs:
             -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$PACE_BUILD_NUMBER" \
             build | tail -60
       - name: Experimentar num iPhone simulado
+        timeout-minutes: 15
         run: |
           npx esbuild tools/apps/demo.ts --bundle --platform=node --format=esm --outfile=demo.mjs
           node demo.mjs light > dados.json
           tools/apps/ios.sh build-ios/Build/Products/Debug-iphonesimulator/App.app dados.json capturas
 
+      - name: Capturas no registo
+        if: always()
+        run: |
+          for file in capturas/*.png; do
+            echo "::group::$(basename "$file" .png)"
+            sips -Z 1040 -s format jpeg -s formatOptions 72 "$file" --out captura.jpg > /dev/null
+            base64 -i captura.jpg; echo
+            echo '::endgroup::'
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
