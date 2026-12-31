@@ -19,7 +19,7 @@ import type { DayKey, SleepEntry, WaterEntry } from '../core/types';
 import { addDaysToKey, fromKey, todayKey } from '../core/utils/date';
 import type { ProgressDataset } from './progress';
 import { daysBetween } from './recurrence';
-import { MAX_HISTORY_DAYS, createDayEvaluator, streakStats } from './streak';
+import { MAX_HISTORY_DAYS, activeDays, createDayEvaluator, streakStats } from './streak';
 import { t } from '../i18n';
 
 /* --- O que vale cada coisa ---------------------------------------------------- */
@@ -162,10 +162,12 @@ interface WeekCount extends DayCount {
   mealDays: number;
 }
 
-function countWeek(days: Map<DayKey, DayCount>, monday: DayKey): WeekCount {
+function countWeek(days: Map<DayKey, DayCount>, kept: Set<DayKey>, monday: DayKey): WeekCount {
   const total: WeekCount = { ...emptyCount(), keptDays: 0, mealDays: 0 };
   for (let i = 0; i < 7; i += 1) {
-    const day = days.get(addDaysToKey(monday, i));
+    const date = addDaysToKey(monday, i);
+    if (kept.has(date)) total.keptDays += 1;
+    const day = days.get(date);
     if (!day) continue;
     total.movement += day.movement;
     total.minutes += day.minutes;
@@ -173,7 +175,6 @@ function countWeek(days: Map<DayKey, DayCount>, monday: DayKey): WeekCount {
     total.water += day.water;
     total.sleep += day.sleep;
     if (day.meal > 0) total.mealDays += 1;
-    if (day.movement + day.habit + day.task > 0) total.keptDays += 1;
   }
   return total;
 }
@@ -195,7 +196,7 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
 
   const all: Record<MissionId, () => Mission> = {
     move: () => mission('move', t('Mexe-te {0} vezes', moves), now.movement, moves),
-    kept: () => mission('kept', t('Mantém-te ativo em 5 dias'), now.keptDays, 5),
+    kept: () => mission('kept', t('Acende a chama em 5 dias'), now.keptDays, 5),
     minutes: () => mission('minutes', t('Soma {0} minutos de treino', minutes), now.minutes, minutes),
     habits: () => mission('habits', t('Conclui {0} hábitos', habits), now.habit, habits),
     water: () => mission('water', t('Regista água em 4 dias'), now.water, 4),
@@ -210,7 +211,7 @@ function missionsFor(now: WeekCount, before: WeekCount, weekIndex: number): Miss
 /** Uma missão que é preciso adivinhar não é uma missão. */
 const HOW: Record<MissionId, string> = {
   move: t('Conta cada treino, corrida, caminhada ou jogo que registes esta semana.'),
-  kept: t('Um dia conta quando fazes pelo menos uma coisa: um treino, um hábito ou uma tarefa. Não têm de ser dias seguidos.'),
+  kept: t('Um registo por dia chega: um treino, uma refeição, um copo de água, o sono, um hábito ou uma tarefa. Não têm de ser dias seguidos.'),
   minutes: t('Somam-se os minutos de todos os treinos e atividades desta semana.'),
   habits: t('No Hoje, toca no círculo ao lado do hábito para o dares por feito. Se ainda não tens nenhum, cria um na Agenda, no botão +.'),
   water: t('Regista água em quatro dias diferentes. No Hoje, cada toque na gota é um copo.'),
@@ -291,7 +292,9 @@ export interface Rewards {
 export function rewards(input: RewardsInput): Rewards {
   const today = input.today ?? todayKey();
   const days = countDays(input);
-  const verdict = createDayEvaluator(input.data);
+  const data: ProgressDataset = { ...input.data, water: input.water, sleep: input.sleep };
+  const verdict = createDayEvaluator(data);
+  const kept = activeDays(data);
   const oldest = addDaysToKey(today, -MAX_HISTORY_DAYS);
 
   let points = 0;
@@ -328,11 +331,11 @@ export function rewards(input: RewardsInput): Rewards {
   // As missões de cada semana desde o primeiro registo: as cumpridas contam.
   const thisWeek = weekStart(today);
   let monday = weekStart(first);
-  let before = countWeek(days, addDaysToKey(monday, -7));
+  let before = countWeek(days, kept, addDaysToKey(monday, -7));
   let missions: Mission[] = [];
   let weekMoves = 0;
   while (monday <= thisWeek) {
-    const now = countWeek(days, monday);
+    const now = countWeek(days, kept, monday);
     missions = missionsFor(now, before, weekIndexOf(monday));
     const done = missions.filter((mission) => mission.done).length;
     totals.missions += done;
@@ -346,7 +349,7 @@ export function rewards(input: RewardsInput): Rewards {
     if (session.endedAt === null || session.distanceM == null) continue;
     totals.longestKm = Math.max(totals.longestKm, session.distanceM / 1000);
   }
-  totals.bestStreak = streakStats(input.data, input.accountStart, today).best;
+  totals.bestStreak = streakStats(data, input.accountStart, today).best;
 
   const badges = BADGES.map(({ of, ...badge }): Badge => ({
     ...badge,

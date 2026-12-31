@@ -32,6 +32,7 @@ import { AgendaList } from './AgendaList';
 import { CreatePicker, type CreateKind } from './CreatePicker';
 import { MonthView, WeekView, YearView } from './views';
 import { AgendaSheets, type SheetState } from './AgendaSheets';
+import { useProof } from './useProof';
 import { AskPace } from '../assistant/AskPace';
 import { t } from '../../i18n';
 
@@ -115,14 +116,17 @@ export function AgendaScreen(): ReactElement {
     }
   }, [view, anchor, today]);
 
+  const { tapped, sheet: proofSheet } = useProof();
+
   const onComplete = useCallback(
     (item: AgendaItem, date: DayKey) => {
+      if (tapped(item, date, item.done === true)) return;
       const finishes = !item.done && item.value + 1 >= item.target;
       completeItem(repos, item, date);
       if (finishes) feedback.play('complete');
       else feedback.touch();
     },
-    [repos, feedback],
+    [repos, feedback, tapped],
   );
 
   /** Straight to the target, for the habits that would otherwise take eight taps. */
@@ -214,6 +218,7 @@ export function AgendaScreen(): ReactElement {
       ) : null}
 
       <AgendaSheets sheet={sheet} date={anchor} onClose={() => setSheet(null)} />
+      {proofSheet}
     </>
   );
 }

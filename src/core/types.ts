@@ -224,6 +224,9 @@ export interface Goal extends Entity {
   active: boolean;
 }
 
+/** O registo que comprova uma coisa feita. Ver `domain/proof.ts`. */
+export type ProofKind = 'meal' | 'water' | 'movement' | 'sleep' | 'weight';
+
 export interface Habit extends Entity {
   title: string;
   description: string | null;
@@ -250,6 +253,8 @@ export interface Habit extends Entity {
   goalId: string | null;
   /** A design-token name, never a hex value. */
   colorToken: string | null;
+  /** Como fica feito: com um toque, ou com um registo. Sem escolha, diz o título. */
+  proof?: ProofKind | 'tap' | null;
   archived: boolean;
 }
 
@@ -276,6 +281,8 @@ export interface Task extends Entity {
   /** Counts toward the perfect day. Off by default: most tasks are not vows. */
   essential: boolean;
   goalId: string | null;
+  /** Como fica feita. O mesmo que nos hábitos. */
+  proof?: ProofKind | 'tap' | null;
   tags: string[];
 }
 

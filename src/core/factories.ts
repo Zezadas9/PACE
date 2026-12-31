@@ -78,6 +78,7 @@ export function createHabit(partial: Partial<Habit> = {}): Habit {
     essential: false,
     goalId: null,
     colorToken: null,
+    proof: null,
     archived: false,
     ...partial,
   };
@@ -109,6 +110,7 @@ export function createTask(partial: Partial<Task> = {}): Task {
     reminder: null,
     essential: false,
     goalId: null,
+    proof: null,
     tags: [],
     ...partial,
   };

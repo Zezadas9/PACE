@@ -304,5 +304,6 @@ export function isFirstRun(repos: Repositories): boolean {
     && repos.workoutSessions.all().length === 0
     && repos.activitySessions.all().length === 0
     && repos.meals.all().length === 0
+    && repos.waterEntries.all().length === 0
     && repos.sleepEntries.all().length === 0;
 }

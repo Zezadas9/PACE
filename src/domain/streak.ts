@@ -3,8 +3,10 @@
  *
  * Two different things, and for a long time they were the same one:
  *
- *   - a day is **kept** when the user did *something* — one habit, one task, one
- *     workout, one walk. That is what the streak counts.
+ *   - a day is **kept** when *anything* was logged on it — a workout, a meal, a
+ *     glass of water, a night, a weight, a habit, a task. That is what the
+ *     streak counts, and it is one sentence on purpose: which records counted
+ *     used to be something people had to guess.
  *   - a day is **perfect** when every essential is done. That is a prize, with
  *     its own count, and it no longer decides whether the streak survives.
  *
@@ -30,6 +32,7 @@
 import type { DayKey, Habit, WorkoutSession } from '../core/types';
 import { addDaysToKey, todayKey } from '../core/utils/date';
 import { habitAppliesOn, type ProgressDataset } from './progress';
+import { recordsOf } from './proof';
 import { daysBetween } from './recurrence';
 
 /** How far back the statistics look. Two years of history is plenty. */
@@ -146,7 +149,7 @@ export function createDayEvaluator(data: ProgressDataset): (date: DayKey) => Day
   };
 }
 
-/** The days on which anything at all was done. */
+/** The days with anything at all logged. One record lights the flame. */
 export function activeDays(data: ProgressDataset): Set<DayKey> {
   const days = new Set<DayKey>();
   const targets = new Map(data.habits.map((habit) => [habit.id, habit]));
@@ -163,6 +166,9 @@ export function activeDays(data: ProgressDataset): Set<DayKey> {
   }
   for (const session of data.workoutSessions) if (session.completed) days.add(session.date);
   for (const session of data.activitySessions) if (session.endedAt !== null) days.add(session.date);
+  for (const kind of ['meal', 'water', 'sleep', 'weight'] as const) {
+    for (const date of recordsOf(data, kind).keys()) days.add(date);
+  }
   return days;
 }
 
@@ -291,7 +297,7 @@ export interface StreakDay {
   /** 0 = domingo .. 6 = sábado. */
   weekday: number;
   perfect: boolean;
-  /** Fez-se pelo menos uma coisa: o dia conta para a sequência. */
+  /** Há pelo menos um registo: o dia conta para a sequência. */
   kept: boolean;
   /** Um dia falhado que uma folga cobriu. */
   rested: boolean;
@@ -303,7 +309,7 @@ export interface StreakDay {
 export interface StreakDetail extends StreakStats {
   /** Os últimos sete dias, do mais antigo para hoje. */
   recent: StreakDay[];
-  /** Já se fez alguma coisa hoje: a sequência está segura até amanhã. */
+  /** Já há um registo hoje: a sequência está segura até amanhã. */
   keptToday: boolean;
   /** Essenciais que faltam hoje para o dia ser perfeito. */
   remainingToday: number;

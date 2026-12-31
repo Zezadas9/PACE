@@ -11,6 +11,8 @@
  */
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { useLocation } from 'react-router-dom';
+import type { DayKey } from '../../core/types';
 import { mediumDate, todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
 import { RECOMMENDED_MIN, durationOf } from '../../domain/sleep';
@@ -56,15 +58,18 @@ export function SleepScreen(): ReactElement {
 
   const today = todayKey();
   const model = useMemo(() => overview(repos, today), [repos, today, version]);
-  const [draft, setDraft] = useState<SleepDraft>(() => draftFor(repos, today));
+  // Da agenda pode vir-se escrever a noite de outro dia.
+  const asked = (useLocation().state as { dia?: DayKey } | null)?.dia;
+  const [day] = useState<DayKey>(asked ?? today);
+  const saved = useMemo(() => repos.sleepEntries.where(({ date }) => date === day).length > 0, [repos, day, version]);
+  const [draft, setDraft] = useState<SleepDraft>(() => draftFor(repos, day));
 
   const patch = (changes: Partial<SleepDraft>): void => {
     setDraft((current) => ({ ...current, ...changes }));
   };
 
   const save = useCallback(() => {
-    const saved = saveNight(repos, draft);
-    if (!saved) { toast(t('Escreve pelo menos uma coisa sobre a noite.')); return; }
+    if (!saveNight(repos, draft)) { toast(t('Escreve pelo menos uma coisa sobre a noite.')); return; }
     feedback.play('complete');
     toast(t('Noite registada.'));
   }, [repos, draft, feedback, toast]);
@@ -75,10 +80,10 @@ export function SleepScreen(): ReactElement {
         title: t('Apagar esta noite?'), confirmLabel: t('Apagar'), danger: true,
       });
       if (!ok) return;
-      deleteNight(repos, today);
-      setDraft(draftFor(repos, today));
+      deleteNight(repos, day);
+      setDraft(draftFor(repos, day));
     })();
-  }, [confirm, repos, today]);
+  }, [confirm, repos, day]);
 
   const duracao = draft.bedtime && draft.wakeTime
     ? durationOf({ ...draft, id: '', createdAt: '', updatedAt: '', source: 'manual' })
@@ -90,7 +95,7 @@ export function SleepScreen(): ReactElement {
         eyebrow={t('Descanso')}
         art="sono"
         title={t('Sono')}
-        subtitle={t('Como dormiste esta noite.')}
+        subtitle={day === today ? t('Como dormiste esta noite.') : t('A noite que acabou em {0}.', mediumDate(day))}
       />
 
       <Card>
@@ -177,13 +182,13 @@ export function SleepScreen(): ReactElement {
       </div>
 
       <div className="live-actions">
-        {model.today ? (
+        {saved ? (
           <Button variant="outline" block label={t('Apagar')} onClick={remove} />
         ) : null}
         <Button
           variant="primary"
           block
-          label={model.today ? t('Atualizar') : t('Registar')}
+          label={saved ? t('Atualizar') : t('Registar')}
           onClick={save}
           disabled={!hasAnything(draft)}
         />

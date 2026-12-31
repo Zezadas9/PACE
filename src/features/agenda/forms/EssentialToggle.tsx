@@ -1,5 +1,5 @@
 /**
- * The switch that decides whether an item can break a streak.
+ * The switch that decides whether an item counts for the perfect day.
  *
  * Given its own component because the wording matters more than the control:
  * users need to understand that this is a promise, not a priority.
@@ -21,7 +21,7 @@ export function EssentialToggle({
         checked={value}
         onChange={onChange}
         title={t('Essencial para o dia perfeito')}
-        subtitle={t('Só os itens essenciais contam para a sequência. Os restantes continuam a ser registados.')}
+        subtitle={t('O dia é perfeito quando os essenciais ficam todos feitos. A chama acende com qualquer registo.')}
       />
     </div>
   );

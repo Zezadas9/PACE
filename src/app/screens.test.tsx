@@ -378,6 +378,78 @@ describe('os hábitos', () => {
   });
 });
 
+describe('o que pede um registo', () => {
+  const asking = (repos: Repositories): void => {
+    repos.habits.create({ title: 'Registar o que comi' });
+    repos.habits.create({ title: 'Beber água', kind: 'count', target: 2, unit: 'copos', proof: 'water' });
+    repos.tasks.create({ title: 'Registar o treino', date: todayKey() });
+  };
+  const row = (title: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('.row-item')]
+    .find((item) => item.textContent?.includes(title))!;
+
+  it('um toque leva ao registo em vez de dar por feito', async () => {
+    await open('/hoje', asking);
+    expect(row('Registar o que comi').textContent).toContain('Fica feito ao registares uma refeição');
+    await tap('Registar Registar o que comi');
+    expect(window.location.hash).toBe('#/alimentacao');
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    await go('/hoje');
+    expect(row('Registar o que comi').dataset.done).toBe('false');
+  });
+
+  it('com o registo fica feito sozinho, e não se desmarca à mão', async () => {
+    await open('/hoje', (repos) => {
+      asking(repos);
+      repos.meals.create({ date: todayKey(), type: 'lunch', notes: 'Sopa' });
+    });
+    expect(row('Registar o que comi').dataset.done).toBe('true');
+    await tap('Desmarcar Registar o que comi');
+    expect(row('Registar o que comi').dataset.done).toBe('true');
+    expect(text()).toContain('Está feito porque há um registo.');
+  });
+
+  it('na água, cada toque é um copo a sério', async () => {
+    await open('/hoje', asking);
+    await tap('Registar Beber água');
+    expect(row('Beber água').textContent).toContain('1 / 2 copos');
+    expect(document.querySelector('.day-tiles')!.textContent).toContain('250ml');
+    await tap('Registar Beber água');
+    expect(row('Beber água').dataset.done).toBe('true');
+  });
+
+  it('na agenda é igual, e um treino abre a folha dos treinos', async () => {
+    await open('/agenda', asking);
+    await tap('Concluir Registar o treino');
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain('O que fizeste?');
+    expect(row('Registar o treino').dataset.done).toBe('false');
+  });
+
+  it('ao criar um hábito, o título escolhe o registo, e a pessoa pode trocar', async () => {
+    await open('/agenda?criar=habito', () => {});
+    expect(button('Um toque').getAttribute('aria-pressed')).toBe('true');
+    await type('#habit-title', 'Registar o que comi');
+    expect(button('Refeição').getAttribute('aria-pressed')).toBe('true');
+    await tap('Um toque');
+    expect(button('Um toque').getAttribute('aria-pressed')).toBe('true');
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+});
+
+describe('a chama', () => {
+  it('acende com um copo de água, e os botões vão-se embora', async () => {
+    await open('/hoje', (repos) => { repos.habits.create({ title: 'Ler' }); });
+    expect(text()).toContain('Regista uma coisa, qualquer uma, e a chama acende.');
+    const light = document.querySelector<HTMLElement>('.streak-light')!;
+    await act(async () => {
+      [...light.querySelectorAll<HTMLElement>('button')].find((item) => item.textContent === 'Água')!.click();
+    });
+    await settle(10);
+    expect(document.querySelector('.streak-light')).toBeNull();
+    expect(document.querySelector<HTMLElement>('.streak-hero')!.dataset.lit).toBe('true');
+    expect(text()).toContain('Hoje já conta.');
+  });
+});
+
 describe('a primeira semana feita pela IA', () => {
   const turn = {
     blocks: [{ kind: 'text', text: 'Dois treinos de corpo inteiro e refeições simples.' }],

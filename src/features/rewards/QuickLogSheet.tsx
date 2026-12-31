@@ -8,8 +8,8 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { SESSION_DIFFICULTY_OPTIONS } from '../../core/constants';
-import type { SessionDifficulty, Workout } from '../../core/types';
-import { addDaysToKey, todayKey } from '../../core/utils/date';
+import type { DayKey, SessionDifficulty, Workout } from '../../core/types';
+import { addDaysToKey, mediumDate, todayKey } from '../../core/utils/date';
 import { sportOf, type SportId } from '../../domain/sport';
 import {
   QUICK_DURATIONS, quickSports, saveQuickLog, savePlannedAsDone,
@@ -25,11 +25,13 @@ import { t } from '../../i18n';
 const DAYS = [{ id: 'today' as const, label: t('Hoje') }, { id: 'yesterday' as const, label: t('Ontem') }];
 const MAX_MINUTES = 600;
 
-export function QuickLogSheet({ sport: preset, workout, onClose }: {
+export function QuickLogSheet({ sport: preset, workout, date: fixed, onClose }: {
   /** Já escolhido antes de a folha abrir. */
   sport?: SportId;
   /** Um treino do plano, para dar por feito tal como está. */
   workout?: Workout;
+  /** O dia, quando quem abre já o sabe. Sem ele, pergunta-se: hoje ou ontem. */
+  date?: DayKey;
   onClose: () => void;
 }): ReactElement {
   const { repos } = useApp();
@@ -51,7 +53,7 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
 
   const save = (): void => {
     if (!ready || minutes == null) return;
-    const date = day === 'today' ? todayKey() : addDaysToKey(todayKey(), -1);
+    const date = fixed ?? (day === 'today' ? todayKey() : addDaysToKey(todayKey(), -1));
     const log = { minutes, difficulty, date };
     let done: DoneInfo;
     if (workout) {
@@ -70,7 +72,7 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
   return (
     <Sheet
       title={workout ? t('Já fiz este treino') : t('O que fizeste?')}
-      subtitle={workout?.title}
+      subtitle={workout?.title ?? (fixed && fixed !== todayKey() ? mediumDate(fixed) : undefined)}
       onClose={onClose}
       footer={<Button variant="primary" block label={t('Registar')} disabled={!ready} onClick={save} />}
     >
@@ -132,9 +134,11 @@ export function QuickLogSheet({ sport: preset, workout, onClose }: {
           </div>
         </Field>
 
-        <Field label={t('Quando?')}>
-          <Segmented ariaLabel={t('Quando')} value={day} options={DAYS} onChange={setDay} />
-        </Field>
+        {fixed ? null : (
+          <Field label={t('Quando?')}>
+            <Segmented ariaLabel={t('Quando')} value={day} options={DAYS} onChange={setDay} />
+          </Field>
+        )}
       </div>
     </Sheet>
   );

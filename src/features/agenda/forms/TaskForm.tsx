@@ -12,6 +12,7 @@ import { Button, Chip } from '../../../ui/primitives';
 import { Field, Input, Segmented } from '../../../ui/form';
 import { TimeField } from '../../../ui/TimeField';
 import { EssentialToggle } from './EssentialToggle';
+import { ProofField } from './ProofField';
 import { t } from '../../../i18n';
 
 export function TaskForm({
@@ -84,6 +85,8 @@ export function TaskForm({
             />
           </Field>
         </div>
+
+        <ProofField item={draft} onChange={(proof) => patch({ proof })} />
 
         <Field label={t('Prioridade')}>
           <Segmented

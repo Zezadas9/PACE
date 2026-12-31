@@ -20,7 +20,7 @@ export function tourSteps(name: string | null): TourStep[] {
       path: '/hoje',
       brand: 'progresso',
       title: name ? t('Olá, {0}!', name) : t('Olá!'),
-      body: t('Aqui no Hoje vês o que tens para fazer e a tua chama. Basta uma coisa feita por dia para ela crescer.'),
+      body: t('Aqui no Hoje vês o que tens para fazer e a tua chama. Basta um registo por dia, seja ele qual for, para ela crescer.'),
     },
     {
       path: '/agenda',

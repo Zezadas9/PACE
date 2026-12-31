@@ -39,7 +39,7 @@ export function CreatePicker({
         </button>
       </div>
       <p className="t-sm muted-2" style={{ marginTop: 'var(--s-4)' }}>
-        {t('Só os itens marcados como essenciais contam para a sequência.')}
+        {t('Marca como essencial o que não pode falhar: com esses todos feitos, o dia é perfeito.')}
       </p>
     </Sheet>
   );

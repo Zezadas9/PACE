@@ -5,7 +5,9 @@
  * queira perder, e uma seta verde ou vermelha acertava só em metade.
  */
 
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { BODY_PATH } from '../../core/constants';
 import type { DayKey } from '../../core/types';
 import { mediumDate, shortDate, todayKey } from '../../core/utils/date';
 import * as format from '../../core/utils/format';
@@ -39,7 +41,15 @@ export function BodyScreen(): ReactElement {
   const { repos } = useApp();
   const version = useStoreVersion();
   const points = useMemo(() => weights(repos), [repos, version]);
-  const [editing, setEditing] = useState<WeightPoint | 'new' | null>(null);
+  // Quem vem de um hábito que pede o peso já disse ao que vinha.
+  const navigate = useNavigate();
+  const asked = useLocation().state as { registar?: boolean; dia?: DayKey } | null;
+  const wanted = asked?.registar === true;
+  const [day] = useState(asked?.dia);
+  const [editing, setEditing] = useState<WeightPoint | 'new' | null>(wanted ? 'new' : null);
+  useEffect(() => {
+    if (wanted) void navigate(BODY_PATH, { replace: true, state: null });
+  }, [wanted, navigate]);
 
   return (
     <Screen>
@@ -52,7 +62,7 @@ export function BodyScreen(): ReactElement {
       {editing ? (
         <WeightSheet
           entry={editing === 'new' ? null : editing} latest={points.at(-1) ?? null}
-          removable={points.length > 1} onClose={() => setEditing(null)}
+          day={day} removable={points.length > 1} onClose={() => setEditing(null)}
         />
       ) : null}
     </Screen>
@@ -148,9 +158,11 @@ export function change(shown: ChartPoint[], unit: string): string {
   return t('{0} {1} {2} do que a {3}.', difference > 0 ? t('Mais') : t('Menos'), format.number(Math.abs(difference)), unit, shortDate(first.date));
 }
 
-function WeightSheet({ entry, latest, removable, onClose }: {
+function WeightSheet({ entry, latest, day, removable, onClose }: {
   entry: WeightPoint | null;
   latest: WeightPoint | null;
+  /** O dia de quem veio de um hábito da agenda. */
+  day?: DayKey;
   removable: boolean;
   onClose: () => void;
 }): ReactElement {
@@ -158,7 +170,7 @@ function WeightSheet({ entry, latest, removable, onClose }: {
   const feedback = useFeedback();
   const { confirm, toast } = useUi();
   const { weightUnit } = usePreferences();
-  const [date, setDate] = useState<DayKey>(entry?.date ?? todayKey());
+  const [date, setDate] = useState<DayKey>(entry?.date ?? day ?? todayKey());
   const [typed, setTyped] = useState(entry ? String(mass.fromKg(entry.weightKg, weightUnit)) : '');
   const [error, setError] = useState<string | undefined>();
 

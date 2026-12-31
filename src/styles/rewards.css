@@ -265,3 +265,12 @@ button.badge-tile:active { transform: scale(0.96); }
   user-select: all;
   -webkit-user-select: all;
 }
+
+/* --- Acender a chama ---------------------------------------------------------------------
+   Enquanto hoje não tem um registo, a chama espera a meia-luz, com o que a acende à mão. */
+
+.streak-hero[data-hot="true"][data-lit="false"] .streak-flame { filter: saturate(0.45); opacity: 0.55; }
+.streak-hero[data-lit="false"] .streak-glow { opacity: 0; }
+.streak-light .quick-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.streak-light .quick-art { max-width: none; height: 48px; aspect-ratio: auto; }
+.streak-light .quick-art > * { width: 30px; height: 30px; }

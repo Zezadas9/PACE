@@ -11,7 +11,11 @@
  * vivem nas Conquistas, a um toque daqui.
  *
  * O que ela não faz: pressão. Sem contagens decrescentes, sem vermelho, sem
- * "vais perder tudo". Basta uma coisa por dia, e há folgas para os dias maus.
+ * "vais perder tudo". Basta um registo por dia, seja ele qual for, e há folgas para
+ * os dias maus.
+ *
+ * Enquanto o de hoje não existe, a chama está à espera e os botões para a acender
+ * estão ali mesmo. Acesa, vão-se embora.
  */
 
 import {
@@ -28,16 +32,17 @@ import { BrandIcon, STREAK_STEPS, streakIcon } from '../../ui/BrandIcon';
 import { Icon } from '../../ui/Icon';
 import { useCountUpInt } from '../../ui/useCountUp';
 import { t, tx } from '../../i18n';
+import { QuickActions, type QuickAction } from './QuickActions';
 
 /** A frase por baixo do número. Uma só, a mais útil das que se aplicam. */
 export function streakLine(stats: StreakDetail): string {
   if (stats.current === 0) {
     return stats.best > 1
-      ? t('Faz uma coisa hoje e recomeça. O teu recorde é de {0} dias.', stats.best)
-      : t('Faz uma coisa hoje e a chama acende.');
+      ? t('Regista uma coisa, qualquer uma, e recomeça. O teu recorde é de {0} dias.', stats.best)
+      : t('Regista uma coisa, qualquer uma, e a chama acende.');
   }
   if (!stats.keptToday) {
-    return t('Uma coisa hoje e chegas aos {0} dias.', stats.current + 1);
+    return t('Um registo hoje, qualquer um, e chegas aos {0} dias.', stats.current + 1);
   }
   if (stats.toRecord != null) {
     return stats.toRecord === 1
@@ -82,8 +87,10 @@ function useRise(value: number): number {
   return rises;
 }
 
-export function StreakCard({ stats, onOpen, onShare }: {
+export function StreakCard({ stats, light, onOpen, onShare }: {
   stats: StreakDetail;
+  /** O que se pode registar já, para acender a chama de hoje. */
+  light: QuickAction[];
   onOpen: () => void;
   onShare: () => void;
 }): ReactElement {
@@ -101,15 +108,15 @@ export function StreakCard({ stats, onOpen, onShare }: {
       style={{ '--heat': heat, ...flameVars(paletteFor(flame, stats.current)) } as CSSProperties}
     >
       <button type="button" className="streak-head" onClick={onOpen}>
-        <span className="streak-hero" data-hot={String(hot)}>
+        <span className="streak-hero" data-hot={String(hot)} data-lit={String(stats.keptToday)}>
           <span className="streak-glow" aria-hidden="true" />
           <BrandIcon
             name={streakIcon(stats.current)}
             size={76}
             className="streak-flame"
-            key={streakIcon(stats.current)}
+            key={`${streakIcon(stats.current)}-${stats.keptToday}`}
           />
-          {hot ? (
+          {hot && stats.keptToday ? (
             <span className="streak-embers" aria-hidden="true">
               {embers.map((ember, index) => (
                 <i
@@ -138,6 +145,10 @@ export function StreakCard({ stats, onOpen, onShare }: {
           <span className="streak-line">{streakLine(stats)}</span>
         </span>
       </button>
+
+      {stats.keptToday ? null : (
+        <div className="streak-light"><QuickActions actions={light} /></div>
+      )}
 
       <WeekStrip stats={stats} />
 

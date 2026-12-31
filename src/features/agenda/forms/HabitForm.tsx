@@ -20,6 +20,7 @@ import { Field, Input, Segmented } from '../../../ui/form';
 import { TimeField } from '../../../ui/TimeField';
 import { Switch } from '../../../ui/Switch';
 import { EssentialToggle } from './EssentialToggle';
+import { ProofField } from './ProofField';
 import { WeekdayPicker } from './WeekdayPicker';
 import { t, tx } from '../../../i18n';
 
@@ -129,6 +130,8 @@ export function HabitForm({
             </Field>
           </div>
         ) : null}
+
+        <ProofField item={draft} onChange={(proof) => patch({ proof })} />
 
         <Field label={t('Frequência')}>
           <div className="stack stack-3">

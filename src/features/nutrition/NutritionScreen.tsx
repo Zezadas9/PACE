@@ -100,16 +100,17 @@ export function NutritionScreen(): ReactElement {
   const premium = usePremium();
 
   const today = todayKey();
-  const [date, setDate] = useState<DayKey>(today);
-  const [view, setView] = useState<View>('diary');
   // Quem vem do botão do Hoje já disse ao que vinha: abre logo o formulário.
   const location = useLocation();
+  const asked = location.state as { registar?: boolean; dia?: DayKey } | null;
+  const [date, setDate] = useState<DayKey>(asked?.dia ?? today);
+  const [view, setView] = useState<View>('diary');
   const newMeal = (day: DayKey): ItemsSheet => (
     { kind: 'meal', draft: emptyMealDraft(day, suggestedMeal(repos, day)) }
   );
-  const wanted = (location.state as { registar?: boolean } | null)?.registar === true;
+  const wanted = asked?.registar === true;
   const [sheet, setSheet] = useState<SheetState>(
-    () => (wanted ? newMeal(today) : null),
+    () => (wanted ? newMeal(date) : null),
   );
   useEffect(() => {
     if (wanted) navigate('/alimentacao', { replace: true, state: null });

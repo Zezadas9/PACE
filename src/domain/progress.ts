@@ -13,8 +13,8 @@
  */
 
 import type {
-  ActivitySession, DailyProgress, DayKey, Food, Habit, HabitEntry, Meal, Task,
-  Workout, WorkoutSession,
+  ActivitySession, BodyEntry, DailyProgress, DayKey, Food, Habit, HabitEntry, Meal,
+  SleepEntry, Task, WaterEntry, Workout, WorkoutSession,
 } from '../core/types';
 import {
   addDaysToKey, dayOfMonth, fromKey, todayKey, weekKeys, weekdayShort,
@@ -33,6 +33,9 @@ export interface ProgressDataset {
   activitySessions: ActivitySession[];
   meals: Meal[];
   foods: Food[];
+  water?: ReadonlyArray<WaterEntry>;
+  sleep?: ReadonlyArray<SleepEntry>;
+  weights?: ReadonlyArray<BodyEntry>;
   caloriesTarget?: number | null;
 }
 

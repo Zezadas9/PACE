@@ -12,13 +12,12 @@ import { fromMinutes } from '../../core/scheduling';
 import type { Workout } from '../../core/types';
 import * as format from '../../core/utils/format';
 import { mediumDate } from '../../core/utils/date';
+import { proofOf } from '../../domain/proof';
 import {
   advanceHabit, isFirstRun, setHabitDone, toggleTask, todayModel, type TodayModel,
 } from '../../services/dashboard';
-import { addWater } from '../../services/nutrition';
 import { startSession } from '../../services/training';
 import { useApp, useFeedback, usePreferences, useStoreVersion } from '../../app/providers/appContext';
-import { useUi } from '../../app/providers/uiContext';
 import { Screen } from '../../app/navigation/Screen';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Avatar } from '../../ui/Avatar';
@@ -41,11 +40,9 @@ import { BackupNudge } from './BackupNudge';
 import { MonthInvite } from '../month/MonthCards';
 import { WeekCard } from './WeekCard';
 import { TeamPrompt, TeamToday } from '../team/TeamCards';
+import { PROOF_HINT, useDrink, useProof } from '../agenda/useProof';
 import { FirstRunCard } from './FirstRunCard';
 import { t, tx } from '../../i18n';
-
-/** Um copo. É o que o botão da água regista de cada vez. */
-const GLASS_ML = 250;
 
 export function TodayScreen(): ReactElement {
   const { repos, platform } = useApp();
@@ -60,18 +57,13 @@ export function TodayScreen(): ReactElement {
   );
   const celebration = useCelebrations(model);
   const navigate = useNavigate();
-  const { toast } = useUi();
+  const drinkOn = useDrink();
+  const proof = useProof();
   const [logging, setLogging] = useState<{ workout?: Workout } | null>(null);
   const [share, setShare] = useState<ShareCard | null>(null);
   const openRewards = (): void => { void navigate('/conquistas'); };
 
-  const drink = (): void => {
-    addWater(repos, GLASS_ML, model.date);
-    feedback.play('complete');
-    const total = repos.waterEntries.where((entry) => entry.date === model.date)
-      .reduce((sum, entry) => sum + entry.ml, 0);
-    toast(t('Mais {0} ml. Hoje vais em {1} ml.', GLASS_ML, format.number(total, 0)));
-  };
+  const drink = (): void => drinkOn(model.date);
 
   /** Um treino planeado ainda não tem sessão: é este toque que a cria. */
   const openWorkout = (view: NonNullable<TodayModel['workout']>): void => {
@@ -118,6 +110,15 @@ export function TodayScreen(): ReactElement {
       {primeiroDia ? null : (
         <StreakCard
           stats={model.streak}
+          light={[
+            { icon: 'hidratacao', tone: 'blue', label: t('Água'), onClick: drink },
+            {
+              icon: 'refeicoes', tone: 'green', label: t('Refeição'),
+              onClick: () => navigate('/alimentacao', { state: { registar: true } }),
+            },
+            { icon: 'treinos', tone: 'coral', label: t('Treino'), onClick: () => setLogging({}) },
+            { icon: 'sono', tone: 'violet', label: t('Sono'), onClick: () => navigate('/sono') },
+          ]}
           onOpen={openRewards}
           onShare={() => setShare(streakCard(model.streak, preferences.flame))}
         />
@@ -154,13 +155,15 @@ export function TodayScreen(): ReactElement {
           <SummaryCard model={model} />
           <HabitsSection
             model={model}
-            onTap={(habitId) => tap(() => {
+            onTap={(habitId) => {
               const item = model.habits.find((entry) => entry.habit.id === habitId);
-              if (!item || item.done) { advanceHabit(repos, habitId, model.date); return false; }
-              advanceHabit(repos, habitId, model.date);
-              // Only the repetition that reaches the target counts as finishing.
-              return item.value + 1 >= Math.max(1, item.habit.target);
-            })}
+              if (!item || proof.tapped(item.habit, model.date, item.done)) return;
+              tap(() => {
+                advanceHabit(repos, habitId, model.date);
+                // Only the repetition that reaches the target counts as finishing.
+                return !item.done && item.value + 1 >= Math.max(1, item.habit.target);
+              });
+            }}
             onFill={(habitId) => tap(() => {
               setHabitDone(repos, habitId, model.date, true);
               return true;
@@ -168,11 +171,12 @@ export function TodayScreen(): ReactElement {
           />
           <TasksSection
             model={model}
-            onTap={(taskId) => tap(() => {
-              const before = model.tasks.find((task) => task.id === taskId)?.status === 'done';
-              toggleTask(repos, taskId);
-              return !before;
-            })}
+            onTap={(taskId) => {
+              const task = model.tasks.find((entry) => entry.id === taskId);
+              const done = task?.status === 'done';
+              if (!task || proof.tapped(task, model.date, done)) return;
+              tap(() => { toggleTask(repos, taskId); return !done; });
+            }}
           />
           <section>
             <SectionHeader title={t('Missões da semana')} actionLabel={t('Conquistas')} onAction={openRewards} />
@@ -198,6 +202,7 @@ export function TodayScreen(): ReactElement {
       ]} />
     </Screen>
     {logging ? <QuickLogSheet workout={logging.workout} onClose={() => setLogging(null)} /> : null}
+    {proof.sheet}
     {share ? <ShareSheet card={share} onClose={() => setShare(null)} /> : null}
     </>
   );
@@ -329,9 +334,7 @@ function HabitsSection({
                       ) : null}
                     </span>
                     <span className="sub">
-                      {item.habit.kind === 'check'
-                        ? item.habit.timeOfDay ?? t('Hoje')
-                        : `${item.value} / ${item.habit.target}${item.habit.unit ? ` ${item.habit.unit}` : ''}`}
+                      {habitLine(item)}
                     </span>
                     {item.ratio > 0 && item.ratio < 1 ? (
                       <span className="row-meter" aria-hidden="true">
@@ -341,7 +344,7 @@ function HabitsSection({
                   </span>
                   {/* Eight taps to log eight glasses is a chore. One tap here
                       fills the whole target. */}
-                  {item.habit.target > 1 && !item.done ? (
+                  {item.habit.target > 1 && !item.done && !proofOf(item.habit) ? (
                     <button
                       type="button"
                       className="fill-all"
@@ -359,6 +362,20 @@ function HabitsSection({
       )}
     </section>
   );
+}
+
+/** O registo que falta, dito onde se ia tocar. */
+function waitingFor(item: Parameters<typeof proofOf>[0], done: boolean): string | null {
+  const kind = done ? null : proofOf(item);
+  return kind && PROOF_HINT[kind];
+}
+
+function habitLine({ habit, value, done }: TodayModel['habits'][number]): string {
+  const waiting = waitingFor(habit, done);
+  const where = habit.kind === 'check'
+    ? habit.timeOfDay ?? (waiting ? null : t('Hoje'))
+    : `${value} / ${habit.target}${habit.unit ? ` ${habit.unit}` : ''}`;
+  return [where, waiting].filter(Boolean).join(' · ');
 }
 
 function TasksSection({
@@ -381,7 +398,7 @@ function TasksSection({
               tick
               done={task.status === 'done'}
               title={task.title}
-              sub={task.time}
+              sub={[task.time, waitingFor(task, task.status === 'done')].filter(Boolean).join(' · ') || null}
               trail={task.essential ? '★' : null}
               onClick={() => onTap(task.id)}
             />

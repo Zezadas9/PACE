@@ -130,12 +130,28 @@ Duas decisões que valem a pena conhecer:
 Os hábitos têm a sua própria frequência (diária, dias úteis, dias específicos, de
 X em X dias), porque um hábito é ancorado à data de início e não a um evento.
 
+### O que comprova uma coisa feita
+
+"Registar o que comi" dava-se por feito com um toque, sem refeição nenhuma escrita.
+Um hábito ou uma tarefa tem agora um *fica feito com* (`proof`, em
+`domain/proof.ts`): um toque, ou um registo de refeição, água, treino, sono ou peso.
+
+- Com registo, o círculo não se enche à mão: o toque leva ao registo que falta, e
+  ele é que o enche. Na água, o próprio toque é um copo.
+- Sem escolha, decide o título, e só quando fala de **registar**: "Registar o
+  jantar" pede a refeição, "Comer fruta" continua a ser um toque.
+- Nada disto se guarda. `progressDataset` junta-o ao que se lê, e por isso o dia,
+  a agenda, a sequência, os pontos, a equipa e a IA dizem todos o mesmo. Apagar o
+  registo volta a pôr a coisa por fazer.
+- O que já estava marcado à mão fica como estava.
+
 ### O dia perfeito e a sequência
 
 São duas coisas, e durante muito tempo foram a mesma:
 
-- Um dia **conta para a sequência** quando se faz **pelo menos uma coisa** — um
-  hábito, uma tarefa, um treino, uma caminhada.
+- Um dia **conta para a sequência** com **um registo, seja ele qual for** — um
+  treino, uma refeição, um copo de água, a noite, o peso, um hábito, uma tarefa.
+  Enquanto hoje não tem nenhum, o cartão da chama traz os botões para o fazer.
 - Um dia é **perfeito** quando todos os itens marcados como *essenciais* estão
   feitos. É um prémio, com conta própria, e já não decide se a sequência vive.
 
@@ -1328,7 +1344,7 @@ frase que diz sempre a coisa mais útil que há para dizer: quanto falta para o
 recorde, para o próximo marco, ou o que basta fazer hoje. Um dia coberto por uma
 folga aparece a meia-luz, e um dia sem nada marcado com um traço.
 
-O aviso é discreto e tem um limite: *"Uma coisa hoje e chegas aos 13 dias."* Não
+O aviso é discreto e tem um limite: *"Um registo hoje, qualquer um, e chegas aos 13 dias."* Não
 há contagens decrescentes nem vermelho.
 
 ### O dia perfeito

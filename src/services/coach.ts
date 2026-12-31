@@ -25,7 +25,7 @@ import type {
   CoachBlock, CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
   RemoveDraft, RemoveTarget, RunPlanDraft, ScheduleDraft, WorkoutDraft,
 } from '../domain/coach/types';
-import { archiveHabit } from './agenda';
+import { archiveHabit, progressDataset } from './agenda';
 import { createPlaylistFromDraft } from './music';
 import { activePlan as activeMealPlan, nutritionDigest, switchPlan } from './nutrition';
 import { tableFoodNamed } from '../domain/foodTable';
@@ -147,7 +147,7 @@ export function buildContext(
     sessions: can('training') ? recent(repos.workoutSessions.all(), today, 120) : [],
     activities: can('activity') ? recent(repos.activitySessions.all(), today, 180) : [],
     habits: can('habits') ? repos.habits.all() : [],
-    habitEntries: can('habits') ? recent(repos.habitEntries.all(), today, 60) : [],
+    habitEntries: can('habits') ? recent(progressDataset(repos).habitEntries, today, 60) : [],
     meals: can('nutrition') ? recent(repos.meals.all(), today, 30) : [],
     // Os alimentos vão dentro das refeições, em `nutrition`. A lista toda não dizia
     // nada ao modelo, e passava do limite do servidor em quem regista há meses.
@@ -437,7 +437,7 @@ export function lastWeek(
     nutritionGoals: repos.nutritionGoals.all(),
     water: repos.waterEntries.all(),
     habits: repos.habits.all(),
-    habitEntries: repos.habitEntries.all(),
+    habitEntries: progressDataset(repos).habitEntries,
   };
   const read = (from: DayKey): string[] =>
     weekLines(data, from, (category) => settings.categories[category]);

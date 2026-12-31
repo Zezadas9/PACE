@@ -11,6 +11,7 @@ import type { DayKey } from '../../core/types';
 import { Icon } from '../../ui/Icon';
 import { Card } from '../../ui/primitives';
 import type { AgendaItem, DayAgenda } from '../../services/agenda';
+import { PROOF_HINT } from './useProof';
 import { t } from '../../i18n';
 
 export function AgendaList({
@@ -88,6 +89,10 @@ export function AgendaRow({
   onOpen: (item: AgendaItem) => void;
 }): ReactElement {
   const completable = item.done !== null;
+  const waiting = item.proof && !item.done ? PROOF_HINT[item.proof] : null;
+  // A hora já está à esquerda: ao lado do que falta, sobrava.
+  const own = waiting && item.startMinutes != null && item.target === 1 ? null : item.subtitle;
+  const sub = [own, waiting].filter(Boolean).join(' · ');
 
   return (
     <div className="row-item" data-done={String(item.done === true)} data-hue={item.hue}>
@@ -117,7 +122,7 @@ export function AgendaRow({
           {item.title}
           {item.essential ? <i className="essential-dot" aria-label={t('essencial')} /> : null}
         </span>
-        {item.subtitle ? <span className="sub">{item.subtitle}</span> : null}
+        {sub ? <span className="sub">{sub}</span> : null}
         {item.kind === 'habit' && item.ratio > 0 && item.ratio < 1 ? (
           <span className="row-meter" aria-hidden="true">
             <i style={{ width: `${Math.round(item.ratio * 100)}%` }} />
@@ -125,7 +130,7 @@ export function AgendaRow({
         ) : null}
       </button>
 
-      {item.target > 1 && !item.done ? (
+      {item.target > 1 && !item.done && !item.proof ? (
         <button
           type="button"
           className="fill-all"

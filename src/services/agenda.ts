@@ -9,7 +9,7 @@
 import { EVENT_CATEGORY_LABELS } from '../core/constants';
 import { toMinutes } from '../core/scheduling';
 import type {
-  CalendarEvent, DailyProgress, DayKey, EventOccurrence, Habit, Task,
+  CalendarEvent, DailyProgress, DayKey, EventOccurrence, Habit, ProofKind, Task,
 } from '../core/types';
 import {
   addDaysToKey, endOfMonthKey, monthGridKeys, monthOf, startOfMonthKey,
@@ -21,12 +21,14 @@ import {
   isHabitDone, rangeOverview, type DaySummary, type EssentialItem,
   type ProgressDataset,
 } from '../domain/progress';
+import { proofOf, recordsOf, withProof } from '../domain/proof';
 import { createDayEvaluator } from '../domain/streak';
 import type { Repositories } from '../data/repositories';
 import { t } from '../i18n';
 
+/** Tudo o que os ecrãs leem do dia, com o que os registos comprovam já feito. */
 export function progressDataset(repos: Repositories): ProgressDataset {
-  return {
+  return withProof({
     habits: repos.habits.all(),
     habitEntries: repos.habitEntries.all(),
     tasks: repos.tasks.all(),
@@ -35,7 +37,15 @@ export function progressDataset(repos: Repositories): ProgressDataset {
     activitySessions: repos.activitySessions.all(),
     meals: repos.meals.all(),
     foods: repos.foods.all(),
-  };
+    water: repos.waterEntries.all(),
+    sleep: repos.sleepEntries.all(),
+    weights: repos.bodyEntries.all(),
+  });
+}
+
+/** Há um registo destes nesse dia? */
+export function hasRecord(repos: Repositories, kind: ProofKind, date: DayKey): boolean {
+  return recordsOf(progressDataset(repos), kind).has(date);
 }
 
 /* --- Occurrences ----------------------------------------------------------- */
@@ -82,6 +92,8 @@ export interface AgendaItem {
   /** Repetitions logged and required. 1/1 for anything that is just a tick. */
   value: number;
   target: number;
+  /** O registo que a dá por feita, quando não basta um toque. */
+  proof: ProofKind | null;
   /** Drives the row colour; see styles/hues.css for what each name means. */
   hue: string;
 }
@@ -118,6 +130,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       ratio: 0,
       value: 0,
       target: 1,
+      proof: null,
       hue: occurrence.event.category,
     });
   }
@@ -135,6 +148,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       ratio: task.status === 'done' ? 1 : 0,
       value: task.status === 'done' ? 1 : 0,
       target: 1,
+      proof: proofOf(task),
       hue: 'task',
     });
   }
@@ -153,6 +167,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       ratio: habitRatio(habit, entry),
       value: entry?.value ?? 0,
       target: Math.max(1, habit.target),
+      proof: proofOf(habit),
       hue: 'habit',
     });
   }
@@ -171,6 +186,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       ratio: session.completed ? 1 : 0,
       value: session.completed ? 1 : 0,
       target: 1,
+      proof: null,
       hue: 'workout',
     });
   }
@@ -196,6 +212,7 @@ export function dayAgenda(repos: Repositories, date: DayKey): DayAgenda {
       ratio: done ? 1 : 0,
       value: done ? 1 : 0,
       target: 1,
+      proof: null,
       hue: 'activity',
     });
   }
