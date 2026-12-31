@@ -396,7 +396,7 @@ export function AssistantScreen(): ReactElement {
             const ok = await confirm({
               title: 'Apagar a conversa?', confirmLabel: 'Apagar', danger: true,
             });
-            if (ok) clearHistory(repos);
+            if (ok) await clearHistory(repos, platform);
           })()}
         >
           Apagar conversa

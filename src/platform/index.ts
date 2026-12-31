@@ -32,6 +32,7 @@ import { RemoteLicencePort, UnmanagedLicencePort } from './web/licence';
 import { WebVoicePort } from './web/voice';
 import { WebSharePort } from './web/share';
 import { WebPhotoPort } from './web/photos';
+import { WebChatFilesPort } from './web/chatFiles';
 import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
 import type { Platform } from './types';
 import { WebScannerPort } from './web/scanner';
@@ -64,6 +65,7 @@ export async function createWebPlatform(): Promise<Platform> {
     voice: new WebVoicePort(),
     share: new WebSharePort(),
     photos: new WebPhotoPort(),
+    chatFiles: new WebChatFilesPort(),
   };
 }
 

@@ -31,10 +31,11 @@ import { tableFoodNamed } from '../domain/foodTable';
 import { eventsFromDraft } from '../domain/timetable';
 import type { CoachAction } from '../domain/coach/types';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
+import { carry, goneNote } from './chatFiles';
 import { hasPremium, rememberQuestions, syncLicence } from './subscription';
 import { adapt, applyAdaptation } from '../domain/coach/running';
 import type {
-  AssistantAttachment, AssistantRequest, LinkFailure, LinkOutcome, Platform, WeekDigest,
+  AssistantAttachment, AssistantRequest, ChatFiles, LinkFailure, LinkOutcome, Platform, WeekDigest,
 } from '../platform/types';
 import type { Repositories } from '../data/repositories';
 
@@ -189,12 +190,13 @@ export function history(repos: Repositories): CoachMessage[] {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export function clearHistory(repos: Repositories): void {
+export async function clearHistory(repos: Repositories, platform: Platform): Promise<void> {
   for (const message of repos.coachMessages.all()) repos.coachMessages.remove(message.id);
+  await platform.chatFiles.clear();
 }
 
-/** Quantas mensagens acompanham o pedido. Chega para a conversa fazer sentido. */
-const HISTORY_TURNS = 8;
+/** Quantas mensagens acompanham o pedido: as que o servidor aceita. */
+const HISTORY_TURNS = 10;
 const HISTORY_CHARS = 1200;
 
 /**
@@ -204,20 +206,25 @@ const HISTORY_CHARS = 1200;
  * resumo do que propuseram: "mas só de superiores" só faz sentido para quem se
  * lembra do treino que acabou de escrever. Tudo o que exceda o limite é cortado,
  * e nada do snapshot vai aqui — isso já viaja no `context`.
+ *
+ * Uma mensagem que levou ficheiros diz onde é que eles estão agora, ou que já
+ * não vêm: só com o nome, a IA concluía que a PACE não os sabia mandar.
  */
 export function compactHistory(
   messages: CoachMessage[],
-  turns = HISTORY_TURNS,
+  notes: ReadonlyMap<string, string> = new Map(),
 ): Array<{ role: 'user' | 'assistant'; text: string }> {
   return messages
-    .slice(-turns)
+    .slice(-HISTORY_TURNS)
     .map((message) => {
       const text = message.role === 'user'
         ? message.text
         : textOf(message.turn as CoachTurn | null);
+      const note = message.role === 'user' ? notes.get(message.id) ?? goneNote(message.text) : null;
       return {
         role: message.role === 'user' ? ('user' as const) : ('assistant' as const),
-        text: text.slice(0, HISTORY_CHARS),
+        text: note
+          ? `${text.slice(0, HISTORY_CHARS - note.length - 1)} ${note}` : text.slice(0, HISTORY_CHARS),
       };
     })
     .filter((entry) => entry.text.trim() !== '');
@@ -297,9 +304,11 @@ export async function ask(
   links: string[] = [],
 ): Promise<CoachTurn> {
   const previousMessages = history(repos);
+  const carried = carry(await keptFiles(platform, previousMessages), { parts: attachments, links });
 
   // A mensagem guardada diz que houve um anexo, mas nao guarda o anexo: uma
-  // fotografia por mensagem encheria o armazenamento local em dias.
+  // fotografia por mensagem encheria o armazenamento local em dias. O que ela
+  // levou fica à parte, e só enquanto a conversa precisar. Ver `chatFiles.ts`.
   const resumo = attachments.length === 0
     ? attachmentSummary
     : attachmentSummary || (attachments.length === 1 ? 'um anexo' : `${attachments.length} anexos`);
@@ -309,10 +318,21 @@ export async function ask(
   return converse(repos, platform, text, {
     message,
     context: buildContext(repos, preferences),
-    history: compactHistory(previousMessages),
-    attachments,
-    links,
-  });
+    history: compactHistory(previousMessages, carried.notes),
+    attachments: [...carried.parts, ...attachments],
+    links: [...carried.links, ...links],
+  }, { parts: attachments, links });
+}
+
+/** O que as mensagens que ainda acompanham o pedido levaram. O resto deita-se fora. */
+async function keptFiles(platform: Platform, messages: CoachMessage[]): Promise<ChatFiles[]> {
+  const order = messages.slice(-HISTORY_TURNS).map((message) => message.id);
+  const kept: ChatFiles[] = [];
+  for (const files of await platform.chatFiles.list()) {
+    if (order.includes(files.messageId)) kept.push(files);
+    else await platform.chatFiles.remove(files.messageId);
+  }
+  return kept.sort((a, b) => order.indexOf(a.messageId) - order.indexOf(b.messageId));
 }
 
 const WHY_NOT: Record<LinkFailure, string> = {
@@ -349,6 +369,8 @@ function linkNotices(sent: string[], outcomes: LinkOutcome[] | undefined): Coach
 /** Faz o pedido e guarda na conversa o que se perguntou e o que veio. */
 async function converse(
   repos: Repositories, platform: Platform, text: string, request: AssistantRequest,
+  /** O que esta mensagem traz de novo, sem o que veio das anteriores. */
+  fresh: { parts: AssistantAttachment[]; links: string[] } = { parts: [], links: [] },
 ): Promise<CoachTurn> {
   const question = repos.coachMessages.create({ role: 'user', text, turn: null });
   try {
@@ -360,10 +382,19 @@ async function converse(
       return platform.assistant.respond(request);
     });
     if (reply.questions) rememberQuestions(repos, reply.questions);
-    const notices = linkNotices(request.links ?? [], reply.links);
+    // De um link que já vinha de trás, ficou dito na altura se abriu.
+    const again = request.links?.filter((link) => !fresh.links.includes(link)) ?? [];
+    const notices = linkNotices(
+      fresh.links, reply.links?.filter(({ url }) => !again.includes(url)),
+    );
     const turn = notices.length > 0
       ? { ...reply.turn, blocks: [...notices, ...reply.turn.blocks] } : reply.turn;
     repos.coachMessages.create({ role: 'coach', text: '', turn });
+    const opened = fresh.links.filter((link) => (
+      reply.links?.some(({ url, failure }) => url === link && failure === null)));
+    if (fresh.parts.length > 0 || opened.length > 0) {
+      await platform.chatFiles.save({ messageId: question.id, parts: fresh.parts, links: opened });
+    }
     return turn;
   } catch (error) {
     if (error instanceof AssistantFailure && error.reason === 'sem-perguntas') {

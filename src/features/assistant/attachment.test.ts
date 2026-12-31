@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_ITEMS, MAX_TOTAL_CHARS, describePending, kindOf, labelFor, limitProblem, pendingLink,
+  MAX_ITEMS, describePending, kindOf, labelFor, limitProblem, pendingLink,
   type PendingAttachment,
 } from './attachment';
+import { MAX_TOTAL_CHARS } from '../../services/chatFiles';
 
 const parte = (tamanho = 10): PendingAttachment['parts'][number] => ({
   kind: 'image', mediaType: 'image/jpeg', data: 'A'.repeat(tamanho), name: null, origin: 'photo', frame: null,

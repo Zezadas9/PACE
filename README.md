@@ -573,6 +573,13 @@ as tabelas em colunas, as horas e as datas escritas como tal e as células unida
 repetidas. O ficheiro e as imagens que traga não saem do telemóvel. Os formatos
 antigos (`.doc`, `.xls`) não se leem, e a aplicação pede um PDF.
 
+**Nas perguntas seguintes** (`src/services/chatFiles.ts`) o ficheiro volta a
+seguir, porque o modelo não se lembra de nada de um pedido para o outro.
+Documentos e links voltam enquanto a mensagem deles for uma das últimas 10; das
+fotografias, só as últimas, e só se não vierem outras. Ficam guardados no
+telemóvel, em IndexedDB, fora da conta e da cópia de segurança, e apagam-se com
+a conversa. Cada pergunta volta a pagar a leitura do que leva.
+
 ### Links para a IA
 
 Um link junta-se pelo "+" ou cola-se na mensagem, até 3 de cada vez. Quem o abre é

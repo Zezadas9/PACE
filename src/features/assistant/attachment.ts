@@ -21,6 +21,7 @@
 import { createId } from '../../core/utils/id';
 import type { AssistantAttachment } from '../../platform/types';
 import { MAX_LINKS, hostOf } from '../../core/utils/links';
+import { MAX_PARTS, MAX_TOTAL_CHARS } from '../../services/chatFiles';
 import { OfficeError, officeKind, officeText } from './office';
 
 /** O lado maior depois de reduzir. Chega para ler um rótulo ou uma tabela. */
@@ -32,16 +33,8 @@ const FRAME_QUALITY = 0.75;
 /** Quantos fotogramas se tiram de cada vídeo. */
 export const VIDEO_FRAMES = 4;
 
-/** Quantas coisas se juntam a uma mensagem, e quantas partes podem somar. */
+/** Quantas coisas se juntam a uma mensagem. */
 export const MAX_ITEMS = 6;
-export const MAX_PARTS = 12;
-
-/**
- * O total que atravessa a rede, em base64.
- *
- * O servidor aceita 8 MB por pedido; fica folga para o contexto e o histórico.
- */
-export const MAX_TOTAL_CHARS = 6 * 1024 * 1024;
 
 export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;

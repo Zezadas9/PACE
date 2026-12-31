@@ -248,6 +248,24 @@ export interface PhotoPort extends Capability {
   clear(): Promise<void>;
 }
 
+/* --- Os ficheiros da conversa ------------------------------------------------ */
+
+/** O que uma mensagem levou, para as perguntas seguintes o voltarem a levar. */
+export interface ChatFiles {
+  messageId: string;
+  parts: AssistantAttachment[];
+  /** Os links que o servidor conseguiu abrir. */
+  links: string[];
+}
+
+/** Como as fotografias do corpo, vivem fora do snapshot: não vão para a conta nem para a cópia. */
+export interface ChatFilesPort {
+  list(): Promise<ChatFiles[]>;
+  save(files: ChatFiles): Promise<void>;
+  remove(messageId: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
 /* --- The aggregate --------------------------------------------------------- */
 
 /* --- Assistant ------------------------------------------------------------- */
@@ -523,4 +541,5 @@ export interface Platform {
   voice: VoicePort;
   share: SharePort;
   photos: PhotoPort;
+  chatFiles: ChatFilesPort;
 }

@@ -7,6 +7,7 @@
  */
 
 import type { BodyPhoto, PhotoPort } from '../types';
+import { openShelf } from './idb';
 
 const DATABASE = 'pace-photos';
 const STORE = 'body';
@@ -18,40 +19,11 @@ interface Stored {
   bytes: ArrayBuffer;
 }
 
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => { request.result.createObjectStore(STORE, { keyPath: 'id' }); };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('blocked'));
-  });
-}
-
-/** Faz uma coisa e espera que fique mesmo escrita: só o fim da transação o garante. */
-async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const database = await open();
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction(STORE, mode);
-      const request = action(transaction.objectStore(STORE));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-    });
-  } finally {
-    database.close();
-  }
-}
+const { run, isAvailable } = openShelf(DATABASE, STORE, 'id');
 
 export class WebPhotoPort implements PhotoPort {
-  async isAvailable(): Promise<boolean> {
-    try {
-      (await open()).close();
-      return true;
-    } catch {
-      return false;
-    }
+  isAvailable(): Promise<boolean> {
+    return isAvailable();
   }
 
   async list(): Promise<BodyPhoto[]> {

@@ -430,6 +430,7 @@ function DataSection(): ReactElement {
     await store.reset();
     // Vivem fora do resto dos dados: sem isto sobreviviam a "apagar tudo".
     await platform.photos.clear().catch(() => {});
+    await platform.chatFiles.clear();
     navigate(ONBOARDING_PATH, { replace: true });
   };
 
