@@ -141,17 +141,30 @@ await check('nada fica por baixo das barras do telemóvel', async () => {
 });
 
 await check('o botão de voltar anda para trás e, no fim, sai', async () => {
-  await page.click('Perfil');
-  await page.click('Escrever à PACE');
-  await until('abrir a ajuda', async () => (await page.route()) === '#/ajuda', 5000);
-  shell('input keyevent KEYCODE_BACK');
-  await until('voltar ao perfil', async () => (await page.route()) === '#/perfil', 5000);
-  shell('input keyevent KEYCODE_BACK');
-  await until('voltar a hoje', async () => (await page.route()) === '#/hoje', 5000);
-  shell('input keyevent KEYCODE_BACK');
-  await until('sair', () => !/ResumedActivity.*zezadas9/.test(shell('dumpsys activity activities')), 8000);
-  shell(`am start -W -n ${APP}/.MainActivity`);
-  await wait(800);
+  const back = () => shell('input keyevent KEYCODE_BACK');
+  const route = (wanted, what) => until(what, async () => (await page.route()) === wanted, 5000);
+  shell('logcat -b main -c');
+  for (let turn = 1; turn <= 6; turn += 1) {
+    try {
+      await page.click('Perfil');
+      await page.click('Escrever à PACE');
+      await route('#/ajuda', 'abrir a ajuda');
+      back();
+      await route('#/perfil', 'voltar ao perfil');
+      back();
+      await route('#/hoje', 'voltar a hoje');
+      back();
+      await until('sair', () => !/ResumedActivity.*zezadas9/.test(shell('dumpsys activity activities')), 8000);
+    } catch (error) {
+      const open = await page.run(`[...document.querySelectorAll('[aria-modal="true"]')].map((e) => e.className).join()`);
+      console.log(`volta ${turn}, em ${await page.route()}, por cima: ${open || 'nada'}`);
+      console.log(shell(`logcat -d -b main,events -v time | grep -iE 'backButton|minimizeApp|KEYCODE_BACK|OnBackInvoked|wm_(task_to_back|on_paused|on_resume|set_resumed)|viewroot_draw' | tail -60 || true`));
+      throw new Error(`${error.message}, à ${turn}.ª volta`);
+    }
+    shell(`am start -W -n ${APP}/.MainActivity`);
+    await wait(800);
+  }
+  return '6 voltas';
 });
 
 await check('os avisos ficam marcados e chegam', async () => {
@@ -218,8 +231,15 @@ await check('nunca deixou de responder', () => {
   const frozen = shell('logcat -d -b events -s am_anr').split('\n').filter((line) => line.includes(APP));
   if (frozen.length === 0) return;
   // O que estava a fazer a parte que responde ao toque, em cada vez.
-  const reports = shell('dumpsys dropbox --print data_app_anr').split('========================================');
-  for (const report of reports.filter((text) => text.includes(`Process: ${APP}`))) {
+  const reports = shell('dumpsys dropbox --print data_app_anr').split('========================================')
+    .filter((text) => text.includes(`Process: ${APP}`));
+  // Sem placa gráfica, é o processador que desenha, e a app fica à espera do desenho.
+  // Num telemóvel a sério há placa: disso avisa-se, e só o resto é que é um erro.
+  const drawing = reports.filter((text) => /^"main" [\s\S]{0,900}DrawFrameTask/m.test(text));
+  if (reports.length > 0 && drawing.length === reports.length) {
+    return `${reports.length} vez(es) à espera do desenho, que aqui não tem placa gráfica`;
+  }
+  for (const report of reports) {
     const load = /CPU usage from[\s\S]*?TOTAL[^\n]*/.exec(report)?.[0].split('\n').slice(0, 6) ?? [];
     const main = /^"main" [\s\S]*?\n\n/m.exec(report)?.[0].split('\n').slice(0, 60) ?? ['sem registo'];
     console.log([/Process-Runtime: \d+/.exec(report)?.[0], ...load, ...main].join('\n'));

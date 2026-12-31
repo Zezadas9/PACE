@@ -6,7 +6,7 @@
  * nunca chama isto.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH, TABS } from '../../core/constants';
 import { closeTopOverlay } from '../../ui/overlay';
@@ -21,7 +21,11 @@ const currentPath = (): string => window.location.hash.slice(1).split('?')[0] ||
 export function useHardwareBack(): void {
   const platform = usePlatform();
   const navigate = useNavigate();
+  const go = useRef(navigate);
+  useEffect(() => { go.current = navigate; }, [navigate]);
 
+  // Ouve-se uma vez só, e não uma por ecrã: o telemóvel demora a esquecer quem
+  // deixou de ouvir, e com dois à escuta um toque andava duas vezes para trás.
   useEffect(() => {
     return platform.device.onBackButton(() => {
       if (closeTopOverlay()) return;
@@ -31,8 +35,8 @@ export function useHardwareBack(): void {
         return;
       }
       const isRootTab = TABS.some((tab) => tab.path === path || tab.also === path);
-      if (!isRootTab && hasPrevious()) void navigate(-1);
-      else void navigate(DEFAULT_PATH, { replace: true });
+      if (!isRootTab && hasPrevious()) void go.current(-1);
+      else void go.current(DEFAULT_PATH, { replace: true });
     });
-  }, [platform, navigate]);
+  }, [platform]);
 }
