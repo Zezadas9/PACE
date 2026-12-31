@@ -25,6 +25,7 @@ import { foodByBarcode, searchFoods } from './foods';
 import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
+import { handleEquipa } from './equipa';
 import { respondWhenReady } from './slow';
 import { openLinks, type OpenedLink } from './links';
 import {
@@ -107,6 +108,14 @@ export default {
       if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
       if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
       return handleConta(request, url, env, cors);
+    }
+
+    // A equipa. Ver src/equipa.ts. Sem licenca: um convite que pedisse cartao a
+    // quem o recebe nao era um convite.
+    if (url.pathname.startsWith('/api/equipa/')) {
+      if (origin && Object.keys(cors).length === 0) return fail('forbidden_origin', 403, cors);
+      if (rateLimited(clientIp(request))) return fail('rate_limited', 429, cors);
+      return handleEquipa(request, url, env, cors);
     }
 
     // O lembrete da sequencia. Ver src/push.ts.
