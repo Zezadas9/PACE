@@ -1030,7 +1030,7 @@ describe('a equipa', () => {
   it('e quem já tem vai direito a responder', async () => {
     await open('/equipa/ABCD2345', week);
     expect(window.location.hash).toBe('#/equipa');
-    expect(document.querySelector('#sheet-title')?.textContent).toBe('Entrar numa equipa');
+    expect(document.querySelector('.sheet-head h2')?.textContent).toBe('Entrar numa equipa');
     expect(document.querySelector<HTMLInputElement>('.sheet input')?.value).toBe('ABCD-2345');
   });
 });

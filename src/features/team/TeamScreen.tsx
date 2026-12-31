@@ -182,7 +182,7 @@ function TeamHome({ view, problem, invite, seen }: {
           </Card>
         ) : null}
         <Members view={view} />
-        <GoalCard view={view} country={country} onChange={() => setSheet('country')} />
+        <GoalCard view={view} country={country} onChange={() => { setNews(null); setSheet('country'); }} />
         <TouchNotices />
         <section>
           <SectionHeader title="A tua equipa" />

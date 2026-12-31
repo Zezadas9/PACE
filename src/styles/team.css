@@ -110,7 +110,7 @@
 @keyframes team-here { from { transform: scale(1); opacity: 0.45; } to { transform: scale(2.6); opacity: 0; } }
 .team-trip-body { display: grid; gap: var(--s-2); padding: var(--s-4); }
 
-.team-total { font-size: var(--fs-display, 2.4rem); font-weight: var(--fw-bold); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.team-total { font-size: var(--fs-display); font-weight: var(--fw-semi); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .team-trip-body .title { font-weight: var(--fw-medium); }
 
 /* --- Novidades, convites e códigos ------------------------------------------------------------ */
