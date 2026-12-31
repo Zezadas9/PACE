@@ -34,7 +34,7 @@ const texts: LegalTexts = {
             '**Equipa, se entrares numa.** A tua alcunha, os dias em que fizeste alguma coisa e os km de cada dia. Quem está na equipa vê isto.',
             '**Publicações na equipa, se as fizeres.** O título do treino, os números, os músculos, o desenho do percurso, o que escreveres e as fotografias e vídeos que juntares. O percurso vai sem mapa e sem coordenadas, e tu escolhes o que aparece. As fotografias e os vídeos vão sem o sítio onde foram tirados. Só quem está na equipa os vê.',
             '**Assinatura.** Um número ao acaso que identifica o telemóvel, o dia em que começou a experiência e o número da assinatura no Stripe. O cartão é escrito na página do Stripe, e a PACE nunca o vê.',
-            '**Mensagens que nos mandas.** O que escreves, o teu email se o deixares, a versão da PACE, a língua, o ecrã, o tipo de telemóvel e, num problema, o que falhou.',
+            '**Mensagens que nos mandas.** O que escreves, o teu email se o deixares, a versão da PACE, a língua, o ecrã, o tipo de telemóvel e, num problema, o que falhou. Se denunciares uma resposta da IA, vai essa resposta, sem a tua pergunta.',
             '**Música.** Ao abrires uma playlist, o leitor é do Spotify, do YouTube ou da app de onde ela vem, e valem as regras deles.',
           ]],
         },

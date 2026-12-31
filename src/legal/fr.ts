@@ -34,7 +34,7 @@ const texts: LegalTexts = {
             '**Équipe, si tu en rejoins une.** Ton surnom, les jours où tu as fait quelque chose et les km de chaque jour. Toute l’équipe voit ça.',
             '**Publications dans l’équipe, si tu en fais.** Le titre de l’entraînement, les chiffres, les muscles, le tracé du parcours, ce que tu écris et les photos et vidéos que tu ajoutes. Le parcours part sans carte ni coordonnées, et tu choisis ce qui s’affiche. Les photos et les vidéos partent sans le lieu où elles ont été prises. Seule l’équipe les voit.',
             '**Abonnement.** Un numéro au hasard qui identifie le téléphone, le jour où l’essai a commencé et le numéro de l’abonnement chez Stripe. La carte se saisit sur la page de Stripe, et PACE ne la voit jamais.',
-            '**Messages que tu nous envoies.** Ce que tu écris, ton e-mail si tu le laisses, la version de PACE, la langue, l’écran, le type de téléphone et, en cas de problème, ce qui a échoué.',
+            '**Messages que tu nous envoies.** Ce que tu écris, ton e-mail si tu le laisses, la version de PACE, la langue, l’écran, le type de téléphone et, en cas de problème, ce qui a échoué. Si tu signales une réponse de l’IA, cette réponse part aussi, sans ta question.',
             '**Musique.** Quand tu ouvres une playlist, le lecteur est celui de Spotify, de YouTube ou de l’app d’où elle vient, et ce sont leurs règles qui valent.',
           ]],
         },

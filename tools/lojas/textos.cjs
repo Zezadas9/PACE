@@ -21,7 +21,7 @@ const TEXTS = {
     description: `A PACE junta no mesmo sítio o treino, as corridas, a comida, o sono e os hábitos. Abres o dia de hoje e vês o que já fizeste e o que falta.
 
 TREINOS
-Monta os teus planos e escolhe o dia de cada um. Durante o treino, uma figura mostra como se faz cada exercício e uma voz acompanha-te, se a ligares. No fim ficas com a carga total e os músculos que trabalhaste.
+Monta os teus planos e escolhe o dia de cada um. Durante o treino, uma figura mostra como se faz cada exercício e uma voz acompanha-te, e podes desligá-la. No fim ficas com a carga total e os músculos que trabalhaste.
 
 CORRIDAS E CAMINHADAS
 Com o GPS, vês a distância, o ritmo de cada quilómetro e o desenho do percurso. A PACE mantém o ecrã ligado enquanto corres, porque com ele apagado o telemóvel pode parar o GPS.
@@ -56,7 +56,7 @@ A PACE não é um dispositivo médico e não substitui o conselho de profissiona
     description: `PACE brings your training, runs, food, sleep and habits together. Open today and see what you’ve done and what’s left.
 
 WORKOUTS
-Build your plans and choose a day for each one. While you train, a figure shows how each exercise is done, and a voice keeps you company if you turn it on. At the end you get the total weight and the muscles you worked.
+Build your plans and choose a day for each one. While you train, a figure shows how each exercise is done, and a voice keeps you company, which you can turn off. At the end you get the total weight and the muscles you worked.
 
 RUNS AND WALKS
 With GPS you see the distance, the pace of every kilometre and a drawing of your route. PACE keeps the screen on while you run, because with the screen off the phone can stop GPS.
@@ -91,7 +91,7 @@ PACE is not a medical device and does not replace the advice of health professio
     description: `PACE reúne en un mismo sitio los entrenos, las carreras, la comida, el sueño y los hábitos. Abres el día de hoy y ves lo que ya has hecho y lo que falta.
 
 ENTRENOS
-Monta tus planes y elige el día de cada uno. Durante el entreno, una figura muestra cómo se hace cada ejercicio y una voz te acompaña, si la activas. Al final tienes la carga total y los músculos que has trabajado.
+Monta tus planes y elige el día de cada uno. Durante el entreno, una figura muestra cómo se hace cada ejercicio y una voz te acompaña, y puedes apagarla. Al final tienes la carga total y los músculos que has trabajado.
 
 CARRERAS Y CAMINATAS
 Con el GPS ves la distancia, el ritmo de cada kilómetro y el dibujo del recorrido. PACE mantiene la pantalla encendida mientras corres, porque con la pantalla apagada el móvil puede parar el GPS.
@@ -126,7 +126,7 @@ PACE no es un producto sanitario y no sustituye el consejo de profesionales de l
     description: `PACE réunit au même endroit l’entraînement, la course, les repas, le sommeil et les habitudes. Ouvre la journée et vois ce qui est fait et ce qui reste.
 
 SÉANCES
-Compose tes plans et choisis le jour de chacun. Pendant la séance, une figure montre comment faire chaque exercice et une voix t’accompagne, si tu l’actives. À la fin, tu as la charge totale et les muscles travaillés.
+Compose tes plans et choisis le jour de chacun. Pendant la séance, une figure montre comment faire chaque exercice et une voix t’accompagne, et tu peux la couper. À la fin, tu as la charge totale et les muscles travaillés.
 
 COURSE ET MARCHE
 Avec le GPS, tu vois la distance, l’allure de chaque kilomètre et le dessin du parcours. PACE garde l’écran allumé pendant la course, car avec l’écran éteint le téléphone peut arrêter le GPS.
@@ -155,7 +155,8 @@ PACE n’est pas un dispositif médical et ne remplace pas l’avis de professio
 
 const bytes = (text) => Buffer.byteLength(text, 'utf8');
 const letters = (text) => [...text].length;
-const full = ({ description, premium, ending }) => [description, premium, ending].join('\n\n');
+/** O que vai para a loja. `premium` é o parágrafo da IA, só com as compras ligadas. */
+const full = ({ description, premium, ending }, purchases = false) => [description, ...(purchases ? [premium] : []), ending].join('\n\n');
 
 /** Os limites das lojas. As palavras-chave da Apple contam-se em bytes: "á" são dois. */
 const LIMITS = [
@@ -168,7 +169,7 @@ function check() {
   const wrong = [];
   for (const [lang, text] of Object.entries(TEXTS)) {
     for (const [key, label, limit, size] of [...LIMITS, ['full', 'Descrição', 4000, letters]]) {
-      const used = size(key === 'full' ? full(text) : text[key]);
+      const used = size(key === 'full' ? full(text, true) : text[key]);
       if (used > limit) wrong.push(`${lang}: ${label} tem ${used}, e o limite é ${limit}`);
     }
   }
@@ -182,13 +183,14 @@ if (require.main === module) {
   if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); }
   const folder = process.argv[2];
   for (const [lang, text] of Object.entries(TEXTS)) {
-    console.log(lang, LIMITS.map(([key, , limit, size]) => `${key} ${size(text[key])}/${limit}`).join(' · '), `· descrição ${letters(full(text))}/4000`);
+    console.log(lang, LIMITS.map(([key, , limit, size]) => `${key} ${size(text[key])}/${limit}`).join(' · '), `· descrição ${letters(full(text, true))}/4000`);
     if (!folder) continue;
     const { mkdirSync, writeFileSync } = require('node:fs');
     mkdirSync(folder, { recursive: true });
     writeFileSync(`${folder}/${lang}.txt`, [
       ...LIMITS.map(([key, label]) => `${label}\n${text[key]}`),
       `Descrição (Apple e Google)\n${full(text)}`,
+      `Só com as compras ligadas: junta isto à descrição, antes dos dados\n${text.premium}`,
       `Novidades\n${text.news}`,
       `Privacidade\n${text.privacy}`, `Apagar a conta (Google)\n${text.erase}`, `Termos\n${text.terms}`,
     ].join('\n\n---\n\n') + '\n');

@@ -34,7 +34,7 @@ const texts: LegalTexts = {
             '**Team, if you join one.** Your nickname, the days you did something and the km for each day. Everyone in the team can see this.',
             '**Team posts, if you make any.** The workout title, the numbers, the muscles, the outline of your route, what you write and the photos and videos you add. The route goes without a map or coordinates, and you choose what shows. Photos and videos go without the place where they were taken. Only people in the team can see them.',
             '**Subscription.** A random number that identifies the phone, the day your trial started and your subscription number at Stripe. You enter your card on Stripe’s page, and PACE never sees it.',
-            '**Messages you send us.** What you write, your email if you leave it, the PACE version, the language, the screen, the type of phone and, for a problem, what failed.',
+            '**Messages you send us.** What you write, your email if you leave it, the PACE version, the language, the screen, the type of phone and, for a problem, what failed. If you report an AI answer, that answer goes too, without your question.',
             '**Music.** When you open a playlist, the player belongs to Spotify, YouTube or the app it comes from, and their rules apply.',
           ]],
         },

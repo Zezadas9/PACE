@@ -20,6 +20,7 @@ import { Button, Card, Chip, IconButton } from '../../ui/primitives';
 import { ActionCard, amount, describeDays } from '../assistant/ActionCard';
 import { Blocks } from '../assistant/blocks';
 import { canRetry, failureText, Waiting } from '../assistant/reply';
+import { ReportAnswer } from '../assistant/ReportAnswer';
 import { portionText } from '../nutrition/foodRows';
 import { PremiumCard, usePremium } from '../subscription/PremiumInvite';
 import {
@@ -274,7 +275,10 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
           </>
         )}
       >
-        <Blocks blocks={turn.blocks} />
+        <div className="stack stack-4">
+          <Blocks blocks={turn.blocks} />
+          <ReportAnswer turn={turn} />
+        </div>
       </Frame>
     );
   }
@@ -306,6 +310,7 @@ function Proposal({ turn, careful, onAgain, onLeave }: {
         <p className="t-sm muted">
           {tx('{0}Isto fica também na conversa com o treinador, onde podes pedir mudanças.', kept ? t('Os treinos que já tinhas ficam como estão. ') : '')}
         </p>
+        <ReportAnswer turn={turn} />
       </div>
     </Frame>
   );

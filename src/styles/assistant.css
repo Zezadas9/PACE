@@ -227,6 +227,15 @@
   text-underline-offset: 3px;
 }
 
+.coach-report {
+  padding: 0;
+  align-self: flex-start;
+  min-height: 2.75rem;
+  margin-bottom: calc(var(--s-3) * -1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 :root[data-calm="true"] .coach-typing span { animation: none; }
 
 /* A IA falhou: diz-se porquê, com a saída ao lado. Em cinzento pequeno ninguém via. */

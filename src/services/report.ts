@@ -3,7 +3,7 @@
  *
  * Nada sai daqui sem um toque de quem está a usar, e o que vai é o que se vê: o
  * que a pessoa escreveu, a versão da PACE, o ecrã, o telemóvel e a falha. Os
- * registos dela nunca vão.
+ * registos dela nunca vão. Ao denunciar uma resposta da IA, vai essa resposta.
  *
  * Não passa pela plataforma, de propósito: quando a aplicação não chega a
  * arrancar, isto é a única coisa que ainda tem de funcionar.

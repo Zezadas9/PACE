@@ -39,6 +39,7 @@ import { AttachSheet } from './AttachSheet';
 import { Blocks } from './blocks';
 import { canRetry, failureText, Waiting } from './reply';
 import { ActionCard } from './ActionCard';
+import { ReportAnswer } from './ReportAnswer';
 import { t, tx } from '../../i18n';
 
 /** Quando vale a pena dizer quantas perguntas restam. */
@@ -351,6 +352,7 @@ export function AssistantScreen(): ReactElement {
                 onRun={(action, index) => apply(action, message.id, index)}
                 onRunAll={(waiting) => applyAll(waiting, message.id)}
               />
+              <ReportAnswer turn={message.turn as CoachTurn | null} />
             </div>
           )
         ))}
