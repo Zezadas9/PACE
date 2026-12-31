@@ -44,7 +44,12 @@ case $1 in
       console.error(`${phone.name}, ${system.name}`);
       console.log(phone.udid);' "$(xcrun --sdk iphonesimulator --show-sdk-version)")
     echo "$phone" > "$note"
-    sim 600 bootstatus -b | grep -v 'Migrat\|^$\|Reason' | tail -5
+    sim 600 bootstatus -b | tail -1
+    # Um telemóvel em português. A língua só se lê ao ligar, por isso liga-se outra vez.
+    sim 60 spawn defaults write -g AppleLanguages -array pt-PT
+    sim 60 spawn defaults write -g AppleLocale -string pt_PT
+    sim 120 shutdown
+    sim 600 bootstatus -b | tail -1
     ;;
   instalar)
     sim 240 install "$2"
@@ -64,7 +69,7 @@ case $1 in
       const { key, value } = JSON.parse(fs.readFileSync(demo, "utf8"));
       fs.writeFileSync(`${folder}/${key}.a.json`, JSON.stringify({ n: 1, v: value }));
     ' "$2" "$(dirname "$place")"
-    start -AppleLanguages '(pt-PT)' -AppleLocale pt_PT
+    start
     sleep 15
     shot "$3" 02-hoje
     ;;
