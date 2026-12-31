@@ -703,6 +703,8 @@ export interface CelebrationState {
   badges: string[];
   /** O último mês cujo resumo já foi aberto, pelo seu primeiro dia. */
   month: DayKey | null;
+  /** O tutorial está por ver. Só fica ligado numa conta nova, ou a pedido no perfil. */
+  tour: boolean;
 }
 
 export interface BackupSettings {

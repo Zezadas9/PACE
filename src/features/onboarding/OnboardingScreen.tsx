@@ -9,7 +9,6 @@
 import { useCallback, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH } from '../../core/constants';
-import { firstName } from '../../core/utils/format';
 import { completeOnboarding } from '../../services/profile';
 import { useApp, useFeedback } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
@@ -90,9 +89,9 @@ export function OnboardingScreen(): ReactElement {
     completeOnboarding(repos, draft);
     await store.flush();
     feedback.play('success');
+    // Quem recebe é o tutorial, que já diz olá.
     navigate(DEFAULT_PATH, { replace: true });
-    toast(`Olá, ${firstName(draft.name)}. A PACE está pronta.`);
-  }, [form.draft, repos, store, feedback, navigate, toast]);
+  }, [form.draft, repos, store, feedback, navigate]);
 
   const copy = COPY[form.step]!;
   const isLast = form.step === STEP_COUNT;

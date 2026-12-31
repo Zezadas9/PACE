@@ -69,6 +69,7 @@ async function open(path: string, fill?: (repos: Repositories) => void): Promise
       name: 'Rita', theme: 'dark', birthDate: '2000-01-10', gender: 'undisclosed', weightUnit: 'kg',
       distanceUnit: 'km', heightCm: 170, weightKg: 70, goalTypes: ['improve_fitness'], customGoal: '',
     });
+    repos.settings.updateCelebration({ tour: false });
     fill(repos);
     await store.flush();
   }
@@ -738,6 +739,49 @@ describe('a conta', () => {
     await type('input[placeholder="PACE-…"]', 'PACE-123');
     await tap('Entrar');
     expect(text()).toContain('O código tem 20 letras e números');
+  });
+});
+
+describe('o tutorial', () => {
+  const pending = (repos: Repositories): void => {
+    repos.settings.updateCelebration({ tour: true });
+  };
+  // A Agenda, por trás, também tem um "Seguinte".
+  const next = async (): Promise<void> => {
+    await act(async () => { document.querySelector<HTMLElement>('.tour .btn-primary')!.click(); });
+    await settle(10);
+  };
+  const where = (): string | null | undefined => document.querySelector('.nav-item[aria-current="page"] .label')?.textContent;
+
+  it('passa por todos os separadores e acaba a perguntar por onde começar', async () => {
+    await open('/hoje', pending);
+    const seen: unknown[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      seen.push(where());
+      await next();
+    }
+    expect(seen).toEqual(['Hoje', 'Agenda', 'Treino', 'Alimentação', 'IA', 'Perfil']);
+    expect(where()).toBe('Hoje');
+    expect(text()).toContain('Por onde começamos?');
+    await tap('Montar a minha semana');
+    expect(window.location.hash).toBe('#/plano-inicial');
+    await go('/hoje');
+    expect(document.querySelector('.tour')).toBeNull();
+    expect(consoleError.mock.calls).toEqual([]);
+  });
+
+  it('salta-se, não volta sozinho, e revê-se a partir do perfil', async () => {
+    await open('/hoje', pending);
+    expect(text()).toContain('Olá, Rita!');
+    expect(document.querySelector('.screens')?.hasAttribute('inert')).toBe(true);
+    await next();
+    await tap('Saltar');
+    expect(document.querySelector('.tour')).toBeNull();
+    expect(document.querySelector('.screens')?.hasAttribute('inert')).toBe(false);
+    await go('/perfil');
+    await tap('Ver o tutorialUma volta rápida pelos separadores');
+    expect(where()).toBe('Hoje');
+    expect(document.querySelector('.tour')).not.toBeNull();
   });
 });
 

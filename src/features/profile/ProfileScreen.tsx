@@ -82,6 +82,20 @@ export function ProfileScreen(): ReactElement {
         'Que objetivo faz sentido para mim?',
         'O que os meus dados dizem sobre o último mês?',
       ]} />
+      <section>
+        <SectionHeader title="Ajuda" />
+        <Card variant="flush">
+          <Rows>
+            <Row
+              brand="progresso"
+              title="Ver o tutorial"
+              sub="Uma volta rápida pelos separadores"
+              chevron
+              onClick={() => repos.settings.updateCelebration({ tour: true })}
+            />
+          </Rows>
+        </Card>
+      </section>
       <DataSection />
     </Screen>
   );

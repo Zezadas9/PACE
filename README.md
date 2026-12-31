@@ -215,6 +215,14 @@ service worker no telemóvel, com um número que nunca sai de lá.
 
 ---
 
+### O tutorial
+
+Quem acaba o onboarding dá uma volta pelos seis separadores, com o ecrã
+verdadeiro por trás e um cartão a dizer para que serve (`src/features/tour/`).
+Acaba a perguntar por onde começar. Salta-se em qualquer altura e revê-se no
+perfil, em Ajuda. O que o liga é `settings.celebration.tour`: só fica verdadeiro
+numa conta nova, e por isso quem já usava a PACE não o vê sem o pedir.
+
 ## Treino
 
 ### Criar
