@@ -392,7 +392,7 @@ describe('a primeira semana feita pela IA', () => {
     await tap('45 minutos');
     byStart('Estou a começar');
     await tap('Estou a começar');
-    await tap('Vegetariana');
+    await tap('Sem carne nem peixe');
     await tap('Continuar');
     expect(text()).toContain('Vai só isto.');
     expect(asked.some(({ path }) => path === '/api/coach')).toBe(false);
@@ -401,7 +401,7 @@ describe('a primeira semana feita pela IA', () => {
     await settle(20);
     const { body } = asked.find(({ path }) => path === '/api/coach')!;
     expect(body.message).toContain('- Dias para treinar: segunda e quinta');
-    expect(body.message).toContain('- Alimentação: vegetariana');
+    expect(body.message).toContain('- Alimentação: sem carne nem peixe');
     // Sem mais autorizações, não vai nem o nome nem o peso.
     expect(JSON.stringify(body)).not.toMatch(/Rita|"weightKg":70/);
 
@@ -481,6 +481,29 @@ describe('a IA', () => {
     expect(text()).toContain('Agora sim.');
     expect(document.querySelector('[role="alert"]')).toBeNull();
     expect(document.querySelectorAll('.coach-bubble')).toHaveLength(1);
+  });
+
+  it('um link junta-se à mensagem, e nota-se quando a página não abriu', async () => {
+    const turn = { blocks: [{ kind: 'text', text: 'Leva cenouras.' }], followUps: [], actions: [] };
+    let links: unknown = [{ url: 'https://receitas.pt/sopa', failure: 'login' }];
+    answers['/api/coach'] = () => Response.json({ turn, links });
+    await open('/ia', week);
+    await tap('Juntar fotos, ficheiros ou um link');
+    await type('#attach-link', 'uma receita');
+    await tap('Juntar');
+    expect(text()).toContain('Isso não parece um link');
+    await type('#attach-link', 'www.receitas.pt/sopa');
+    await tap('Juntar');
+    expect(document.querySelector('.coach-attachment')?.textContent).toBe('receitas.pt');
+    await ask('E esta? https://plano.pt/a.');
+    expect(asked.find(({ path }) => path === '/api/coach')?.body.links)
+      .toEqual(['https://www.receitas.pt/sopa', 'https://plano.pt/a']);
+    expect(text()).toContain('Não consegui abrir receitas.pt: pede início de sessão');
+
+    // Um servidor por atualizar responde na mesma, e sem ter visto a página.
+    links = undefined;
+    await ask('https://plano.pt/a');
+    expect(text()).toContain('ainda não sabe abrir links');
   });
 
   it('uma refeição por fotografia confirma as quantidades antes de registar', async () => {

@@ -12,6 +12,7 @@ import type {
   CoachAction, CoachTurn, EventsDraft, MealDraft, ScheduleDraft,
 } from '../../domain/coach/types';
 import { STARTER_PATH, SUBSCRIPTION_PATH } from '../../core/constants';
+import { linksIn, MAX_LINKS } from '../../core/utils/links';
 import {
   aiSettings, applyAction, ask, clearHistory, history, pendingWeek, replacedBy, runPlanView, summarizeWeek,
 } from '../../services/coach';
@@ -30,8 +31,10 @@ import { PremiumCard, usePremium } from '../subscription/PremiumInvite';
 import { Button, Card } from '../../ui/primitives';
 import { Icon } from '../../ui/Icon';
 import {
-  ACCEPT, AttachmentError, describePending, limitProblem, prepare, type PendingAttachment,
+  ACCEPT_FILES, ACCEPT_MEDIA, AttachmentError, describePending, limitProblem, pendingLink, prepare,
+  type PendingAttachment,
 } from './attachment';
+import { AttachSheet } from './AttachSheet';
 import { Blocks } from './blocks';
 import { canRetry, failureText, Waiting } from './reply';
 import { ActionCard } from './ActionCard';
@@ -45,7 +48,7 @@ const STARTERS = [
   'Este treino está equilibrado?',
   'Quero conseguir correr 10 km',
   'Quero caminhar mais',
-  'Sinto-me cansado, o que faço?',
+  'Estou sem energia, o que faço?',
   'Como durmo melhor?',
   'Quero alongar mais',
   'Tenho consumido pouca proteína?',
@@ -95,7 +98,9 @@ export function AssistantScreen(): ReactElement {
   pendingRef.current = pending;
   /** Um vídeo demora uns segundos a preparar: diz-se, em vez de parecer parado. */
   const [preparing, setPreparing] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const mediaRef = useRef<HTMLInputElement>(null);
+  const filesRef = useRef<HTMLInputElement>(null);
+  const [attaching, setAttaching] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const settings = useMemo(() => aiSettings(repos), [repos, version]);
@@ -147,14 +152,21 @@ export function AssistantScreen(): ReactElement {
   const send = useCallback(async (text: string, attachments = pending) => {
     const message = text.trim();
     if ((!message && attachments.length === 0) || running.current || preparing) return;
+    // Os que se juntaram e os que vêm escritos na mensagem abrem-se da mesma maneira.
+    const links = [...new Set([...attachments.flatMap((item) => item.url ?? []), ...linksIn(message)])];
+    if (links.length > MAX_LINKS) {
+      toast(`Só consigo abrir ${MAX_LINKS} links de cada vez.`, 4000);
+      return;
+    }
     setDraft('');
     setPending([]);
     await run(message, () => ask(
       repos, platform, preferences, message,
       attachments.flatMap((item) => item.parts),
       describePending(attachments),
+      links,
     ), { attachments });
-  }, [repos, platform, preferences, run, preparing, pending]);
+  }, [repos, platform, preferences, run, preparing, pending, toast]);
 
   const sendWeek = useCallback(() => {
     void run(
@@ -172,11 +184,19 @@ export function AssistantScreen(): ReactElement {
     if (!['pergunta', 'foto', 'semana'].some((key) => searchParams.has(key))) return;
     // Quem veio pelo atalho da fotografia abre logo o seletor: era esse o
     // gesto, e obrigá-lo a tocar outra vez no clipe não acrescenta nada.
-    if (searchParams.has('foto')) fileRef.current?.click();
+    if (searchParams.has('foto')) mediaRef.current?.click();
     // E quem tocou no resumo já o pediu.
     if (searchParams.has('semana') && week) sendWeek();
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams, sendWeek, week]);
+
+  /** Junta ao que já lá está, se ainda couber. */
+  const attach = useCallback((added: PendingAttachment[]) => {
+    const next = [...pendingRef.current, ...added];
+    const problem = limitProblem(next);
+    if (problem) toast(problem, 4000);
+    else setPending(next);
+  }, [toast]);
 
   const addFiles = useCallback((files: File[]) => {
     if (files.length === 0) return;
@@ -187,21 +207,15 @@ export function AssistantScreen(): ReactElement {
         try {
           prepared.push(await prepare(file));
         } catch (error) {
-          toast(error instanceof AttachmentError ? error.message : 'Não consegui ler um dos ficheiros.');
+          toast(
+            error instanceof AttachmentError ? error.message : 'Não consegui ler um dos ficheiros.', 4000,
+          );
         }
       }
       setPreparing(false);
-      if (prepared.length === 0) return;
-
-      const next = [...pendingRef.current, ...prepared];
-      const problem = limitProblem(next);
-      if (problem) {
-        toast(problem, 4000);
-        return;
-      }
-      setPending(next);
+      if (prepared.length > 0) attach(prepared);
     })();
-  }, [toast]);
+  }, [toast, attach]);
 
   const apply = useCallback((action: CoachAction) => {
     void (async () => {
@@ -404,7 +418,9 @@ export function AssistantScreen(): ReactElement {
                     ) : null}
                   </span>
                 ) : (
-                  <span className="coach-attachment-doc" aria-hidden="true"><Icon name="file" size={18} /></span>
+                  <span className="coach-attachment-doc" aria-hidden="true">
+                    <Icon name={item.kind === 'link' ? 'link' : 'file'} size={18} />
+                  </span>
                 )}
                 <span className="coach-attachment-label t-sm">{item.label}</span>
                 <button
@@ -429,25 +445,28 @@ export function AssistantScreen(): ReactElement {
           className="coach-composer"
           onSubmit={(event) => { event.preventDefault(); void send(draft); }}
         >
-          <input
-            ref={fileRef}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            hidden
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = '';
-              addFiles(files);
-            }}
-          />
+          {([[mediaRef, ACCEPT_MEDIA], [filesRef, ACCEPT_FILES]] as const).map(([ref, accept]) => (
+            <input
+              key={accept}
+              ref={ref}
+              type="file"
+              accept={accept}
+              multiple
+              hidden
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []);
+                event.target.value = '';
+                addFiles(files);
+              }}
+            />
+          ))}
           <button
             type="button"
             className="btn-icon"
-            aria-label="Juntar fotos, vídeos ou ficheiros"
-            onClick={() => fileRef.current?.click()}
+            aria-label="Juntar fotos, ficheiros ou um link"
+            onClick={() => setAttaching(true)}
           >
-            <Icon name="camera" />
+            <Icon name="plus" />
           </button>
           <input
             className="input"
@@ -463,6 +482,15 @@ export function AssistantScreen(): ReactElement {
       </div>
       ) : null}
 
+      {attaching ? (
+        <AttachSheet
+          onClose={() => setAttaching(false)}
+          // O seletor abre dentro do toque: fora dele, o iPhone não o deixa abrir.
+          onMedia={() => { mediaRef.current?.click(); setAttaching(false); }}
+          onFiles={() => { filesRef.current?.click(); setAttaching(false); }}
+          onLink={(url) => { attach([pendingLink(url)]); setAttaching(false); }}
+        />
+      ) : null}
       {openPlaylist ? (
         <PlaylistSheet playlistId={openPlaylist} onClose={() => setOpenPlaylist(null)} />
       ) : null}

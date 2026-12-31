@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { MAX_LINK_CHARS, MAX_LINKS } from './links';
 
 /* --- Pedido ------------------------------------------------------------------ */
 
@@ -26,7 +27,7 @@ export const MAX_HISTORY_CHARS = 1200;
  * enviar mais do que isto esta a tentar outra coisa.
  */
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
-export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 
 /**
  * Um ficheiro de texto e lido inteiro pelo modelo, e texto e caro: 200 KB sao
@@ -149,6 +150,11 @@ export const requestSchema = z.object({
    * instalada so se atualiza quando e aberta, e ate la continua a falar assim.
    */
   attachment: attachmentSchema.nullable().default(null),
+  /**
+   * Os links desta mensagem, para o servidor os abrir. Ver `links.ts`: um
+   * endereço que não se possa abrir não estraga a pergunta.
+   */
+  links: z.array(z.string().max(MAX_LINK_CHARS)).max(MAX_LINKS).default([]),
   /** A conta de quem pede, para o limite ser por pessoa. Nunca chega ao modelo. */
   account: z.object({ id: z.string().max(64), token: z.string().max(128) }).nullable().default(null),
 });

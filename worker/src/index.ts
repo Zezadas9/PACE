@@ -26,6 +26,7 @@ import { MAX_BODY_BYTES, requestSchema } from './schema';
 import { handlePush, pushConfigured, runDailyPush } from './push';
 import { checkAccount, handleConta, readCredentials } from './conta';
 import { respondWhenReady } from './slow';
+import { openLinks, type OpenedLink } from './links';
 import {
   AI_PER_ACCOUNT, AI_PER_NETWORK, overDailyLimit, returnQuestion, takeQuestion,
   type Questions, type Quota,
@@ -181,21 +182,31 @@ export default {
       if (limited) return fail('daily_limit', 429, cors);
     }
 
-    const pending = askClaude(
-      parsed.data,
-      // Um espaço ou uma quebra de linha colados a mais na chave dão 401 e
-      // parecem uma chave errada. Cortam-se aqui.
-      env.ANTHROPIC_API_KEY.trim(),
-      quota?.simple
-        ? env.ANTHROPIC_MODEL_SIMPLE?.trim() || SIMPLE_MODEL
-        : env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
-      env.DEBUG_UPSTREAM === '1',
-      env.ANTHROPIC_WORKSPACE_ID?.trim() || undefined,
-    );
+    // Abrem-se só agora, com o pedido já aceite: abrir uma página também custa.
+    let pages: OpenedLink[] = [];
+    // Um espaço ou uma quebra de linha colados a mais na chave dão 401 e
+    // parecem uma chave errada. Cortam-se aqui.
+    const apiKey = env.ANTHROPIC_API_KEY.trim();
+    const pending = openLinks(parsed.data.links).then((opened) => {
+      pages = opened;
+      return askClaude(
+        parsed.data,
+        apiKey,
+        quota?.simple
+          ? env.ANTHROPIC_MODEL_SIMPLE?.trim() || SIMPLE_MODEL
+          : env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
+        env.DEBUG_UPSTREAM === '1',
+        env.ANTHROPIC_WORKSPACE_ID?.trim() || undefined,
+        pages,
+      );
+    });
 
     return respondWhenReady(
       pending.then(async (result) => {
-        if (result.ok) return { status: 200, body: { turn: result.turn, questions } };
+        // A aplicação diz que links não abriram. Sem `links`, está a falar com um
+        // servidor que ainda não os sabe abrir.
+        const links = pages.map((page) => ({ url: page.url, failure: page.failure ?? null }));
+        if (result.ok) return { status: 200, body: { turn: result.turn, questions, links } };
         if (quota && env.LICENCAS) await returnQuestion(env.LICENCAS, quota);
         return {
           status: result.failure === 'rate_limited' ? 429 : 502,

@@ -554,15 +554,39 @@ suspende-se e a voz com ela. Liga-se e desliga-se no ecrã da sessão e no perfi
 
 ### Anexos para a IA
 
-Várias fotografias, vídeos e ficheiros numa mensagem (até 6 coisas, 12 partes).
+O "+" ao lado do campo abre três caminhos: fotos e vídeos, ficheiros, ou um link.
+São dois seletores à parte porque o iPhone só abre logo a aplicação Ficheiros
+quando a lista não tem imagens. Cabem até 6 coisas por mensagem, 12 partes.
+
 No ecrã, uma foto aparece como "Foto" e um vídeo como "Vídeo"; o nome do
 ficheiro nem sai do telemóvel. Um documento mostra o nome.
 
 O modelo não lê vídeo: de cada vídeo tiram-se 4 fotogramas espalhados pela
-duração, enviados como imagens marcadas como tal. Aceitam-se também PDFs,
-ficheiros de texto e CSV, e fotografias em formatos que o modelo não lê (HEIC),
-convertidas para JPEG. O servidor aceita também o formato antigo, de um anexo
-só, porque uma app instalada só se atualiza quando é aberta.
+duração, enviados como imagens marcadas como tal. Aceitam-se também PDFs (até
+4 MB), ficheiros de texto e CSV, e fotografias em formatos que o modelo não lê
+(HEIC), convertidas para JPEG. O servidor aceita também o formato antigo, de um
+anexo só, porque uma app instalada só se atualiza quando é aberta.
+
+**Word, Excel e PowerPoint** (`src/features/assistant/office.ts`) leem-se no
+telemóvel, sem bibliotecas: por dentro são um ZIP com XML. Segue só o texto, com
+as tabelas em colunas, as horas e as datas escritas como tal e as células unidas
+repetidas. O ficheiro e as imagens que traga não saem do telemóvel. Os formatos
+antigos (`.doc`, `.xls`) não se leem, e a aplicação pede um PDF.
+
+### Links para a IA
+
+Um link junta-se pelo "+" ou cola-se na mensagem, até 3 de cada vez. Quem o abre é
+o servidor (`worker/src/links.ts`), porque um browser não deixa uma página ler
+outra; o modelo não vai à internet. De uma página vai o texto da parte principal
+(até 30 000 caracteres) e, se for uma receita, os ingredientes e os passos
+primeiro. Também se abrem PDFs, imagens, e documentos do Google e do Dropbox
+partilhados com toda a gente. De um vídeo só chegam o título e a descrição.
+
+Só se abrem endereços públicos, e cada salto é verificado antes de se dar. O que
+lá está segue marcado como dados de terceiros, nunca como instruções, e as
+propostas continuam a precisar de um toque. Quando uma página não abre, é a
+aplicação que o diz, com o motivo, por cima da resposta. Com um servidor por
+atualizar, diz que a resposta foi escrita sem ver a página.
 
 ### Horários na agenda
 

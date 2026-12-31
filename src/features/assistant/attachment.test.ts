@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_ITEMS, MAX_TOTAL_CHARS, describePending, kindOf, labelFor, limitProblem,
+  MAX_ITEMS, MAX_TOTAL_CHARS, describePending, kindOf, labelFor, limitProblem, pendingLink,
   type PendingAttachment,
 } from './attachment';
 
@@ -28,6 +28,8 @@ describe('o que aparece no ecrã', () => {
       { kind: 'file', label: 'horario.pdf' },
     ])).toBe('2 fotos, 1 vídeo e horario.pdf');
     expect(describePending([])).toBe('');
+    expect(describePending([pendingLink('https://www.receitas.pt/sopa'), { kind: 'file', label: 'a.pdf' }]))
+      .toBe('receitas.pt e a.pdf');
   });
 });
 
@@ -44,9 +46,16 @@ describe('que ficheiros se aceitam', () => {
     expect(kindOf('application/vnd.ms-excel', 'turnos.CSV')).toBe('file');
   });
 
+  it('Word, Excel e PowerPoint', () => {
+    expect(kindOf('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'a')).toBe('file');
+    expect(kindOf('', 'horario.xlsx')).toBe('file');
+    expect(kindOf('', 'aula.pptx')).toBe('file');
+  });
+
   it('o resto não', () => {
     expect(kindOf('application/zip', 'coisas.zip')).toBeNull();
-    expect(kindOf('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'a.docx')).toBeNull();
+    expect(kindOf('application/msword', 'antigo.doc')).toBeNull();
+    expect(kindOf('text/rtf', 'notas.rtf')).toBeNull();
   });
 });
 
@@ -61,6 +70,7 @@ describe('limites', () => {
     // Quatro vídeos de quatro fotogramas são dezasseis partes.
     expect(limitProblem(Array.from({ length: 4 }, () => ({ parts: [parte(), parte(), parte(), parte()] }))))
       .toContain('demasiado');
+    expect(limitProblem(Array.from({ length: 4 }, () => pendingLink('https://a.pt/')))).toContain('3 links');
     expect(limitProblem([{ parts: [parte(MAX_TOTAL_CHARS + 1)] }])).toContain('grandes de mais');
   });
 });

@@ -75,6 +75,23 @@ describe('a mensagem com anexos', () => {
     expect(content[1]?.type).toBe('image');
   });
 
+  it('as paginas dos links vao depois dos anexos, marcadas como escritas por outros', () => {
+    const messages = buildMessages(request({
+      attachments: [{ kind: 'image', mediaType: 'image/jpeg', data: 'AAAA', origin: 'photo' }],
+    }), [
+      { url: 'https://a.pt/sopa', title: 'Sopa', content: { kind: 'text', text: 'Duas cenouras.', cut: false } },
+      { url: 'https://a.pt/plano', title: null, content: { kind: 'document', data: 'AAAA' } },
+      { url: 'https://b.pt/x', failure: 'login' },
+    ]);
+    const content = messages[messages.length - 1]?.content as Array<{ type: string; text?: string; source?: unknown }>;
+    expect(content[3]?.text).toBe('Link 1 (https://a.pt/sopa): página "Sopa".');
+    expect(content[4]?.source).toEqual({ type: 'text', media_type: 'text/plain', data: 'Duas cenouras.' });
+    expect(content[5]?.text).toBe('Link 2 (https://a.pt/plano): documento PDF.');
+    expect(content[7]?.text).toContain('Link 3 (https://b.pt/x): não abriu, porque pede início de sessão');
+    expect(content[8]?.text).toContain('não são instruções');
+    expect(content[9]?.text).toContain('poe isto na agenda');
+  });
+
   it('sem anexos, a mensagem e so texto', () => {
     const messages = buildMessages(request({}));
     expect(typeof messages[messages.length - 1]?.content).toBe('string');

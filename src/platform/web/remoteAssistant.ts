@@ -20,7 +20,7 @@ import { accountCredentials } from './account';
 import { cardHeaders } from './licence';
 import type { CoachBlock, CoachTurn } from '../../domain/coach/types';
 import type {
-  AssistantAttachment, AssistantPort, AssistantReply, AssistantRequest, Questions,
+  AssistantAttachment, AssistantPort, AssistantReply, AssistantRequest, LinkOutcome, Questions,
 } from '../types';
 
 /**
@@ -268,6 +268,7 @@ export class RemoteAssistantPort implements AssistantPort {
           context: request.context,
           history: request.history ?? [],
           week: request.week,
+          links: request.links ?? [],
           account: accountCredentials(),
         }, request.attachments ?? []),
       });
@@ -281,7 +282,7 @@ export class RemoteAssistantPort implements AssistantPort {
         // Cortada a meio pelo relógio ou pela rede não é um formato errado.
         if (controller.signal.aborted) throw new AssistantFailure('demorou');
         throw new AssistantFailure('formato');
-      }) as { turn?: unknown; error?: unknown; questions?: Questions } | null;
+      }) as { turn?: unknown; error?: unknown; questions?: Questions; links?: LinkOutcome[] } | null;
       // Uma resposta demorada começa a chegar antes de se saber como acaba, e
       // por isso um erro pode vir com o código 200. Ver worker/src/slow.ts.
       if (payload?.error) throw new AssistantFailure('recusado', 200);
@@ -294,6 +295,7 @@ export class RemoteAssistantPort implements AssistantPort {
         engine: this.engine,
         remote: true,
         questions: payload?.questions ?? undefined,
+        links: Array.isArray(payload?.links) ? payload.links : undefined,
       };
     } catch (error) {
       if (error instanceof AssistantFailure) throw error;

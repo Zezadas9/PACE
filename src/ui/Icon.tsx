@@ -14,7 +14,7 @@ export type IconName =
   | 'home' | 'wallet' | 'edit' | 'today' | 'minus' | 'walk' | 'bike'
   | 'mountain' | 'pause' | 'play' | 'stop' | 'pin' | 'route' | 'flag'
   | 'camera' | 'image' | 'download' | 'upload'
-  | 'volume' | 'volumeOff' | 'music' | 'video' | 'file';
+  | 'volume' | 'volumeOff' | 'music' | 'video' | 'file' | 'link';
 
 const PATHS: Record<IconName, ReactNode> = {
   volume: (
@@ -48,6 +48,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
       <path d="M14 3v5h5" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1.2 1.2" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1.2-1.2" />
     </>
   ),
   download: (

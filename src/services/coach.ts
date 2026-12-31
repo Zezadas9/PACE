@@ -13,6 +13,7 @@
 import { createId } from '../core/utils/id';
 import { createFood } from '../core/factories';
 import { addDaysToKey, startOfWeekKey, todayKey, weekLabel } from '../core/utils/date';
+import { hostOf } from '../core/utils/links';
 import { age } from '../domain/metrics';
 import { durationOf } from '../domain/sleep';
 import { weekLines } from '../domain/week';
@@ -21,7 +22,7 @@ import type {
   UserPreferences,
 } from '../core/types';
 import type {
-  CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
+  CoachBlock, CoachContext, CoachTurn, EventsDraft, FoodDraft, HabitDraft, MealDraft, MealPlanDraft, PlaylistDraft,
   RunPlanDraft, ScheduleDraft, WorkoutDraft,
 } from '../domain/coach/types';
 import { createPlaylistFromDraft } from './music';
@@ -32,7 +33,9 @@ import type { CoachAction } from '../domain/coach/types';
 import { AssistantFailure } from '../platform/web/remoteAssistant';
 import { hasPremium, rememberQuestions, syncLicence } from './subscription';
 import { adapt, applyAdaptation } from '../domain/coach/running';
-import type { AssistantAttachment, AssistantRequest, Platform, WeekDigest } from '../platform/types';
+import type {
+  AssistantAttachment, AssistantRequest, LinkFailure, LinkOutcome, Platform, WeekDigest,
+} from '../platform/types';
 import type { Repositories } from '../data/repositories';
 
 const EMPTY_CONTEXT_SLICES = {
@@ -290,13 +293,15 @@ export async function ask(
   attachments: AssistantAttachment[] = [],
   /** Como os anexos ficam escritos na conversa: "2 fotos e horario.pdf". */
   attachmentSummary = '',
+  /** Os links da mensagem, para o servidor os abrir. */
+  links: string[] = [],
 ): Promise<CoachTurn> {
   const previousMessages = history(repos);
 
   // A mensagem guardada diz que houve um anexo, mas nao guarda o anexo: uma
   // fotografia por mensagem encheria o armazenamento local em dias.
   const resumo = attachments.length === 0
-    ? ''
+    ? attachmentSummary
     : attachmentSummary || (attachments.length === 1 ? 'um anexo' : `${attachments.length} anexos`);
   const text = resumo && message.trim() === ''
     ? `(${resumo})`
@@ -306,7 +311,39 @@ export async function ask(
     context: buildContext(repos, preferences),
     history: compactHistory(previousMessages),
     attachments,
+    links,
   });
+}
+
+const WHY_NOT: Record<LinkFailure, string> = {
+  invalid: 'o endereço não é de uma página pública.',
+  login: 'pede início de sessão, ou não está partilhado com toda a gente.',
+  refused: 'o site não deixa entrar programas.',
+  missing: 'a página não existe.',
+  too_large: 'o ficheiro tem mais de 4 MB.',
+  unsupported: 'não é uma página, um PDF nem uma imagem.',
+  empty: 'a página não traz texto para ler.',
+  slow: 'o site demorou demasiado a responder.',
+  unreachable: 'o site não respondeu.',
+};
+
+/**
+ * O que a pessoa tem de saber sobre os links que mandou.
+ *
+ * É a aplicação a dizê-lo, e não a IA: quem sabe se uma página abriu é quem a
+ * tentou abrir. Uma resposta escrita sem a página tem de se notar.
+ */
+function linkNotices(sent: string[], outcomes: LinkOutcome[] | undefined): CoachBlock[] {
+  if (sent.length === 0) return [];
+  const notice = (text: string): CoachBlock => ({ kind: 'notice', tone: 'info', text });
+  if (!outcomes) {
+    return [notice('O servidor da PACE ainda não sabe abrir links. Esta resposta foi escrita sem ver a página.')];
+  }
+  return outcomes
+    .filter((outcome) => outcome.failure !== null)
+    .map(({ url, failure }) => notice(
+      `Não consegui abrir ${hostOf(url)}: ${WHY_NOT[failure as LinkFailure] ?? WHY_NOT.unreachable}`,
+    ));
 }
 
 /** Faz o pedido e guarda na conversa o que se perguntou e o que veio. */
@@ -323,8 +360,11 @@ async function converse(
       return platform.assistant.respond(request);
     });
     if (reply.questions) rememberQuestions(repos, reply.questions);
-    repos.coachMessages.create({ role: 'coach', text: '', turn: reply.turn });
-    return reply.turn;
+    const notices = linkNotices(request.links ?? [], reply.links);
+    const turn = notices.length > 0
+      ? { ...reply.turn, blocks: [...notices, ...reply.turn.blocks] } : reply.turn;
+    repos.coachMessages.create({ role: 'coach', text: '', turn });
+    return turn;
   } catch (error) {
     if (error instanceof AssistantFailure && error.reason === 'sem-perguntas') {
       const { questions } = repos.settings.get().licence;

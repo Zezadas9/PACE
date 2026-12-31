@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { corsHeaders, RATE_LIMIT, rateLimited, resetRateLimit } from '../src/http';
 import worker from '../src/index';
 import type { Env } from '../src/http';
@@ -68,6 +68,38 @@ describe('endpoint', () => {
   it('diz que não está configurado quando falta a chave', async () => {
     const response = await worker.fetch(post({ message: 'olá' }), { ALLOWED_ORIGINS: env.ALLOWED_ORIGINS });
     expect(response.status).toBe(503);
+  });
+
+  it('abre os links da mensagem, e diz à aplicação quais não abriram', async () => {
+    let sent = '';
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (url === 'https://receitas.pt/sopa') {
+        return new Response('<p>Duas cenouras.</p>', { headers: { 'content-type': 'text/html' } });
+      }
+      if (!url.startsWith('https://api.anthropic.com/')) return new Response('', { status: 404 });
+      sent = String(init?.body);
+      return Response.json({
+        id: 'm', type: 'message', role: 'assistant', model: 'm', stop_reason: 'tool_use',
+        content: [{
+          type: 'tool_use', id: 't', name: 'submit_coach_turn',
+          input: { blocks: [{ kind: 'text', text: 'Leva cenouras.' }], actions: [], followUps: [] },
+        }],
+        usage: { input_tokens: 1, output_tokens: 1 },
+      });
+    });
+    const response = await worker.fetch(post({
+      message: 'o que leva?',
+      context: { today: '2026-09-12', settings: { enabled: true, categories: {} }, profile: null },
+      links: ['https://receitas.pt/sopa', 'https://receitas.pt/nada'],
+    }), env);
+    vi.unstubAllGlobals();
+    expect(response.status).toBe(200);
+    expect((await response.json() as { links: unknown }).links).toEqual([
+      { url: 'https://receitas.pt/sopa', failure: null },
+      { url: 'https://receitas.pt/nada', failure: 'missing' },
+    ]);
+    expect(sent).toContain('Duas cenouras.');
   });
 
   it('responde ao preflight de uma origem conhecida', async () => {

@@ -286,6 +286,8 @@ export interface AssistantRequest {
    * de 4 MB da camara nao atravessa a rede.
    */
   attachments?: AssistantAttachment[];
+  /** Os links da mensagem. Quem os abre e o servidor: o browser nao pode. */
+  links?: string[];
   /** A semana a resumir. So na Max, e nao gasta perguntas. */
   week?: WeekDigest;
 }
@@ -323,6 +325,21 @@ export interface AssistantReply {
   remote?: boolean;
   /** As que restam depois desta. Ausente quando não se contam. */
   questions?: Questions;
+  /**
+   * O que aconteceu a cada link. Ausente quando o servidor ainda não os sabe
+   * abrir — e nesse caso a resposta foi escrita sem os ver.
+   */
+  links?: LinkOutcome[];
+}
+
+export type LinkFailure =
+  | 'invalid' | 'login' | 'refused' | 'missing' | 'too_large' | 'unsupported' | 'empty' | 'slow'
+  | 'unreachable';
+
+export interface LinkOutcome {
+  url: string;
+  /** Null quando abriu. */
+  failure: LinkFailure | null;
 }
 
 /* --- Base de dados de alimentos ------------------------------------------- */

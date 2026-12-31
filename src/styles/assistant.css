@@ -352,6 +352,11 @@
   white-space: nowrap;
 }
 
+/* A folha de juntar: o campo do link com o botão ao lado. */
+.attach-link { margin-top: var(--s-5); }
+.attach-link-row { display: flex; gap: var(--s-2); align-items: center; }
+.attach-link-row .input { flex: 1; min-width: 0; }
+
 /* O atalho da fotografia distingue-se dos outros: e um gesto, nao uma pergunta. */
 .chip.chip-strong {
   background: var(--c-ink);
