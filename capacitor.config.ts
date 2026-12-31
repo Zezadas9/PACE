@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
   appId: 'io.github.zezadas9.pace',
   appName: 'PACE',
   webDir: 'dist',
-  backgroundColor: '#0B0B0C',
+  backgroundColor: '#000000',
   plugins: {
     // Sai quando o primeiro ecrã está pronto: ver `hideSplashScreen`. Os dez segundos
     // são para o caso de a app não arrancar: antes um erro do que um ecrã preto.

@@ -63,7 +63,10 @@ export async function connect(port) {
       problems.push(params.args.map((arg) => arg.value ?? arg.description).join(' '));
     }
   };
+  // Com a ligação cortada, quem estava à espera tem de o saber.
+  socket.onclose = () => { for (const answer of waiting.values()) answer({ error: { message: 'a app desligou-se' } }); };
   const send = (method, params = {}) => new Promise((resolve) => {
+    if (socket.readyState !== WebSocket.OPEN) { resolve({ error: { message: 'a app desligou-se' } }); return; }
     last += 1;
     waiting.set(last, resolve);
     socket.send(JSON.stringify({ id: last, method, params }));

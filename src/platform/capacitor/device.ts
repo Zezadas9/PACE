@@ -2,7 +2,7 @@
 
 import { App } from '@capacitor/app';
 import {
-  Capacitor, SystemBars, SystemBarsStyle, type PluginListenerHandle,
+  Capacitor, SystemBars, SystemBarsStyle, registerPlugin, type PluginListenerHandle,
 } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Keyboard } from '@capacitor/keyboard';
@@ -15,6 +15,9 @@ import type { DeviceInfo, DevicePort, PlatformName } from '../types';
 export function until(listening: Promise<PluginListenerHandle>): () => void {
   return () => { void listening.then((handle) => handle.remove()).catch(() => {}); };
 }
+
+/** Nosso, e só do Android: ver BackgroundPlugin.java. */
+const Background = registerPlugin<{ set: (options: { color: string }) => Promise<void> }>('Background');
 
 const IMPACT = { light: ImpactStyle.Light, medium: ImpactStyle.Medium, heavy: ImpactStyle.Heavy } as const;
 
@@ -58,6 +61,10 @@ export class CapacitorDevicePort implements DevicePort {
   async setStatusBarStyle(style: 'light' | 'dark'): Promise<void> {
     // No plugin, `Dark` são letras claras: para fundos escuros.
     await SystemBars.setStyle({ style: style === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
+    if (Capacitor.getPlatform() !== 'android') return;
+    // Depois do estilo, que volta a pôr a cor do tema do telemóvel.
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim();
+    await Background.set({ color });
   }
 
   async hideSplashScreen(): Promise<void> {

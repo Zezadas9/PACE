@@ -83,6 +83,7 @@ jobs:
             sleep 2
           done
           [ "$(adb shell getprop sys.boot_completed)" = 1 ] || { tail -50 emulator.log; exit 1; }
+          trap 'tail -25 emulator.log' ERR
           npx esbuild tools/apps/demo.ts --bundle --platform=node --format=esm --outfile=demo.mjs
           node demo.mjs light > dados.json
           node tools/apps/android.mjs android/app/build/outputs/apk/debug/app-debug.apk dados.json capturas
@@ -120,16 +121,27 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
+          sysctl hw.memsize hw.ncpu
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$PACE_BUILD_NUMBER" \
             build | tail -60
-      - name: Experimentar num iPhone simulado
-        timeout-minutes: 15
+      - name: Ligar um iPhone simulado
+        timeout-minutes: 12
+        run: tools/apps/ios.sh ligar
+      - name: Instalar
+        timeout-minutes: 5
+        run: tools/apps/ios.sh instalar build-ios/Build/Products/Debug-iphonesimulator/App.app
+      - name: Abrir pela primeira vez
+        timeout-minutes: 5
+        run: tools/apps/ios.sh abrir capturas
+      - name: Abrir com dados
+        timeout-minutes: 5
         run: |
           npx esbuild tools/apps/demo.ts --bundle --platform=node --format=esm --outfile=demo.mjs
           node demo.mjs light > dados.json
-          tools/apps/ios.sh build-ios/Build/Products/Debug-iphonesimulator/App.app dados.json capturas
+          tools/apps/ios.sh dados dados.json capturas
+          tools/apps/ios.sh registo
 
       - name: Capturas no registo
         if: always()

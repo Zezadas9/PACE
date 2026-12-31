@@ -16,9 +16,23 @@ const APP = 'io.github.zezadas9.pace';
 const PORT = 9222;
 mkdirSync(folder, { recursive: true });
 
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+/** Num computador cheio de trabalho, o simulado desliga-se por uns segundos. */
+function patiently(run) {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return run();
+    } catch (error) {
+      if (tries === 4 || !/offline|not found|closed/.test(String(error.stderr))) throw error;
+      execFileSync('adb', ['wait-for-device'], { timeout: 60_000 });
+    }
+  }
+}
+const adb = (...args) => patiently(() => execFileSync('adb', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
 const shell = (command) => adb('shell', command);
-const shot = (name) => writeFileSync(`${folder}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+const shot = (name) => writeFileSync(
+  `${folder}/${name}.png`,
+  patiently(() => execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 })),
+);
 
 let page;
 const problems = [];
@@ -71,6 +85,7 @@ await check('faz-se o início todo, em português', async () => {
   await wait(3000);
   await begin(page);
   await page.says('Rita');
+  await wait(1500);
   shot('02-hoje-vazio');
 });
 
@@ -105,6 +120,7 @@ await check('mostra um dia com dados', async () => {
   await page.says('Treino');
   for (const tab of ['hoje', 'agenda', 'treino', 'atividade', 'alimentacao', 'ia', 'perfil']) {
     await page.go(`#/${tab}`);
+    await wait(1500);
     shot(`03-${tab}`);
   }
 });

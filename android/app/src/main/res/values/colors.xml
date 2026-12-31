@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
-    <!-- O fundo da aplicação, o mesmo de src/styles/tokens.css. -->
-    <color name="fundo">#F7F6F3</color>
+    <!-- O fundo da aplicação, o mesmo de src/styles/polish.css. -->
+    <color name="fundo">#FFFFFF</color>
 </resources>
