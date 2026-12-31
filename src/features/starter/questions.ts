@@ -61,7 +61,7 @@ export const LEVELS: ReadonlyArray<Choice<string>> = [
 ];
 
 export const DIETS = [
-  'Vegetariana', 'Vegana', 'Sem lactose', 'Sem glúten', 'Sem peixe nem marisco', 'Sem carne de porco',
+  'Sem carne nem peixe', 'Sem nada de origem animal', 'Sem lactose', 'Sem glúten', 'Sem peixe nem marisco', 'Sem carne de porco',
 ] as const;
 
 /** Quantos passos há, com o último a mostrar o pedido. */

@@ -959,7 +959,7 @@ export const MOVES: readonly Move[] = [
     figure: { ...down(crunch(-22), crunch(-88)), key: 0, zones: ['core'] },
     steps: [
       'Deitado, joelhos dobrados e pés no chão.',
-      'Sobe o tronco todo até ficares sentado.',
+      'Sobe o tronco todo, até as costas ficarem direitas.',
       'Desce devagar, costas por costas.',
     ],
     watch: 'Atirar os braços para dar balanço.',

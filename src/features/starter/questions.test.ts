@@ -3,7 +3,7 @@ import { answered, AVOID_MAX, DAYS, DIETS, LEVELS, NO_ANSWERS, PLACES, requestLi
 
 const FULL = {
   days: [5, 1, 3], place: PLACES[1]!.value, minutes: 45, level: LEVELS[0]!.value,
-  diet: ['Vegetariana', 'Sem lactose'], avoid: ' amendoins ',
+  diet: ['Sem carne nem peixe', 'Sem lactose'], avoid: ' amendoins ',
 };
 
 describe('as perguntas da primeira semana', () => {
@@ -20,7 +20,7 @@ describe('as perguntas da primeira semana', () => {
       'Tempo por treino: 45 minutos',
       'Experiência: a começar agora',
       'O que quero: perder peso',
-      'Alimentação: vegetariana e sem lactose',
+      'Alimentação: sem carne nem peixe e sem lactose',
       'Não como: amendoins',
     ]);
     expect(requestLines({ ...FULL, diet: [], avoid: '' }, []).at(-1)).toBe('Alimentação: como de tudo');

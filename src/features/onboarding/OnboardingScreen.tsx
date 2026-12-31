@@ -91,7 +91,7 @@ export function OnboardingScreen(): ReactElement {
     await store.flush();
     feedback.play('success');
     navigate(DEFAULT_PATH, { replace: true });
-    toast(`Bem-vindo à PACE, ${firstName(draft.name)}.`);
+    toast(`Olá, ${firstName(draft.name)}. A PACE está pronta.`);
   }, [form.draft, repos, store, feedback, navigate, toast]);
 
   const copy = COPY[form.step]!;
