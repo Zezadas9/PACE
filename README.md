@@ -1107,7 +1107,7 @@ build como páginas soltas, que é o que as lojas pedem:
   `legal/es/borrar-cuenta.html`, `legal/fr/supprimer-compte.html`
 
 O nome e o email de quem responde pela PACE escrevem-se em `src/legal/owner.ts`.
-Enquanto estiverem vazios, as páginas mandam para a de ajuda. São uma primeira
+Falta o nome: enquanto não houver, falta também a frase que o diz. São uma primeira
 versão, por rever por quem perceba de leis. **Quando a PACE passar a guardar ou a
 enviar mais alguma coisa, estes textos mudam no mesmo dia.**
 

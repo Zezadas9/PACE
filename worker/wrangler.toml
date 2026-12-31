@@ -27,9 +27,9 @@ STRIPE_PRICE_ID = ""
 # seguir ao novo, separado por virgula: quem ja paga por ele continua na Max.
 STRIPE_PRICE_ID_MAX = ""
 # O email da PACE: de onde sai o codigo para recuperar a conta, e onde chegam as
-# mensagens. Vazio, a aplicacao nao oferece a recuperacao. Quem o preenche e
-# `npm run worker:email-setup`.
-EMAIL_FROM = ""
+# mensagens. So funciona depois de `npm run worker:email-setup` guardar a chave da
+# Brevo: ate la, a aplicacao nao oferece a recuperacao.
+EMAIL_FROM = "pacetraining.app.support@gmail.com"
 
 # A chave NAO vive aqui. Fica como secret:
 #   npx wrangler secret put ANTHROPIC_API_KEY

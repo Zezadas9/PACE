@@ -1,11 +1,11 @@
 /**
  * Quem responde pela PACE. Aparece na privacidade, nos termos e na ajuda.
  *
- * É público. Enquanto estiver vazio, essas páginas mandam para a página de ajuda
- * da aplicação, onde se escreve sem ser preciso um email. A lei europeia pede um
- * nome e um contacto a quem trata dados: preenche-se isto antes de vender.
+ * É público. Sem email, essas páginas mandam para a página de ajuda da aplicação,
+ * e sem nome falta a frase que o diz. A lei europeia pede um nome e um contacto a
+ * quem trata dados: falta o nome, e preenche-se antes de a PACE ir para as lojas.
  */
 export const OWNER: { name: string; email: string } = {
   name: '',
-  email: '',
+  email: 'pacetraining.app.support@gmail.com',
 };
