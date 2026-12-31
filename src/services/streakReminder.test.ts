@@ -20,6 +20,8 @@ function memoryStorage(): StoragePort {
 
 function fakePush(supported = true) {
   return {
+    touches: true,
+    rememberStreak: vi.fn(async (_days: number) => {}),
     supported: vi.fn(() => supported),
     enable: vi.fn(async (_input: { id: string; time: string; timezone: string }): Promise<PushState> => 'ok'),
     reportDay: vi.fn(async (_input: { id: string; date: string; closed: boolean }) => true),

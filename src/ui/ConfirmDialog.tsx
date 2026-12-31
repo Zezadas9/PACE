@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, type ReactElement } from 'react';
+import { topOverlay } from './overlay';
 import { Button } from './primitives';
 import { t } from '../i18n';
 
@@ -33,7 +34,7 @@ export function ConfirmDialog({
     // Move focus into the sheet so a keyboard or screen-reader user lands here.
     panel.current?.focus();
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') cancelar.current();
+      if (event.key === 'Escape' && topOverlay() === panel.current) cancelar.current();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);

@@ -1,5 +1,6 @@
 /** As frases da equipa. Servem para quem quer que as leia, seja quem for. */
 
+import { SITE_URL } from '../../core/constants';
 import { longDistance } from '../../core/utils/format';
 import type { DistanceUnit } from '../../core/types';
 import {
@@ -7,6 +8,7 @@ import {
 } from '../../domain/team';
 import type { Crossing } from '../../domain/countries';
 import type { JoinProblem } from '../../services/team';
+import { isNativeApp } from '../../platform/native';
 import { t } from '../../i18n';
 
 export const TEAM_PROBLEMS: Record<JoinProblem, string> = {
@@ -75,7 +77,9 @@ export function newsTitle(news: GoalNews): string {
 }
 
 export function inviteLink(code: string): string {
-  return `${window.location.origin}${window.location.pathname}#/equipa/${code}`;
+  // Dentro da app não há um endereço que se possa enviar a alguém.
+  const page = isNativeApp() ? SITE_URL : `${window.location.origin}${window.location.pathname}`;
+  return `${page}#/equipa/${code}`;
 }
 
 export function inviteText(code: string): string {

@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
+import { topOverlay } from './overlay';
 import { t } from '../i18n';
 
 export function Sheet({
@@ -63,7 +64,7 @@ export function Sheet({
    */
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') fechar.current();
+      if (event.key === 'Escape' && topOverlay() === panel.current) fechar.current();
     };
     document.addEventListener('keydown', onKeyDown);
     // A pagina por tras nao pode rolar enquanto a folha esta aberta.

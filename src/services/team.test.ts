@@ -45,7 +45,9 @@ async function phone(): Promise<TeamContext> {
   account = { read: vi.fn(async () => ({ state: 'failed' })) };
   return {
     store, repos: createRepositories(store),
-    platform: { team: port, storage: new MemoryStoragePort(), account } as unknown as Platform,
+    platform: {
+      team: port, storage: new MemoryStoragePort(), account, push: { touches: true },
+    } as unknown as Platform,
   };
 }
 
@@ -151,6 +153,12 @@ describe('manter a equipa a par', () => {
     expect(port.report.mock.calls[1]![1].push).toBeNull();
   });
 
+  it('nas apps, onde os toques ainda não chegam sozinhos, não manda endereço nenhum', async () => {
+    context.repos.settings.update({ enabled: true, streakReminder: true, pushId: 'x'.repeat(24) });
+    await syncTeam({ ...context, platform: { ...context.platform, push: { touches: false } } as unknown as Platform });
+    expect(port.report.mock.calls[0]![1].push).toBeNull();
+  });
+
   it('com conta, espera por ela: os dias do outro telemóvel não se apagam', async () => {
     context.repos.settings.updateAccount({ code: 'PACE-00000-00000-00000-00000' });
     await syncTeam(context);
@@ -211,7 +219,7 @@ describe('a equipa e os outros dados', () => {
   it('a senha não vai na cópia, e restaurar não tira da equipa', async () => {
     await createTeam(context, { name: 'A', nick: 'Zé' });
     const { token } = team();
-    const { json } = exportBackup(context.store, context.repos);
+    const { json } = exportBackup(context.store);
     expect(json).not.toContain(token);
     await restoreBackup(context.store, json);
     expect(team().token).toBe(token);

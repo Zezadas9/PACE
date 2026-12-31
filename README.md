@@ -1342,20 +1342,24 @@ refeições, plano alimentar e a janela de silêncio das notificações.
 
 ## A camada de portas nativas
 
-É a peça que torna a passagem para iOS/Android um passo de empacotamento em vez
-de uma reescrita. `src/platform/types.ts` declara uma interface por capacidade:
+É a peça que deixa o mesmo código ser site, app de iPhone e app de Android.
+`src/platform/types.ts` declara uma interface por capacidade:
 
-| Porta | Hoje (web) | Em nativo |
+| Porta | No site | Nas apps |
 | --- | --- | --- |
-| `StoragePort` | `localStorage` | Preferences → SQLite |
-| `DevicePort` | visibilidade, vibração | back button, status bar, splash, háptica |
-| `NotificationsPort` | indisponível | `@capacitor/local-notifications` |
-| `GeolocationPort` | `navigator.geolocation` | GPS com permissões nativas |
-| `BackgroundPort` | indisponível | execução em background durante o tracking |
-| `HealthPort` | indisponível | HealthKit (iOS) · Health Connect (Android) |
-| `SensorPort` | indisponível | pedómetro, wearables |
-| `NetworkPort` | `navigator.onLine` | `@capacitor/network` |
-| `AuthPort` | por implementar | Sign in with Apple, Credential Manager |
+| `StoragePort` | `localStorage` | ficheiros da app, dois por chave |
+| `DevicePort` | visibilidade, vibração, ecrã aceso | também o botão de voltar, a barra de cima e a abertura |
+| `NotificationsPort` | só com a página aberta | agendadas no telemóvel |
+| `PushPort` | push enviado pelo Worker | lembrete da sequência agendado no telemóvel |
+| `GeolocationPort` | `navigator.geolocation` | GPS do sistema |
+| `VoicePort` | voz do browser | voz do telemóvel |
+| `SharePort` | menu do browser, ou transferência | menu do sistema; no Android, imagens na galeria |
+| `PhotoPort` | IndexedDB | ficheiros da app |
+| `LicencePort` | estado, compra e códigos | só o estado |
+| `BackgroundPort` | indisponível | por fazer |
+| `HealthPort` | indisponível | por fazer: HealthKit e Health Connect |
+| `SensorPort` | indisponível | por fazer |
+| `NetworkPort` | `navigator.onLine` | igual |
 
 Cada porta responde `isAvailable()`, por isso uma feature **pergunta antes de
 agir** e degrada em vez de rebentar. Um ecrã faz
@@ -1386,10 +1390,9 @@ acrescenta plano, objetivos e registos de água. Os zeros nutricionais antigos s
 é o que a versão anterior já mostrava. Só os alimentos novos nascem com valores
 honestamente vazios.
 
-> **Atenção para nativo:** o `localStorage` da WebView **não** é armazenamento
-> durável em iOS — o sistema despeja-o sob pressão de espaço e não o inclui nos
-> backups. A implementação nativa do `StoragePort` tem de usar Preferences
-> (UserDefaults / SharedPreferences) e, quando as coleções crescerem, SQLite.
+Nas apps os dados não ficam no `localStorage`: o iPhone apaga-o quando lhe falta
+espaço. Ficam em ficheiros, e um ficheiro que existe e não se deixa ler dá um erro
+no arranque, em vez de uma aplicação vazia que escreveria por cima de tudo.
 
 ---
 
@@ -1433,60 +1436,57 @@ ficheiro — mais nada precisa de mudar. O original está em `PACE logo.jpeg`.
 
 ---
 
-## Quando chegar a hora do Capacitor
+## As apps de iPhone e de Android
 
-Nada disto é preciso agora. Fica registado para não haver arqueologia depois.
+O mesmo código do site, dentro de uma app nativa feita com o Capacitor. Os
+projetos estão em `ios/` e `android/`; o que cada telemóvel sabe fazer está em
+`src/platform/capacitor/`, uma implementação por porta. O site não descarrega
+nada dessa pasta.
+
+O que muda dentro das apps:
+
+- **Dados e fotografias** ficam em ficheiros da app, e não no `localStorage`, que
+  o iPhone pode apagar. Cada chave tem dois ficheiros e escreve-se no mais antigo:
+  uma escrita interrompida perde só a última alteração.
+- **Lembretes** agendados no telemóvel para os próximos sete dias, incluindo o da
+  sequência. Não passam pelo servidor.
+- **Toques da equipa** só se veem ao abrir a PACE. Para chegarem com ela fechada é
+  preciso ligar o Worker aos avisos da Apple e da Google.
+- **Compras e códigos** não aparecem: as lojas só deixam vender pelas compras
+  delas. Ver `src/platform/capacitor/licence.ts`.
+- **YouTube no iPhone** abre na app dele. O leitor recusa páginas sem um endereço
+  da web.
+
+### Fazer as apps
+
+O GitHub faz as duas a cada envio para um ramo `claude/lojas-*`, ou à mão no
+separador Actions (`.github/workflows/apps.yml`), e deixa lá o ficheiro de Android
+pronto a instalar. Num computador é preciso Node 24, e depois:
 
 ```bash
-npm install @capacitor/core @capacitor/cli
-npx cap init PACE com.pace.app --web-dir=dist
-npm install @capacitor/ios @capacitor/android
+npm install
 npm run build
-npx cap add ios
-npx cap add android
 npx cap sync
+npx cap open android   # Android Studio, JDK 21
+npx cap open ios       # só num Mac, com o Xcode 27
 ```
 
-`capacitor.config.ts`:
+`npx cap sync` copia o site feito para dentro das apps: sem ele, abrem com a
+versão anterior.
 
-```ts
-import type { CapacitorConfig } from '@capacitor/cli';
-
-const config: CapacitorConfig = {
-  appId: 'com.pace.app',
-  appName: 'PACE',
-  webDir: 'dist',
-  ios: { contentInset: 'always' },
-  android: { adjustMarginsForEdgeToEdge: 'auto' },
-};
-
-export default config;
-```
-
-Depois, por ordem:
-
-1. Criar `src/platform/capacitor/` com uma implementação por porta e adicionar o
-   ramo em `createPlatform()` — o ficheiro já documenta onde.
-2. Trocar `StoragePort` para `@capacitor/preferences`. É a única mudança
-   obrigatória para os dados ficarem seguros em iOS.
-3. Ligar `@capacitor/app` ao `DevicePort.onBackButton` e ao `onAppStateChange`.
-4. `@capacitor/status-bar`, `@capacitor/splash-screen` e `@capacitor/keyboard`
-   (este último deve pôr `data-keyboard="open"` na raiz — o CSS já reage).
-5. Notificações, GPS e Health, uma porta de cada vez.
-
-Requisitos de build: iOS precisa de um Mac com Xcode; Android precisa do Android
-Studio e de um JDK.
-
-**Já tratado nesta fase:** `base: './'` no Vite (URLs relativas — um `/assets/…`
-absoluto não resolve dentro da WebView), rotas por *hash* (sem regras de
-reescrita no servidor), `viewport-fit=cover` com `env(safe-area-inset-*)`,
-nenhum `window.confirm` ou `alert`, e o CSS que larga o enquadramento de desktop
-quando `data-native="true"`.
+- **Versão**: `package.json`, `APP.version` e `MARKETING_VERSION` no projeto do
+  iPhone. Um teste confirma que são iguais. O número da build vem do GitHub.
+- **Ícone e abertura**: saem de `resources/simbolo.svg`, com
+  `node tools/build-app-icons.cjs` (precisa do Playwright).
+- **`appId`** (`io.github.zezadas9.pace`): identifica a app nas lojas e, depois da
+  primeira publicação, não se muda.
+- **Servidor**: as apps falam com o Worker a partir de `https://localhost` e de
+  `capacitor://localhost`, que têm de estar em `ALLOWED_ORIGINS`.
 
 ---
 
 ## O que falta (fases seguintes)
 
-- GPS com o ecrã bloqueado e Apple Health: o iPhone só os dá a aplicações
-  nativas. Até lá, o percurso diz quando lhe falta um bocado.
-- Empacotamento nativo, seguindo a secção acima.
+- GPS com o ecrã bloqueado e Apple Health. Até lá, o percurso diz quando lhe falta
+  um bocado.
+- Compras pelas lojas, e os toques da equipa com a app fechada.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feito por tools/build-app-icons.cjs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.1077" android:scaleY="0.1077"
+        android:translateX="28.63" android:translateY="27.3372">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M37 166A124 132 0 0 1 161 34H270A165 165 0 0 1 270 364H211C203 364 199 357 205 351L243 314Q246 311 251 311H270A111.500 111.500 0 0 0 270 88H161A72 78 0 0 0 89 166Q88 178 78 178H47Q37 178 37 166Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M36 243Q36 233 46 233H78Q88 233 88 243V381Q88 394 97 386L226 261Q230 256 224 256H210A7.500 7.500 0 0 1 210 241H252Q260.500 241 260.500 249V290A7.250 7.250 0 0 1 246 290V280Q246 268 238 276L50 457Q36 468 36 452Z" />
+    </group>
+</vector>

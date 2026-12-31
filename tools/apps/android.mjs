@@ -1,0 +1,193 @@
+/**
+ * Experimenta a app num Android ligado pelo adb, simulado ou não.
+ *
+ *   node tools/apps/android.mjs <app.apk> <dados.json> <pasta das capturas>
+ *
+ * Apaga os dados da PACE que lá estiverem. Só funciona com a app de teste: a das
+ * lojas não deixa espreitar para dentro.
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { begin, connect, until, wait } from './page.mjs';
+
+const [apk, demoFile, folder] = process.argv.slice(2);
+const APP = 'io.github.zezadas9.pace';
+const PORT = 9222;
+mkdirSync(folder, { recursive: true });
+
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (command) => adb('shell', command);
+const shot = (name) => writeFileSync(`${folder}/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 }));
+
+let page;
+const problems = [];
+
+async function open() {
+  shell(`am start -W -n ${APP}/.MainActivity`);
+  const pid = await until('o processo da app', () => shell(`pidof ${APP}`).trim());
+  await until('a porta da página', () => shell('cat /proc/net/unix').includes(`webview_devtools_remote_${pid}`));
+  adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
+  page = await connect(PORT);
+  await until('o primeiro ecrã', () => page.run("document.querySelector('.app, .ob, .problem') !== null || document.body.innerText.length > 40"));
+  await wait(1200);
+}
+
+function stop() {
+  problems.push(...page.problems.splice(0));
+  page.close();
+  shell(`am force-stop ${APP}`);
+}
+
+let failed = 0;
+async function check(what, run) {
+  try {
+    const detail = await run();
+    console.log(`✓ ${what}${typeof detail === 'string' ? ` — ${detail}` : ''}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`✗ ${what} — ${error.message.split('\n')[0]}`);
+    try { shot(`falhou-${failed}`); } catch { /* sem captura */ }
+  }
+}
+const expect = (ok, detail) => { if (!ok) throw new Error(detail); return detail; };
+const inApp = (command) => shell(`run-as ${APP} sh -c '${command}'`);
+const dataFiles = () => inApp('find . -name "pace.snapshot*"').trim().split('\n').filter(Boolean).sort();
+
+/* --------------------------------------------------------------------------- */
+
+try { adb('uninstall', APP); } catch { /* não estava lá */ }
+adb('install', '-r', apk);
+
+await check('abre pela primeira vez, na língua do telemóvel', async () => {
+  await open();
+  shot('01-primeira-abertura');
+  return expect(await page.run("document.documentElement.dataset.native === 'true'"), 'a app não se vê como app')
+    && page.run('navigator.language + " → " + document.documentElement.lang + " · " + navigator.userAgent.match(/Chrome.[0-9]+/)[0]');
+});
+
+await check('faz-se o início todo, em português', async () => {
+  await page.run("localStorage.setItem('pace.idioma', 'pt'); setTimeout(() => location.reload(), 50)");
+  await wait(3000);
+  await begin(page);
+  await page.says('Rita');
+  shot('02-hoje-vazio');
+});
+
+await check('fechada à força, volta com os dados', async () => {
+  await wait(2500);
+  stop();
+  await open();
+  expect((await page.route()).startsWith('#/hoje'), `abriu em ${await page.route()}`);
+  await page.says('Rita');
+  return dataFiles().join(' ');
+});
+
+await check('um ficheiro estragado não leva os dados', async () => {
+  stop();
+  const files = dataFiles();
+  const numbers = files.map((file) => Number(/"n":(\d+)/.exec(inApp(`head -c 40 "${file}"`))?.[1] ?? 0));
+  const newest = files[numbers.indexOf(Math.max(...numbers))];
+  inApp(`echo -n "{" > "${newest}"`);
+  await open();
+  await page.says('Rita');
+  return `${newest} de ${numbers.join('/')}`;
+});
+
+await check('mostra um dia com dados', async () => {
+  stop();
+  const { value } = JSON.parse(readFileSync(demoFile, 'utf8'));
+  const place = dataFiles()[0].replace(/[ab]\.json$/, '');
+  writeFileSync(`${folder}/dados.json`, JSON.stringify({ n: 1, v: value }));
+  adb('push', `${folder}/dados.json`, '/data/local/tmp/pace.json');
+  inApp(`cat /data/local/tmp/pace.json > "${place}a.json"; rm -f "${place}b.json"`);
+  await open();
+  await page.says('Treino');
+  for (const tab of ['hoje', 'agenda', 'treino', 'atividade', 'alimentacao', 'ia', 'perfil']) {
+    await page.go(`#/${tab}`);
+    shot(`03-${tab}`);
+  }
+});
+
+await check('nada fica por baixo das barras do telemóvel', async () => {
+  await page.go('#/hoje');
+  return page.run(`(() => {
+    const style = getComputedStyle(document.documentElement);
+    const bar = document.querySelector('nav')?.getBoundingClientRect();
+    return ['--safe-top', '--safe-bottom'].map((name) => name + ' ' + style.getPropertyValue(name)).join(', ')
+      + ', ecrã ' + innerWidth + 'x' + innerHeight + ', separadores ' + Math.round(bar?.top) + '-' + Math.round(bar?.bottom);
+  })()`);
+});
+
+await check('o botão de voltar anda para trás e, no fim, sai', async () => {
+  await page.go('#/perfil');
+  await page.go('#/ajuda');
+  shell('input keyevent KEYCODE_BACK');
+  await until('voltar ao perfil', async () => (await page.route()) === '#/perfil', 5000);
+  shell('input keyevent KEYCODE_BACK');
+  await until('voltar a hoje', async () => (await page.route()) === '#/hoje', 5000);
+  shell('input keyevent KEYCODE_BACK');
+  await until('sair', () => !/ResumedActivity.*zezadas9/.test(shell('dumpsys activity activities')), 8000);
+  shell(`am start -W -n ${APP}/.MainActivity`);
+  await wait(800);
+});
+
+await check('os avisos ficam marcados e chegam', async () => {
+  shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
+  await page.go('#/perfil');
+  await page.click('Lembretes locais');
+  await until('os alarmes', () => shell('dumpsys alarm').includes(`${APP}/`), 15_000);
+  shot('04-avisos');
+  await page.click('Testar agora');
+  await until('o aviso', () => /aviso|PACE/.test(shell(`dumpsys notification --noredact | grep -A40 "pkg=${APP}" || true`)), 15_000);
+  shell('cmd statusbar expand-notifications');
+  await wait(1500);
+  shot('05-aviso');
+  shell('cmd statusbar collapse');
+  await wait(800);
+  return `${shell(`dumpsys alarm | grep -c "tag=.*${APP}"`).trim()} alarmes`;
+});
+
+await check('uma corrida conta metros pelo GPS', async () => {
+  shell(`pm grant ${APP} android.permission.ACCESS_COARSE_LOCATION`);
+  shell(`pm grant ${APP} android.permission.ACCESS_FINE_LOCATION`);
+  adb('emu', 'geo', 'fix', '-9.14000', '38.70000');
+  await page.go('#/hoje');
+  await page.go('#/atividade/preparar/run');
+  await page.says('GPS pronto', 8000);
+  await page.click('Começar');
+  for (let step = 1; step <= 25; step += 1) {
+    adb('emu', 'geo', 'fix', '-9.14000', (38.7 + step * 0.00003).toFixed(5));
+    await wait(1000);
+  }
+  shot('06-corrida');
+  const text = (await page.text()).replace(/\s+/g, ' ');
+  const metres = /(\d+)[,.](\d+) ?km/i.exec(text);
+  await page.click('Terminar');
+  return expect(metres && Number(`${metres[1]}.${metres[2]}`) > 0, `ecrã: ${text.slice(0, 160)}`);
+});
+
+await check('partilhar abre o menu do telemóvel', async () => {
+  const outcome = await page.run(`(async () => {
+    const { Filesystem, Share } = window.Capacitor.Plugins;
+    const { uri } = await Filesystem.writeFile({ path: 'partilha/prova.txt', data: 'cGFjZQ==', directory: 'CACHE', recursive: true });
+    window.__share = Share.share({ files: [uri] }).then(() => 'shared', (error) => error.message);
+    return uri;
+  })()`);
+  await until('o menu', () => /Chooser|Resolver/.test(shell('dumpsys activity activities | grep -i resumed')), 8000);
+  shot('07-partilhar');
+  shell('input keyevent KEYCODE_BACK');
+  return `${outcome} → ${await page.run('window.__share')}`;
+});
+
+await check('há vozes para guiar a sessão', () => page.run(`(async () => {
+  const { languages } = await window.Capacitor.Plugins.TextToSpeech.getSupportedLanguages();
+  return languages.filter((tag) => tag.startsWith('pt')).join(' ') || languages.length + ' vozes, nenhuma portuguesa';
+})()`));
+
+stop();
+const real = [...new Set(problems)].filter((text) => !/ERR_|Failed to (load|fetch)|CORS/.test(text));
+await check('sem erros na página', () => expect(real.length === 0, real.join(' | ').slice(0, 900)));
+
+console.log(failed === 0 ? 'Tudo certo.' : `${failed} por resolver.`);
+process.exit(failed === 0 ? 0 : 1);

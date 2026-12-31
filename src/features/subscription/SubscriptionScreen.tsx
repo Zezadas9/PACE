@@ -20,7 +20,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH, PRIVACY_PATH, TERMS_PATH } from '../../core/constants';
 import type { LicenceSettings } from '../../core/types';
 import { longDate } from '../../core/utils/date';
-import { exportBackup } from '../../services/backup';
+import { saveBackup } from '../../services/backup';
 import { accountOf } from '../../services/account';
 import {
   checkoutPending, hasPremium, manageUrl, MAX_PRICE, MAX_QUESTIONS, MAX_SIMPLE_QUESTIONS, planName,
@@ -180,14 +180,10 @@ export function SubscriptionScreen(): ReactElement {
   });
 
   const backup = useCallback(() => {
-    const result = exportBackup(store, repos);
-    const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = result.filename;
-    link.click();
-    URL.revokeObjectURL(url);
-  }, [store, repos]);
+    void saveBackup(store, repos, platform).then(({ outcome }) => {
+      if (outcome === 'failed') toast(t('Não consegui guardar a cópia. Tenta outra vez.'));
+    });
+  }, [store, repos, platform, toast]);
 
   const { title, body } = headline(state, planName(licence), days, questionsText(licence));
   // Sem loja configurada nao ha preco a anunciar nem codigo que sirva: mostrar
@@ -305,7 +301,7 @@ export function SubscriptionScreen(): ReactElement {
       ) : null}
 
       {/* Quem já tem a premium por código ainda pode escrever o da Max. */}
-      {!paid && state !== 'unmanaged' && !(lifetime && current === 'max') ? (
+      {platform.licence.codes && !paid && state !== 'unmanaged' && !(lifetime && current === 'max') ? (
         <section>
           <SectionHeader title={t('Tens um código de acesso?')} />
           <Card>

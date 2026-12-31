@@ -9,6 +9,8 @@
  * não entra no planeador das notificações locais, que só disparam com a
  * aplicação aberta. O push vem do Worker, e o Worker só sabe três coisas: o
  * endereço de push, a hora, e se o dia de hoje fechou. Tudo o resto fica aqui.
+ *
+ * Nas apps não sai nada do telemóvel: a mesma porta agenda-o lá.
  */
 
 import { todayKey } from '../core/utils/date';
@@ -46,25 +48,6 @@ function timezone(): string {
   }
 }
 
-/**
- * Deixa o número de dias onde o service worker o encontra.
- *
- * O push chega vazio, de propósito, e o texto do aviso escreve-se no telemóvel.
- * "Faltam os essenciais para manteres os teus 12 dias" diz mais do que um
- * aviso genérico — e o 12 nunca sai do aparelho.
- */
-async function rememberStreak(days: number): Promise<void> {
-  if (typeof caches === 'undefined') return;
-  try {
-    const cache = await caches.open('pace-estado');
-    await cache.put('./_sequencia', new Response(JSON.stringify({ days }), {
-      headers: { 'content-type': 'application/json' },
-    }));
-  } catch {
-    /* Sem o número, o aviso usa o texto genérico. */
-  }
-}
-
 export async function syncStreakReminder(
   repos: Repositories,
   platform: Platform,
@@ -73,7 +56,7 @@ export async function syncStreakReminder(
   const settings = repos.settings.get().notifications;
   const user = repos.user.get();
   const detail = streakDetail(progressDataset(repos), user ? user.createdAt.slice(0, 10) : null, today);
-  void rememberStreak(detail.current);
+  void platform.push.rememberStreak(detail.current);
 
   if (!settings.enabled || !settings.streakReminder) {
     // Desligado depois de ter estado ligado: o Worker esquece este aparelho.
@@ -117,7 +100,7 @@ export async function syncStreakReminder(
   return 'ok';
 }
 
-/** Para os testes: o que foi dito ao Worker vive em memória, e tem de se poder esquecer. */
+/** Da próxima vez diz tudo outra vez, mesmo sem nada ter mudado. */
 export function forgetStreakReminderSession(): void {
   enabledFor = '';
   reportedDay = '';

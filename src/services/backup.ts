@@ -20,6 +20,7 @@ import { addDaysToKey, todayKey } from '../core/utils/date';
 import { COLLECTION_KEYS, emptySnapshot, type Snapshot } from '../data/snapshot';
 import type { Store } from '../data/store';
 import type { Repositories } from '../data/repositories';
+import type { Platform, ShareOutcome } from '../platform/types';
 
 /** O que se sabe sobre a ultima copia feita. */
 export interface BackupState {
@@ -59,13 +60,7 @@ export interface ExportResult {
   bytes: number;
 }
 
-/**
- * Prepara a copia e regista que foi feita.
- *
- * O registo da data e o que permite ao ecra dizer "ha 40 dias que nao fazes
- * copia" — uma copia que a pessoa se esquece de fazer nao e copia nenhuma.
- */
-export function exportBackup(store: Store, repos: Repositories): ExportResult {
+export function exportBackup(store: Store): ExportResult {
   // O código da conta abre os dados todos, os de hoje e os de amanhã. Um ficheiro
   // que se envia a alguém não o pode levar dentro.
   const snapshot = JSON.parse(store.exportJson()) as Snapshot;
@@ -73,12 +68,29 @@ export function exportBackup(store: Store, repos: Repositories): ExportResult {
   // E a senha da equipa deixava falar em nome de quem fez a cópia.
   snapshot.settings.team = emptySnapshot().settings.team;
   const json = JSON.stringify(snapshot);
-  repos.settings.updateBackup({ lastExportAt: new Date().toISOString() });
   return {
     filename: backupFilename(),
     json,
     bytes: new Blob([json]).size,
   };
+}
+
+/**
+ * Guarda a copia fora da PACE e regista que foi feita.
+ *
+ * O registo da data e o que permite ao ecra dizer "ha 40 dias que nao fazes
+ * copia" — uma copia que a pessoa se esquece de fazer nao e copia nenhuma. Fechar
+ * o menu sem escolher onde a guardar tambem nao.
+ */
+export async function saveBackup(
+  store: Store, repos: Repositories, platform: Platform,
+): Promise<{ outcome: ShareOutcome; bytes: number }> {
+  const { filename, json, bytes } = exportBackup(store);
+  const outcome = await platform.share.save(new Blob([json], { type: 'application/json' }), filename);
+  if (outcome === 'saved' || outcome === 'shared') {
+    repos.settings.updateBackup({ lastExportAt: new Date().toISOString() });
+  }
+  return { outcome, bytes };
 }
 
 export type ImportProblem = 'unreadable' | 'not_pace' | 'too_new' | 'write_failed';

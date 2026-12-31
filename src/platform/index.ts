@@ -1,22 +1,9 @@
 /**
  * PACE — Platform resolver.
  *
- * The single place that decides which implementation of each port the app gets.
- * Today there is one branch: web. Adding native is adding a second branch here
- * and a folder of implementations — no feature code moves.
- *
- * When Capacitor lands:
- *
- *   import { Capacitor } from '@capacitor/core';
- *
- *   export async function createPlatform(): Promise<Platform> {
- *     return Capacitor.isNativePlatform()
- *       ? createCapacitorPlatform()
- *       : createWebPlatform();
- *   }
- *
- * Detection stays here so nothing else has to import a plugin to ask what it is
- * running on.
+ * The single place that decides which implementation of each port the app gets:
+ * the web ones, or the phone ones when the page runs inside the Capacitor shell.
+ * No feature code knows which.
  */
 
 import { WebDevicePort } from './web/device';
@@ -26,19 +13,16 @@ import {
   WebGeolocationPort, WebNetworkPort,
 } from './web/capabilities';
 import { WebNotificationsPort } from './web/notifications';
-import { RemoteAssistantPort, UnavailableAssistantPort } from './web/remoteAssistant';
 import { UnavailablePushPort, WebPushPort } from './web/push';
-import { RemoteLicencePort, UnmanagedLicencePort } from './web/licence';
 import { WebVoicePort } from './web/voice';
 import { WebSharePort } from './web/share';
 import { WebPhotoPort } from './web/photos';
 import { WebChatFilesPort } from './web/chatFiles';
-import { RemoteAccountPort, UnavailableAccountPort } from './web/account';
-import { RemoteTeamPort, UnavailableTeamPort } from './web/team';
-import type { Platform } from './types';
 import { WebScannerPort } from './web/scanner';
 import { WebPlaylistCheck } from './web/playlistCheck';
-import { RemoteFoodDatabase, UnavailableFoodDatabase } from './web/foodDatabase';
+import { isNativeApp } from './native';
+import { createRemotePorts, serverUrl } from './remote';
+import type { Platform } from './types';
 
 export async function createWebPlatform(): Promise<Platform> {
   const device = new WebDevicePort();
@@ -47,6 +31,7 @@ export async function createWebPlatform(): Promise<Platform> {
   // aplicação instalada: num separador, há browsers que perguntam à pessoa.
   if (info.isStandalone) void navigator.storage?.persist?.().catch(() => false);
   return {
+    ...createRemotePorts(),
     info,
     storage: createWebStoragePort(),
     device,
@@ -56,14 +41,9 @@ export async function createWebPlatform(): Promise<Platform> {
     health: new UnavailableHealthPort(),
     sensors: new UnavailableSensorPort(),
     network: new WebNetworkPort(),
-    account: createAccount(),
-    team: createTeam(),
-    assistant: createAssistant(),
-    foodDatabase: createFoodDatabase(),
     scanner: new WebScannerPort(),
     playlistCheck: new WebPlaylistCheck(),
     push: createPush(),
-    licence: createLicence(),
     voice: new WebVoicePort(),
     share: new WebSharePort(),
     photos: new WebPhotoPort(),
@@ -71,59 +51,16 @@ export async function createWebPlatform(): Promise<Platform> {
   };
 }
 
-/**
- * O assistente que a aplicação vai usar: a IA, através do Worker.
- *
- * A variável é um URL público, não um segredo: é o endereço do backend, e a
- * chave da API vive lá dentro. Sem ela não há assistente, e o ecrã di-lo.
- */
-function createAssistant(): Platform['assistant'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  return url ? new RemoteAssistantPort(url) : new UnavailableAssistantPort();
-}
-
-function createAccount(): Platform['account'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  return url ? new RemoteAccountPort(url) : new UnavailableAccountPort();
-}
-
-function createTeam(): Platform['team'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  return url ? new RemoteTeamPort(url) : new UnavailableTeamPort();
-}
-
-/**
- * A base de dados de alimentos.
- *
- * Depende do mesmo Worker que o assistente, e pela mesma razao: o endpoint do
- * Open Food Facts que sabe procurar texto livre nao devolve cabecalhos de
- * CORS, e do browser nao ha maneira de la chegar. Sem Worker configurado, a
- * porta diz honestamente que esta fechada e os ecras escondem a procura.
- */
-function createFoodDatabase(): Platform['foodDatabase'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  return url ? new RemoteFoodDatabase(url) : new UnavailableFoodDatabase();
-}
-
-/**
- * A assinatura vem do mesmo Worker.
- *
- * Sem Worker configurado nao ha loja, nao ha licencas e nao se cobra nada — a
- * aplicacao abre para toda a gente, que e como ela viveu ate agora.
- */
-function createLicence(): Platform['licence'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
-  return url ? new RemoteLicencePort(url) : new UnmanagedLicencePort();
-}
-
 /** O push vem do mesmo Worker. Sem ele, nao ha quem o envie. */
 function createPush(): Platform['push'] {
-  const url = import.meta.env.VITE_PACE_API_URL?.trim();
+  const url = serverUrl();
   return url ? new WebPushPort(url) : new UnavailablePushPort();
 }
 
 export async function createPlatform(): Promise<Platform> {
-  return createWebPlatform();
+  if (!isNativeApp()) return createWebPlatform();
+  const { createCapacitorPlatform } = await import('./capacitor');
+  return createCapacitorPlatform();
 }
 
 export * from './types';

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createRepositories, type Repositories } from '../data/repositories';
 import { Store } from '../data/store';
-import type { StoragePort } from '../platform/types';
+import type { Platform, ShareOutcome, StoragePort } from '../platform/types';
 import { APP } from '../core/constants';
 import {
-  backupFilename, backupState, exportBackup, inspectBackup, restoreBackup, backupDue, snoozeBackup,
+  backupFilename, backupState, exportBackup, inspectBackup, restoreBackup, backupDue, saveBackup, snoozeBackup,
 } from './backup';
 
 function memoryStorage(): StoragePort {
@@ -33,16 +33,22 @@ describe('guardar uma cópia', () => {
     repos.habits.create({ title: 'Água', kind: 'count', target: 8 });
     repos.tasks.create({ title: 'Comprar pão' });
 
-    const backup = exportBackup(store, repos);
+    const backup = exportBackup(store);
     const parsed = JSON.parse(backup.json);
     expect(parsed.habits).toHaveLength(1);
     expect(parsed.tasks).toHaveLength(1);
     expect(parsed.schemaVersion).toBe(APP.schemaVersion);
   });
 
-  it('regista quando foi feita', () => {
+  it('regista quando foi feita, e só se ficou mesmo guardada', async () => {
+    const ending = (outcome: ShareOutcome): Platform => (
+      { share: { save: async () => outcome } } as unknown as Platform
+    );
+    await saveBackup(store, repos, ending('cancelled'));
+    await saveBackup(store, repos, ending('failed'));
     expect(backupState(store, repos).lastAt).toBeNull();
-    exportBackup(store, repos);
+
+    await saveBackup(store, repos, ending('shared'));
     expect(backupState(store, repos).lastAt).not.toBeNull();
     expect(backupState(store, repos).daysSince).toBe(0);
   });
@@ -85,7 +91,7 @@ describe('ler uma cópia antes de a aplicar', () => {
   it('diz o que a cópia traz, para a confirmação poder ser específica', () => {
     repos.habits.create({ title: 'Água', kind: 'count', target: 8 });
     repos.user.set({ ...repos.user.get()!, name: 'Ana' });
-    const backup = exportBackup(store, repos);
+    const backup = exportBackup(store);
 
     const preview = inspectBackup(backup.json);
     expect(preview.ok).toBe(true);
@@ -99,7 +105,7 @@ describe('a conta e as cópias', () => {
 
   it('o ficheiro nunca leva o código, e restaurar não tira ninguém da conta', async () => {
     repos.settings.updateAccount({ code });
-    const backup = exportBackup(store, repos);
+    const backup = exportBackup(store);
     expect(backup.json).not.toContain(code);
     await restoreBackup(store, backup.json);
     expect(repos.settings.get().account.code).toBe(code);
@@ -122,7 +128,7 @@ describe('a conta e as cópias', () => {
 describe('restaurar', () => {
   it('substitui o que lá estava', async () => {
     repos.habits.create({ title: 'Água', kind: 'count', target: 8 });
-    const backup = exportBackup(store, repos);
+    const backup = exportBackup(store);
 
     repos.habits.create({ title: 'Outro hábito', kind: 'check', target: 1 });
     expect(repos.habits.all()).toHaveLength(2);

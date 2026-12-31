@@ -13,6 +13,7 @@ import type { MusicApp, Playlist, PlaylistTrack } from '../core/types';
 import type { PlaylistDraft } from '../domain/coach/types';
 import { appOfLink, cleanMusicLink, embedOf, normalizeTracks } from '../domain/music';
 import type { Repositories } from '../data/repositories';
+import { isIosApp } from '../platform/native';
 import type { PlaylistCheck, PlaylistCheckPort } from '../platform/types';
 import { t } from '../i18n';
 
@@ -95,9 +96,13 @@ export function setPlaylistLink(repos: Repositories, playlistId: string, link: s
   return { ok: true, playlist: repos.playlists.update(playlistId, { url, playsHere: null }) ?? playlist };
 }
 
+/** O YouTube só toca dentro de páginas com um endereço da web, e a app do iPhone não tem nenhum. */
+const refusedHere = (url: string): boolean => isIosApp() && appOfLink(url).startsWith('YouTube');
+
 /** Verdadeiro quando um toque a põe a tocar dentro da PACE. */
 export function playsHere(playlist: Playlist | null): boolean {
-  return playlist?.url != null && playlist.playsHere !== false && embedOf(playlist.url) !== null;
+  return playlist?.url != null && playlist.playsHere !== false
+    && embedOf(playlist.url) !== null && !refusedHere(playlist.url);
 }
 
 /**

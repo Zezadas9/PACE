@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "To scan barcodes and take photos of your meals, your progress or your profile.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "To draw the route and measure the distance of your runs and walks.";
+"NSLocationWhenInUseUsageDescription" = "To draw the route and measure the distance of your runs and walks.";
+"NSMicrophoneUsageDescription" = "iPhone asks for this to record video. PACE only uses images from the video, never the sound.";
+"NSPhotoLibraryAddUsageDescription" = "To save the images you share from PACE to your photos.";

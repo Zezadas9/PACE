@@ -57,6 +57,7 @@ export function AppFrame(): ReactElement {
   const touring = user?.onboardingCompleted === true && !bare && repos.settings.get().celebration.tour;
 
   useHardwareBack();
+  useNotificationTaps(bare);
   useTheme();
   useAreaColor(location.pathname);
   useFlameColor();
@@ -90,6 +91,16 @@ export function AppFrame(): ReactElement {
       {touring ? <Tour /> : null}
     </div>
   );
+}
+
+/** Tocar num aviso abre o ecrã de que ele fala. A meio de uma sessão, não a tira da frente. */
+function useNotificationTaps(busy: boolean): void {
+  const { notifications } = useApp().platform;
+  const navigate = useNavigate();
+
+  useEffect(() => notifications.onTapped((route) => {
+    if (route && !busy) void navigate(route);
+  }), [notifications, navigate, busy]);
 }
 
 /**

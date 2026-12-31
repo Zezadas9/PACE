@@ -120,6 +120,10 @@ export function PhotosSection({ points }: { points: WeightPoint[] }): ReactEleme
       toast(t('Não consegui guardar a fotografia. Pode faltar espaço no telemóvel.'));
     }
   };
+  const shareOutside = async (photo: ShownPhoto): Promise<void> => {
+    const outcome = await platform.share.image(photo.image, `pace-${photo.date}.jpg`);
+    if (outcome === 'failed') toast(t('Não consegui abrir o menu de partilha. Tenta outra vez.'));
+  };
   const remove = async (photo: ShownPhoto): Promise<void> => {
     const ok = await confirm({
       title: t('Apagar esta fotografia?'), body: t('Não há cópia dela em mais lado nenhum.'), confirmLabel: t('Apagar'), danger: true,
@@ -170,7 +174,7 @@ export function PhotosSection({ points }: { points: WeightPoint[] }): ReactEleme
           <Button variant="outline" block icon="image" label={t('Escolher')} disabled={busy} onClick={() => gallery.current?.click()} />
         </div>
         <p className="t-sm muted-2">
-          {t('Ficam só neste telemóvel: não vão para a conta, nem para a cópia de segurança, nem para a IA. Se apagares a aplicação, limpares os dados do browser ou mudares de telemóvel, perdem-se.')}
+          {t('Ficam só neste telemóvel: não vão para a conta, nem para a cópia de segurança, nem para a IA. Se apagares a PACE ou os dados dela, ou mudares de telemóvel, perdem-se.')}
         </p>
       </div>
 
@@ -201,7 +205,7 @@ export function PhotosSection({ points }: { points: WeightPoint[] }): ReactEleme
                 <Button variant="outline" block label={t('Pôr à direita')} onClick={() => { setSides({ left: left!.id === open.id ? right!.id : left!.id, right: open.id }); setViewing(null); }} />
               </div>
             ) : null}
-            <Button variant="outline" block icon="upload" label={t('Guardar fora da PACE')} onClick={() => void platform.share.image(open.image, `pace-${open.date}.jpg`)} />
+            <Button variant="outline" block icon="upload" label={t('Guardar fora da PACE')} onClick={() => void shareOutside(open)} />
             <Button variant="danger" block label={t('Apagar')} onClick={() => void remove(open)} />
           </div>
         </Sheet>

@@ -18,13 +18,17 @@
  * Saltado em desenvolvimento, onde uma cache esconderia a alteração que se
  * acabou de fazer, e em origens inseguras, onde o browser recusa de qualquer
  * maneira — o que inclui chegar ao servidor de desenvolvimento por IP da rede.
+ * E nas apps de telemóvel, onde os ficheiros já estão todos no aparelho e quem
+ * traz uma versão nova é a loja.
  */
+
+import { isNativeApp } from '../platform/native';
 
 /** Menos do que isto e a verificacao e ruido: o ficheiro tem 3 KB, mas a rede nao. */
 const MIN_CHECK_INTERVAL_MS = 60_000;
 
 export function registerServiceWorker(): void {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD || isNativeApp()) return;
   if (!('serviceWorker' in navigator)) return;
   if (!window.isSecureContext) return;
 

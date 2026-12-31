@@ -14,12 +14,13 @@
  * web, and a service worker is killed within seconds of going idle. Reminders
  * therefore arrive for the horizon the app was last open for; a truly
  * background-scheduled reminder needs the native shell, which is what
- * `platform/capacitor/` will provide.
+ * `platform/capacitor/` provides.
  *
  * This is stated plainly in the settings screen rather than hidden, because a
  * reminder the user believes in and does not get is worse than none.
  */
 
+import { MAX_SCHEDULED_NOTIFICATIONS } from '../../core/constants';
 import type {
   NotificationsPort, PermissionState, ScheduledNotification,
 } from '../types';
@@ -33,6 +34,7 @@ interface Pending {
 }
 
 export class WebNotificationsPort implements NotificationsPort {
+  readonly reach = { days: 3, most: MAX_SCHEDULED_NOTIFICATIONS };
   private pending = new Map<number, Pending>();
   private tapHandlers = new Set<(route: string | null) => void>();
   private listening = false;
@@ -55,6 +57,19 @@ export class WebNotificationsPort implements NotificationsPort {
     } catch {
       return 'denied';
     }
+  }
+
+  async punctual(): Promise<boolean> {
+    return true;
+  }
+
+  async askPunctual(): Promise<boolean> {
+    return true;
+  }
+
+  async replaceAll(notifications: ScheduledNotification[]): Promise<void> {
+    await this.cancelAll();
+    for (const notification of notifications) await this.schedule(notification);
   }
 
   async schedule(notification: ScheduledNotification): Promise<void> {

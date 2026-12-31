@@ -12,7 +12,7 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
-import { backupState, exportBackup, inspectBackup, restoreBackup } from '../../services/backup';
+import { backupState, inspectBackup, restoreBackup, saveBackup } from '../../services/backup';
 import { mediumDate } from '../../core/utils/date';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Row, Rows } from '../../ui/data';
@@ -29,7 +29,7 @@ const PROBLEMS: Record<string, string> = {
 };
 
 export function BackupSection(): ReactElement {
-  const { store, repos } = useApp();
+  const { store, repos, platform } = useApp();
   const { confirm, toast } = useUi();
   const version = useStoreVersion();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -38,20 +38,10 @@ export function BackupSection(): ReactElement {
   const state = backupState(store, repos);
   void version;
 
-  const save = (): void => {
-    const backup = exportBackup(store, repos);
-    // Um Blob e um link temporário: é o que funciona em todos os browsers e
-    // não depende de nenhuma permissão.
-    const url = URL.createObjectURL(new Blob([backup.json], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = backup.filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    // Revogar já libertaria o ficheiro antes de o browser o escrever.
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    toast(t('Cópia guardada ({0} KB).', Math.round(backup.bytes / 1024)));
+  const save = async (): Promise<void> => {
+    const { outcome, bytes } = await saveBackup(store, repos, platform);
+    if (outcome === 'failed') toast(t('Não consegui guardar a cópia. Tenta outra vez.'));
+    else if (outcome !== 'cancelled') toast(t('Cópia guardada ({0} KB).', Math.round(bytes / 1024)));
   };
 
   const load = (file: File): void => {
@@ -101,7 +91,7 @@ export function BackupSection(): ReactElement {
                   : t('{0} registos. A última foi há {1} dias.', state.records, state.daysSince)
             }
             chevron
-            onClick={save}
+            onClick={() => void save()}
           />
           <Row
             icon="upload"

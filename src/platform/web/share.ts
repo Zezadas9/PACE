@@ -39,7 +39,7 @@ export class WebSharePort implements SharePort {
     return true;
   }
 
-  save(blob: Blob, filename: string): ShareOutcome {
+  async save(blob: Blob, filename: string): Promise<ShareOutcome> {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

@@ -200,6 +200,7 @@ export function planReminders(
   dates: DayKey[],
   settings: NotificationSettings,
   now: Date = new Date(),
+  most: number = MAX_SCHEDULED_NOTIFICATIONS,
 ): ReminderPlan {
   if (!settings.enabled) return { reminders: [], requested: 0, truncated: false };
 
@@ -215,9 +216,9 @@ export function planReminders(
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 
   return {
-    reminders: upcoming.slice(0, MAX_SCHEDULED_NOTIFICATIONS),
+    reminders: upcoming.slice(0, most),
     requested: upcoming.length,
-    truncated: upcoming.length > MAX_SCHEDULED_NOTIFICATIONS,
+    truncated: upcoming.length > most,
   };
 }
 

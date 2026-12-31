@@ -23,8 +23,10 @@ export function AppProvider({ children }: { children: ReactNode }): ReactNode {
 
     async function boot(): Promise<void> {
       const platform = await createPlatform();
+      const leaveSplash = (): void => { void platform.device.hideSplashScreen().catch(() => {}); };
       const store = new Store(platform.storage);
-      await store.load();
+      // O erro mostra-se no ecrã, e para isso a abertura tem de sair da frente.
+      await store.load().catch((cause: unknown) => { leaveSplash(); throw cause; });
       const repos = createRepositories(store);
       const feedback = new FeedbackService(platform);
       const prefs = store.snapshot.settings.feedback;
@@ -38,7 +40,7 @@ export function AppProvider({ children }: { children: ReactNode }): ReactNode {
 
       setValue({ platform, store, repos, feedback });
       // The native splash stays up until the first screen can paint.
-      await platform.device.hideSplashScreen();
+      leaveSplash();
     }
 
     boot().catch((cause: unknown) => {

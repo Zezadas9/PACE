@@ -55,12 +55,13 @@ export function ShareSheet({ card: initial, onClose }: {
     };
   }, [card, style]);
 
-  const share = (): void => {
+  const send = (how: 'image' | 'save'): void => {
     if (!image) return;
     feedback.touch();
-    void platform.share.image(image.blob, FILENAME).then((outcome) => {
+    void platform.share[how](image.blob, FILENAME).then((outcome) => {
       if (outcome === 'saved') toast(t('Imagem guardada.'));
-      if (outcome === 'shared') onClose();
+      if (outcome === 'failed') toast(t('Não consegui abrir o menu de partilha. Tenta outra vez.'));
+      if (outcome === 'shared' && how === 'image') onClose();
     });
   };
 
@@ -72,13 +73,9 @@ export function ShareSheet({ card: initial, onClose }: {
         <>
           <Button
             variant="outline" icon="download" label={t('Guardar')} disabled={!image}
-            onClick={() => {
-              if (!image) return;
-              platform.share.save(image.blob, FILENAME);
-              toast(t('Imagem guardada.'));
-            }}
+            onClick={() => send('save')}
           />
-          <Button variant="primary" icon="upload" label={t('Partilhar')} disabled={!image} onClick={share} />
+          <Button variant="primary" icon="upload" label={t('Partilhar')} disabled={!image} onClick={() => send('image')} />
         </>
       )}
     >
@@ -86,7 +83,7 @@ export function ShareSheet({ card: initial, onClose }: {
         <Segmented ariaLabel={t('Fundo da imagem')} value={style} options={STYLES} onChange={setStyle} />
         <div className="share-preview">
           {image ? <img src={image.url} alt={`${card.eyebrow}: ${card.big} ${card.unit ?? ''}`} /> : null}
-          {failed ? <p className="t-sm muted">{t('Não consegui criar a imagem neste browser.')}</p> : null}
+          {failed ? <p className="t-sm muted">{t('Não consegui criar a imagem.')}</p> : null}
         </div>
         <p className="t-sm muted share-hint">
           {t('Para uma story, toca em Partilhar e escolhe o Instagram. Se ele não aparecer, guarda a imagem e junta-a à story a partir das fotografias.')}

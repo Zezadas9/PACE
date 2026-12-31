@@ -6,7 +6,7 @@
  * people mute at the OS level and then never hear from again.
  */
 
-import { useEffect, useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useApp, useFeedback, useStoreVersion } from '../../app/providers/appContext';
 import { Card, SectionHeader } from '../../ui/primitives';
 import { Rows } from '../../ui/data';
@@ -25,8 +25,7 @@ export function FeedbackSection(): ReactElement {
    * iOS has no Vibration API at all — Safari has never shipped it, installed to
    * the home screen or not. Saying so beats a switch that does nothing.
    */
-  const [canVibrate, setCanVibrate] = useState(true);
-  useEffect(() => { setCanVibrate('vibrate' in navigator); }, []);
+  const canVibrate = platform.device.canVibrate();
 
   return (
     <section>

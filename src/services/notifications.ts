@@ -19,11 +19,8 @@ import {
   type PlannedReminder,
 } from '../domain/notifications';
 import type { Repositories } from '../data/repositories';
-import type { Platform, PermissionState } from '../platform/types';
+import type { NotificationsPort, Platform, PermissionState } from '../platform/types';
 import { t } from '../i18n';
-
-/** How far ahead reminders are scheduled. Refreshed whenever data changes. */
-export const SCHEDULE_HORIZON_DAYS = 3;
 
 export interface SyncResult {
   scheduled: number;
@@ -33,21 +30,23 @@ export interface SyncResult {
   skipped: 'disabled' | 'unavailable' | 'denied' | null;
 }
 
-function horizonDays(from: DayKey = todayKey()): DayKey[] {
-  return Array.from({ length: SCHEDULE_HORIZON_DAYS }, (_, i) => addDaysToKey(from, i));
+function horizonDays(days: number, from: DayKey = todayKey()): DayKey[] {
+  return Array.from({ length: days }, (_, i) => addDaysToKey(from, i));
 }
 
 /** The plan the settings screen shows, without touching the OS. */
 export function previewPlan(
   repos: Repositories,
   settings: NotificationSettings,
+  { days, most }: NotificationsPort['reach'],
   now: Date = new Date(),
 ): { reminders: PlannedReminder[]; requested: number; truncated: boolean } {
   return planReminders(
     { habits: repos.habits.all(), events: repos.events.all(), tasks: repos.tasks.all() },
-    horizonDays(),
+    horizonDays(days),
     settings,
     now,
+    most,
   );
 }
 
@@ -79,19 +78,15 @@ export async function syncReminders(
     return { scheduled: 0, requested: 0, truncated: false, skipped: 'denied' };
   }
 
-  const plan = previewPlan(repos, settings, now);
-  await platform.notifications.cancelAll();
-
-  for (const reminder of plan.reminders) {
-    await platform.notifications.schedule({
-      id: reminderId(reminder.key),
-      title: reminder.title,
-      body: reminder.body,
-      at: reminder.at,
-      repeats: null,
-      route: reminder.route,
-    });
-  }
+  const plan = previewPlan(repos, settings, platform.notifications.reach, now);
+  await platform.notifications.replaceAll(plan.reminders.map((reminder) => ({
+    id: reminderId(reminder.key),
+    title: reminder.title,
+    body: reminder.body,
+    at: reminder.at,
+    repeats: null,
+    route: reminder.route,
+  })));
 
   return {
     scheduled: plan.reminders.length,

@@ -29,8 +29,13 @@ export const MUSIC_APP_OPTIONS: Array<{ id: MusicApp; label: string }> = [
   { id: 'youtube', label: MUSIC_APPS.youtube.label },
 ];
 
+/** Um link, e não `window.open`: esse não diz se abriu, e tentar outra vez abria a música duas vezes. */
 export function openMusicLink(url: string): void {
-  if (!window.open(url, '_blank', 'noopener')) window.location.href = url;
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.click();
 }
 
 export function PlaylistSheet({

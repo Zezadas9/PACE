@@ -32,6 +32,10 @@ export class WebDevicePort implements DevicePort {
     return () => {};
   }
 
+  async leave(): Promise<void> {
+    /* no browser, sai-se pelo browser */
+  }
+
   onAppStateChange(handler: (state: 'active' | 'background') => void): () => void {
     const onVisibility = (): void => {
       handler(document.visibilityState === 'hidden' ? 'background' : 'active');
@@ -70,5 +74,43 @@ export class WebDevicePort implements DevicePort {
     } catch {
       /* user agent refused; nothing to recover */
     }
+  }
+
+  canVibrate(): boolean {
+    return 'vibrate' in navigator;
+  }
+
+  /**
+   * O sistema larga o pedido sempre que a página deixa de estar à vista, por
+   * isso volta-se a pedir quando ela regressa. Onde a API não existe, não se faz
+   * nada: o resto da sessão continua a funcionar.
+   */
+  keepAwake(): () => void {
+    if (!('wakeLock' in navigator)) return () => {};
+    let lock: WakeLockSentinel | null = null;
+    let stopped = false;
+
+    const request = async (): Promise<void> => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const next = await navigator.wakeLock.request('screen');
+        if (stopped) {
+          void next.release();
+          return;
+        }
+        lock = next;
+      } catch {
+        // Bateria fraca ou poupança de energia: o sistema pode recusar.
+      }
+    };
+
+    const onVisibility = (): void => { void request(); };
+    void request();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      void lock?.release().catch(() => {});
+    };
   }
 }

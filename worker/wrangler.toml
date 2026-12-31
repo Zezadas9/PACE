@@ -13,7 +13,8 @@ ANTHROPIC_MODEL = "claude-sonnet-5"
 # A mais simples, que responde na Max depois de gastas as perguntas do mes.
 ANTHROPIC_MODEL_SIMPLE = "claude-haiku-5-5"
 # Origens autorizadas, separadas por virgula. Nunca "*" em producao.
-ALLOWED_ORIGINS = "https://zezadas9.github.io,http://localhost:5173,http://localhost:4173"
+# `https://localhost` e a app de Android; `capacitor://localhost`, a de iPhone.
+ALLOWED_ORIGINS = "https://zezadas9.github.io,https://localhost,capacitor://localhost,http://localhost:5173,http://localhost:4173"
 # Quem os servicos de push (Apple, Google) contactam se algo correr mal.
 VAPID_SUBJECT = "https://zezadas9.github.io/"
 # Onde a aplicacao vive: e para aqui que o pagamento volta.

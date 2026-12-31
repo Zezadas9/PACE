@@ -11,6 +11,7 @@
 
 import { APP } from '../core/constants';
 import { language } from '../i18n';
+import { isNativeApp } from '../platform/native';
 
 const TIMEOUT_MS = 15_000;
 
@@ -52,7 +53,7 @@ export function details(): Details {
   return {
     build: `${APP.version} (${__BUILD_ID__})`,
     place: placeOf(window.location.hash),
-    device: `${navigator.userAgent}${installed ? ' [instalada]' : ''}`.slice(0, 400),
+    device: `${navigator.userAgent}${isNativeApp() ? ' [app]' : installed ? ' [instalada]' : ''}`.slice(0, 400),
   };
 }
 

@@ -369,7 +369,8 @@ function TouchNotices(): ReactElement | null {
   const { repos, platform } = useApp();
   const { toast } = useUi();
   useStoreVersion();
-  if (touchesReachMe(repos) && platform.push.supported()) return null;
+  // Nas apps ainda não chegam com a PACE fechada, e não há nada que se possa ligar.
+  if (!platform.push.touches || (touchesReachMe({ repos, platform }) && platform.push.supported())) return null;
 
   const turnOn = async (): Promise<void> => {
     const permission = await setEnabled(repos, platform, true);

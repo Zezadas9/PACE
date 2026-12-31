@@ -329,10 +329,14 @@ describe('uma playlist privada do Spotify', () => {
     expect(text()).toContain('torna-a pública');
     expect(text()).toContain('Abre no Spotify');
 
-    const opened = vi.spyOn(window, 'open').mockReturnValue(window);
+    const opened: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function record(this: HTMLAnchorElement) {
+      opened.push(`${this.href} ${this.target}`);
+    });
     await tap('Parar a música');
     await act(async () => { document.querySelector<HTMLElement>('.music-pill')!.click(); });
-    expect(opened).toHaveBeenCalledWith(link, '_blank', 'noopener');
+    expect(opened).toContain(`${link} _blank`);
+    click.mockRestore();
     expect(document.querySelector('.player')).toBeNull();
   });
 });

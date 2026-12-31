@@ -45,6 +45,8 @@ async function post(url: string, body: unknown): Promise<Response | null> {
 }
 
 export class RemoteLicencePort implements LicencePort {
+  readonly codes = true;
+
   constructor(private readonly baseUrl: string) {}
 
   private url(path: string): string {
@@ -87,6 +89,7 @@ async function address(response: Response | null): Promise<string | null> {
 
 /** Sem backend não há nada a cobrar, e a aplicação abre para toda a gente. */
 export class UnmanagedLicencePort implements LicencePort {
+  readonly codes = false;
   async status(): Promise<LicenceInfo> { return { state: 'unmanaged' }; }
   async redeem(): Promise<RedeemResult> { return { ok: false, error: 'invalid' }; }
   async checkout(): Promise<CheckoutResult> { return 'failed'; }

@@ -28,7 +28,7 @@ type Phase =
   | { kind: 'offline'; code: string };
 
 const CAMERA_NOTES: Record<ScannerFailure, string> = {
-  denied: t('A PACE não tem autorização para usar a câmara. Podes dá-la nas definições do browser, tirar uma fotografia ao código ou escrever o número.'),
+  denied: t('A PACE não tem autorização para usar a câmara. Podes dá-la nas definições, tirar uma fotografia ao código ou escrever o número.'),
   no_camera: t('Não encontrei uma câmara aqui. Escreve o número que está por baixo das barras.'),
   failed: t('A câmara não abriu. Tira uma fotografia ao código ou escreve o número.'),
 };

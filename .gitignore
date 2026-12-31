@@ -5,10 +5,6 @@ dist-ssr/
 .DS_Store
 .vite/
 
-# Native projects, once `npx cap add` has been run.
-/ios/
-/android/
-
 # The pre-React version, kept locally for reference only.
 /legacy/
 

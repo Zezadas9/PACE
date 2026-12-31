@@ -40,7 +40,29 @@ async function post(url: string, body: unknown): Promise<Response | null> {
   }
 }
 
+/**
+ * Deixa o número de dias onde o service worker o encontra.
+ *
+ * O push chega vazio, de propósito, e o texto do aviso escreve-se no telemóvel.
+ * "Faltam os essenciais para manteres os teus 12 dias" diz mais do que um
+ * aviso genérico — e o 12 nunca sai do aparelho.
+ */
+async function rememberStreak(days: number): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  try {
+    const cache = await caches.open('pace-estado');
+    await cache.put('./_sequencia', new Response(JSON.stringify({ days }), {
+      headers: { 'content-type': 'application/json' },
+    }));
+  } catch {
+    /* Sem o número, o aviso usa o texto genérico. */
+  }
+}
+
 export class WebPushPort implements PushPort {
+  readonly touches = true;
+  readonly rememberStreak = rememberStreak;
+
   constructor(private readonly baseUrl: string) {}
 
   private url(path: string): string {
@@ -125,6 +147,10 @@ export class WebPushPort implements PushPort {
  * razão certa.
  */
 export class UnavailablePushPort implements PushPort {
+  readonly touches = false;
+
+  async rememberStreak(): Promise<void> {}
+
   supported(): boolean {
     return true;
   }

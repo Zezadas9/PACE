@@ -72,17 +72,18 @@ export async function loadTeam({ repos, platform }: TeamContext): Promise<void> 
 
 const who = ({ member, token }: TeamSettings): TeamCredentials => ({ member: member!, token: token! });
 
-/** Os toques vão pelo mesmo caminho do lembrete da sequência. */
-export function touchesReachMe(repos: Repositories): boolean {
+/** No site, os toques vão pelo mesmo caminho do lembrete da sequência. */
+export function touchesReachMe({ repos, platform }: Pick<TeamContext, 'repos' | 'platform'>): boolean {
   const { enabled, streakReminder } = repos.settings.get().notifications;
-  return enabled && streakReminder;
+  return platform.push.touches && enabled && streakReminder;
 }
 
-function reportOf(repos: Repositories, since: DayKey, today: DayKey): TeamReport {
+function reportOf(context: TeamContext, since: DayKey, today: DayKey): TeamReport {
+  const { repos } = context;
   return {
     today,
     days: teamDays(progressDataset(repos), since, today),
-    push: touchesReachMe(repos) ? repos.settings.get().notifications.pushId : null,
+    push: touchesReachMe(context) ? repos.settings.get().notifications.pushId : null,
   };
 }
 
@@ -131,7 +132,7 @@ async function sync(context: TeamContext, onlyChanges: boolean): Promise<void> {
 
   const today = todayKey();
   const line = (team: TeamSettings): string =>
-    JSON.stringify([team.code, team.nick, reportOf(repos, sinceOf(team, today), today)]);
+    JSON.stringify([team.code, team.nick, reportOf(context, sinceOf(team, today), today)]);
   if (onlyChanges && line(before) === reported) return;
 
   // Com conta, o treino pode ter sido feito no outro telemóvel. Entregar os dias
@@ -146,7 +147,7 @@ async function sync(context: TeamContext, onlyChanges: boolean): Promise<void> {
   if (!team.code) return;
   const sent = line(team);
   const answer = await platform.team.report(who(team), {
-    code: team.code, nick: team.nick ?? '', ...reportOf(repos, sinceOf(team, today), today),
+    code: team.code, nick: team.nick ?? '', ...reportOf(context, sinceOf(team, today), today),
   });
   if (teamOf(repos).token !== team.token) return;
   if (answer.ok) {
@@ -184,7 +185,7 @@ async function enter(
   const { repos, store } = context;
   pending ??= { member: hex(8), token: hex(32) };
   const today = todayKey();
-  const answer = await send(pending, reportOf(repos, today, today));
+  const answer = await send(pending, reportOf(context, today, today));
   if (!answer.ok) return answer.problem;
   repos.settings.updateTeam({
     code: answer.view.code, ...pending, nick, at: new Date().toISOString(),

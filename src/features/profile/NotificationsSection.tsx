@@ -9,7 +9,9 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { PermissionState } from '../../platform/types';
 import { previewPlan, setEnabled, syncReminders } from '../../services/notifications';
-import { syncStreakReminder, type StreakReminderStatus } from '../../services/streakReminder';
+import {
+  forgetStreakReminderSession, syncStreakReminder, type StreakReminderStatus,
+} from '../../services/streakReminder';
 import { useApp, useStoreVersion } from '../../app/providers/appContext';
 import { useUi } from '../../app/providers/uiContext';
 import { Card, SectionHeader } from '../../ui/primitives';
@@ -55,6 +57,7 @@ export function NotificationsSection(): ReactElement {
 
   const [available, setAvailable] = useState<boolean | null>(null);
   const [permission, setPermission] = useState<PermissionState>('prompt');
+  const [punctual, setPunctual] = useState(true);
 
   const settings = repos.settings.get().notifications;
   const [streakState, setStreakState] = useState<StreakReminderStatus | null>(null);
@@ -72,20 +75,22 @@ export function NotificationsSection(): ReactElement {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const [can, state] = await Promise.all([
+      const [can, state, onTime] = await Promise.all([
         platform.notifications.isAvailable(),
         platform.notifications.checkPermission(),
+        platform.notifications.punctual(),
       ]);
       if (cancelled) return;
       setAvailable(can);
       setPermission(state);
+      setPunctual(onTime);
     })();
     return () => { cancelled = true; };
   }, [platform]);
 
   const plan = useMemo(
-    () => previewPlan(repos, settings),
-    [repos, settings, version],
+    () => previewPlan(repos, settings, platform.notifications.reach),
+    [repos, platform, settings, version],
   );
 
   /** Proof it works, which is worth more than any explanation. */
@@ -105,6 +110,13 @@ export function NotificationsSection(): ReactElement {
       route: '/hoje',
     });
     toast(t('Aviso enviado.'));
+  };
+
+  const beOnTime = async (): Promise<void> => {
+    setPunctual(await platform.notifications.askPunctual());
+    // Os que já estavam marcados não ganham a autorização: marcam-se outra vez.
+    forgetStreakReminderSession();
+    await Promise.all([syncReminders(repos, platform), syncStreakReminder(repos, platform)]);
   };
 
   const toggle = async (enabled: boolean): Promise<void> => {
@@ -152,6 +164,15 @@ export function NotificationsSection(): ReactElement {
                 : t('Nenhum — os lembretes estão desligados')
             }
           />
+          {settings.enabled && !punctual ? (
+            <Row
+              brand="lembretes"
+              title={t('Avisar à hora certa')}
+              sub={t('Para poupar bateria, o Android pode atrasar os avisos uns minutos. Toca aqui para os deixares chegar ao minuto.')}
+              chevron
+              onClick={() => void beOnTime()}
+            />
+          ) : null}
           <Row
             brand="relogio"
             title={t('Testar agora')}
@@ -178,7 +199,9 @@ export function NotificationsSection(): ReactElement {
             {t('Nenhum lembrete é enviado fora desta janela, mesmo que um hábito peça outra coisa.')}
           </p>
           <p className="t-sm muted-2">
-            {t('Nesta versão web, os avisos dos hábitos chegam enquanto a aplicação estiver aberta ou tiver sido aberta há pouco. O da sequência é diferente: chega mesmo com a aplicação fechada.')}
+            {platform.info.isNative
+              ? t('Os avisos chegam mesmo com a PACE fechada. De cada vez que a abres, ficam marcados os dos próximos {0} dias.', platform.notifications.reach.days)
+              : t('Nesta versão web, os avisos dos hábitos chegam enquanto a aplicação estiver aberta ou tiver sido aberta há pouco. O da sequência é diferente: chega mesmo com a aplicação fechada.')}
           </p>
           <div className="grid-2">
             <Field label={t('A partir das')}>

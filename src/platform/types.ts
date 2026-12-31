@@ -33,9 +33,11 @@ export interface Capability {
  * Durable key/value storage.
  *
  * On the web this is localStorage. On device it must NOT be: iOS evicts
- * WebView localStorage under storage pressure and excludes it from backups, so
- * the native implementation uses Preferences (UserDefaults / SharedPreferences)
- * and, once collections grow, SQLite.
+ * WebView localStorage under storage pressure, so the native implementation
+ * keeps files of its own.
+ *
+ * `get` answers null only when there is nothing there. A value that exists and
+ * cannot be read is a failure, and it throws.
  */
 export interface StoragePort extends Capability {
   readonly name: string;
@@ -61,6 +63,8 @@ export interface DevicePort extends Capability {
   getInfo(): Promise<DeviceInfo>;
   /** Android hardware back button. Returns an unsubscribe function. */
   onBackButton(handler: () => void): () => void;
+  /** Sai para o ecrã principal do telemóvel, sem fechar a aplicação. */
+  leave(): Promise<void>;
   /** Foreground/background transitions — flush pending writes on 'background'. */
   onAppStateChange(handler: (state: 'active' | 'background') => void): () => void;
   /** Tint the native status bar to match the current theme. */
@@ -69,6 +73,9 @@ export interface DevicePort extends Capability {
   hideSplashScreen(): Promise<void>;
   /** Short tactile confirmation. Silently ignored where unsupported. */
   haptic(style: 'light' | 'medium' | 'heavy' | 'success'): Promise<void>;
+  canVibrate(): boolean;
+  /** O ecrã não adormece até se chamar o que isto devolve. */
+  keepAwake(): () => void;
 }
 
 /* --- Local notifications -------------------------------------------------- */
@@ -86,9 +93,17 @@ export interface ScheduledNotification {
 }
 
 export interface NotificationsPort extends Capability {
+  /** Até onde se agenda: quantos dias, e quantos avisos ao todo. */
+  readonly reach: { days: number; most: number };
   checkPermission(): Promise<PermissionState>;
   requestPermission(): Promise<PermissionState>;
+  /** Falso quando o sistema os pode atrasar uns minutos, por falta de autorização. */
+  punctual(): Promise<boolean>;
+  /** Abre as definições onde se dá essa autorização, e diz se ficou dada. */
+  askPunctual(): Promise<boolean>;
   schedule(notification: ScheduledNotification): Promise<void>;
+  /** Troca tudo o que estava agendado por isto. */
+  replaceAll(notifications: ScheduledNotification[]): Promise<void>;
   cancel(id: number): Promise<void>;
   cancelAll(): Promise<void>;
   listPending(): Promise<ScheduledNotification[]>;
@@ -277,15 +292,16 @@ export interface TeamPort {
 
 /* --- Partilha --------------------------------------------------------------- */
 
-/** `saved`: não havia menu de partilha, e a imagem foi guardada. */
-export type ShareOutcome = 'shared' | 'cancelled' | 'saved';
+/** `saved`: ficou guardada no telemóvel, sem passar pelo menu de partilha. */
+export type ShareOutcome = 'shared' | 'cancelled' | 'saved' | 'failed';
 
 export interface SharePort extends Capability {
   /** Abre o menu do sistema com a imagem. Só funciona dentro de um toque. */
   image(blob: Blob, filename: string): Promise<ShareOutcome>;
   /** Abre o menu do sistema com um texto. False quando não há menu. */
   text(text: string): Promise<boolean>;
-  save(blob: Blob, filename: string): ShareOutcome;
+  /** Guarda o ficheiro fora da PACE. Nas apps pode abrir o menu, para se escolher onde. */
+  save(blob: Blob, filename: string): Promise<ShareOutcome>;
 }
 
 /* --- Fotografias do corpo --------------------------------------------------- */
@@ -553,10 +569,12 @@ export type CheckoutResult = { url: string } | 'paid' | 'failed';
  * A porta da assinatura.
  *
  * Nao sabe precos nem cartoes de credito: pergunta o estado, entrega codigos e
- * pede o endereco do pagamento. Quem cobra e o Stripe, e quem decide e o Worker.
+ * pede o endereco do pagamento. Quem cobra e a loja, e quem decide e o Worker.
  * A conta, quando ha, vai junto: e ela que leva a assinatura para outro telemovel.
  */
 export interface LicencePort {
+  /** Se aqui se podem usar codigos de acesso. As lojas nao os deixam nas apps. */
+  readonly codes: boolean;
   status(device: string, account: AccountCredentials | null): Promise<LicenceInfo | null>;
   redeem(device: string, code: string): Promise<RedeemResult>;
   checkout(
@@ -572,13 +590,18 @@ export interface LicencePort {
 export type PushState = 'ok' | 'unsupported' | 'denied' | 'not-configured' | 'failed';
 
 /**
- * O que acorda a aplicacao fechada. Hoje so o lembrete da sequencia o usa.
+ * O que chega com a aplicacao fechada: o lembrete da sequencia e, onde ha quem os
+ * envie, os toques da equipa.
  *
- * Separado das notificacoes locais porque vive noutro sitio: estas agendam no
- * aparelho, o push precisa de um servidor que o envie.
+ * Separado dos lembretes da agenda porque no site vive noutro sitio: um push
+ * precisa de um servidor que o envie. Nas apps agenda-se no telemovel.
  */
 export interface PushPort {
+  /** Se os toques da equipa tambem chegam com a aplicacao fechada. */
+  readonly touches: boolean;
   supported(): boolean;
+  /** Os dias da sequencia, para o texto do aviso. Nunca saem do telemovel. */
+  rememberStreak(days: number): Promise<void>;
   enable(input: { id: string; time: string; timezone: string }): Promise<PushState>;
   reportDay(input: { id: string; date: string; closed: boolean }): Promise<boolean>;
   disable(id: string): Promise<void>;

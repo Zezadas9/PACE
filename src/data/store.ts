@@ -33,8 +33,10 @@ export class Store {
 
   async load(): Promise<Snapshot> {
     this.degraded = !(await this.storage.isAvailable());
+    // Fora do `try`: dados que existem e não se deixam ler não são uma aplicação
+    // vazia. Abrir assim apagava tudo na primeira escrita, e por isso não se abre.
+    const raw = await this.storage.get<Partial<Snapshot>>(STORAGE_KEY);
     try {
-      const raw = await this.storage.get<Partial<Snapshot>>(STORAGE_KEY);
       this.snapshot = normalize(migrate(normalize(raw)));
     } catch {
       this.snapshot = emptySnapshot();

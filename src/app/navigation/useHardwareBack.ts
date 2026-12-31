@@ -1,17 +1,19 @@
 /**
- * Android hardware back button.
+ * O botão de voltar do Android.
  *
- * Inert on the web (the port returns a no-op unsubscribe) and fully wired the
- * moment the Capacitor device port is registered — no screen has to know.
- *
- * On a root tab the button should minimise the app rather than navigate; that
- * decision belongs here, not in a screen.
+ * Fecha primeiro o que estiver aberto por cima, depois volta ao ecrã anterior, e
+ * só no primeiro separador é que sai da aplicação. No site não faz nada: a porta
+ * nunca chama isto.
  */
 
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DEFAULT_PATH, TABS } from '../../core/constants';
+import { closeTopOverlay } from '../../ui/overlay';
 import { usePlatform } from '../providers/appContext';
+
+/** Quem abriu a app por um aviso pode não ter ecrã anterior. O router conta-os. */
+const hasPrevious = (): boolean => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
 
 export function useHardwareBack(): void {
   const platform = usePlatform();
@@ -20,17 +22,14 @@ export function useHardwareBack(): void {
 
   useEffect(() => {
     return platform.device.onBackButton(() => {
+      if (closeTopOverlay()) return;
+      if (location.pathname === DEFAULT_PATH) {
+        void platform.device.leave();
+        return;
+      }
       const isRootTab = TABS.some((tab) => tab.path === location.pathname || tab.also === location.pathname);
-      if (!isRootTab) {
-        navigate(-1);
-        return;
-      }
-      if (location.pathname !== DEFAULT_PATH) {
-        navigate(DEFAULT_PATH, { replace: true });
-        return;
-      }
-      // On the first tab, the platform decides — minimise rather than exit.
-      void platform.background.runWhileBackgrounded(async () => {});
+      if (!isRootTab && hasPrevious()) void navigate(-1);
+      else void navigate(DEFAULT_PATH, { replace: true });
     });
   }, [platform, navigate, location.pathname]);
 }

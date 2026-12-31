@@ -21,6 +21,9 @@ export const APP = {
   locale: locale(),
 } as const;
 
+/** Onde a PACE vive na web. É para aqui que apontam os convites enviados das apps. */
+export const SITE_URL = 'https://zezadas9.github.io/PACE/';
+
 export interface Option<T extends string> {
   id: T;
   label: string;
