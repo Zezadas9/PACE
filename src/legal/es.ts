@@ -12,7 +12,7 @@ const texts: LegalTexts = {
           title: 'Quién es responsable',
           body: [
             'Quien hace PACE y responde por tus datos es {nome}.',
-            'Para cualquier asunto sobre tus datos, escribe a: {contacto}.',
+            'Para cualquier asunto sobre tus datos, escríbenos: {contacto}.',
           ],
         },
         {
@@ -72,7 +72,7 @@ const texts: LegalTexts = {
         {
           title: 'Tus derechos',
           body: [
-            'Puedes ver, corregir, llevarte y borrar tus datos, y retirar una autorización que diste. Casi todo se hace en la aplicación: en Perfil exportas una copia de todo, y en la IA eliges lo que puede leer. Para lo demás, escribe a: {contacto}.',
+            'Puedes ver, corregir, llevarte y borrar tus datos, y retirar una autorización que diste. Casi todo se hace en la aplicación: en Perfil exportas una copia de todo, y en la IA eliges lo que puede leer. Para lo demás, escríbenos: {contacto}.',
             'También puedes presentar una reclamación ante la autoridad de protección de datos de tu país. En España es la [AEPD](https://www.aepd.es) y en Portugal la [CNPD](https://www.cnpd.pt).',
           ],
         },
@@ -126,7 +126,7 @@ const texts: LegalTexts = {
             'La suscripción se renueva cada mes hasta que la canceles, en Perfil, Suscripción. Después de cancelar, la sigues usando hasta el final de lo que ya has pagado.',
             'El pago se hace en la página de Stripe, que también se encarga de la factura.',
             'La semana de prueba no pide tarjeta. Al final te quedas con la versión normal y no pagas nada.',
-            'Si vives en la Unión Europea, tienes 14 días para desistir de la compra, como prevé la ley. Escribe a: {contacto}.',
+            'Si vives en la Unión Europea, tienes 14 días para desistir de la compra, como prevé la ley. Escríbenos: {contacto}.',
             'Si el precio cambia, te lo decimos antes, y puedes cancelar.',
           ],
         },
@@ -151,7 +151,7 @@ const texts: LegalTexts = {
           title: 'Ley y contacto',
           body: [
             'Se aplica la ley portuguesa, sin quitarte la protección de la ley del país donde vives.',
-            'Para hablar con nosotros, escribe a: {contacto}.',
+            'Para hablar con nosotros: {contacto}.',
           ],
         },
       ],
@@ -184,7 +184,7 @@ const texts: LegalTexts = {
         },
         {
           title: '¿Ya no puedes entrar?',
-          body: ['Escribe a: {contacto}. Di que quieres borrar la cuenta de PACE y, si vinculaste un correo, escribe desde él.'],
+          body: ['Escríbenos: {contacto}. Di que quieres borrar la cuenta de PACE y, si vinculaste un correo, escribe desde él.'],
         },
       ],
     },

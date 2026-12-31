@@ -924,7 +924,10 @@ npm run worker:secret        # pede a chave e guarda-a na Cloudflare
 # 4. O lembrete da sequência (uma vez): chaves VAPID e o KV das subscrições
 npm run worker:push-setup
 
-# 5. Publicar
+# 5. O email (opcional, uma vez): recuperar contas e receber mensagens
+npm run worker:email-setup
+
+# 6. Publicar
 npm run worker:deploy        # imprime o URL: https://pace-coach.<conta>.workers.dev
 ```
 
@@ -1042,13 +1045,13 @@ só um resumo dele com a data.
 
 ## A conta
 
-Uma conta é um **código** (`PACE-XXXXX-XXXXX-XXXXX-XXXXX`), sem email nem
-palavra-passe. O telemóvel gera-o, e dele saem três coisas: o nome da conta, a
-senha que a abre, e a chave que cifra os dados (HKDF e AES-GCM). O código e a
-chave nunca saem do telemóvel. O servidor guarda um bloco que não sabe ler.
+Uma conta é um **código** (`PACE-XXXXX-XXXXX-XXXXX-XXXXX`), sem palavra-passe, e
+sem email para quem não o quiser. O telemóvel gera-o, e dele saem três coisas: o
+nome da conta, a senha que a abre, e a chave que cifra os dados (HKDF e AES-GCM).
+O servidor guarda um bloco que não sabe ler.
 
-**Sem o código ninguém recupera a conta.** O ecrã diz isso antes de a criar, e só
-avança depois de "Já guardei o código".
+**Sem o código e sem um email ligado, ninguém recupera a conta.** O ecrã diz isso
+antes de a criar, e só avança depois de "Já guardei o código".
 
 - Guarda-se sozinha pouco depois de cada mudança, e ao voltar à aplicação.
 - Se dois telemóveis mudaram, juntam-se os registos de ambos (`data/merge.ts`).
@@ -1061,6 +1064,52 @@ avança depois de "Já guardei o código".
 
 Quem não tem conta vê um lembrete no Hoje quando já tem registos que custe perder
 e não faz uma cópia há 30 dias.
+
+### Recuperar pelo email
+
+É opcional, e oferece-se logo depois de criar a conta. Liga-se um email com um
+código de meia hora que lá chega, e quem perder o da conta pede outro em "Já tenho
+uma conta", "Perdi o código".
+
+O preço diz-se no ecrã: só assim é que o código da conta sai do telemóvel. O Worker
+(`worker/src/recuperar.ts`) guarda-o cifrado, com uma chave que sai do segredo
+`RECOVERY_SECRET` e do próprio email. Do email fica um resumo e o princípio dele
+(`r•••@exemplo.pt`). Um pedido para um email que não conhece tem a mesma resposta
+dos outros, para não se poder perguntar quem tem conta.
+
+**Não se muda o `RECOVERY_SECRET`**: mudá-lo deixa sem recuperação quem já a ligou.
+Sem o email configurado, `/health` diz `recovery: false` e a aplicação não a oferece.
+
+---
+
+## Ajuda, problemas e páginas legais
+
+**Um ecrã que rebenta** mostra "Algo correu mal" em vez de uma página em branco
+(`src/app/ErrorBoundary.tsx`). A barra de baixo continua a funcionar. "Enviar o
+problema" só envia depois de se tocar, e mostra antes tudo o que vai.
+
+**As mensagens** (Perfil, Ajuda, Escrever à PACE) e os problemas ficam 90 dias no
+KV, e chegam também por email se estiver configurado. Leem-se e apagam-se com:
+
+```bash
+npm run worker:mensagens
+```
+
+**A privacidade, os termos e como apagar a conta** estão em `src/legal/`, um
+ficheiro por língua. Veem-se dentro da aplicação, mesmo sem perfil, e saem em cada
+build como páginas soltas, que é o que as lojas pedem:
+
+- `legal/pt/privacidade.html`, `legal/en/privacy.html`, `legal/es/privacidad.html`,
+  `legal/fr/confidentialite.html`
+- `legal/pt/termos.html`, `legal/en/terms.html`, `legal/es/terminos.html`,
+  `legal/fr/conditions.html`
+- `legal/pt/apagar-conta.html`, `legal/en/delete-account.html`,
+  `legal/es/borrar-cuenta.html`, `legal/fr/supprimer-compte.html`
+
+O nome e o email de quem responde pela PACE escrevem-se em `src/legal/owner.ts`.
+Enquanto estiverem vazios, as páginas mandam para a de ajuda. São uma primeira
+versão, por rever por quem perceba de leis. **Quando a PACE passar a guardar ou a
+enviar mais alguma coisa, estes textos mudam no mesmo dia.**
 
 ---
 

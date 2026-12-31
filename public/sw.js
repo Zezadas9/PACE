@@ -98,14 +98,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    // So a aplicacao se guarda como a aplicacao. As paginas de legal/ tambem sao
-    // navegacoes, e guardadas aqui apareciam em vez dela quando faltasse a rede.
+    // So a aplicacao. As paginas de legal/ tambem sao navegacoes, e guardadas aqui
+    // apareciam em vez dela quando faltasse a rede: dessas trata o browser.
     const root = new URL('./', self.location.href).pathname;
-    const isApp = url.pathname === root || url.pathname === `${root}index.html`;
+    if (url.pathname !== root && url.pathname !== `${root}index.html`) return;
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (isApp && response.ok) {
+          if (response.ok) {
             const copy = response.clone();
             void caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
           }
