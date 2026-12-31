@@ -452,6 +452,13 @@ function DataSection(): ReactElement {
             }
           />
           <Row
+            brand="progresso"
+            title="Ver o tutorial"
+            sub="Uma volta rápida pelos separadores"
+            chevron
+            onClick={() => repos.settings.updateCelebration({ tour: true })}
+          />
+          <Row
             brand="caixote"
             title="Repor aplicação"
             sub="Apaga o perfil e todos os registos locais"

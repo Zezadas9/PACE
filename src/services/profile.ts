@@ -72,6 +72,7 @@ export function completeOnboarding(repos: Repositories, draft: OnboardingDraft):
     onboardingCompletedAt: new Date().toISOString(),
   });
 
+  repos.settings.updateCelebration({ tour: true });
   return repos.user.set(user);
 }
 

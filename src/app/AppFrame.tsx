@@ -14,12 +14,13 @@ import { MusicPlayer } from '../features/music/MusicPlayer';
 import { useNowPlaying } from '../features/music/player';
 import { DoneHost } from '../features/rewards/DoneSheet';
 import { RewardWatcher } from '../features/rewards/RewardWatcher';
+import { Tour } from '../features/tour/Tour';
 import { FLAME_PALETTES, flameVars } from '../ui/art';
 import { areaOf } from './area';
 import { TabBar } from './navigation/TabBar';
 import { useHardwareBack } from './navigation/useHardwareBack';
 import {
-  useApp, useFeedback, usePreferences, useStoreVersion,
+  useApp, useFeedback, usePreferences, useStoreVersion, useUser,
 } from './providers/appContext';
 import { useUi } from './providers/uiContext';
 import { useAccountSync } from './useAccountSync';
@@ -42,6 +43,9 @@ export function AppFrame(): ReactElement {
     || location.pathname === SUBSCRIPTION_PATH;
 
   const music = useNowPlaying() !== null;
+  const { repos } = useApp();
+  const user = useUser();
+  const touring = user?.onboardingCompleted === true && !bare && repos.settings.get().celebration.tour;
 
   useHardwareBack();
   useTheme();
@@ -56,14 +60,19 @@ export function AppFrame(): ReactElement {
   useAccountSync();
 
   return (
-    <div className="app" data-chrome={bare ? 'bare' : 'full'} data-player={music ? 'on' : undefined}>
-      <main className="screens">
+    <div
+      className="app" data-chrome={bare ? 'bare' : 'full'} data-player={music ? 'on' : undefined}
+      data-tour={touring ? '' : undefined}
+    >
+      {/* Durante o tutorial vê-se tudo e não se toca em nada: quem manda é o cartão. */}
+      <main className="screens" inert={touring}>
         <Outlet />
       </main>
       <MusicPlayer />
-      <TabBar />
+      <TabBar inert={touring} />
       <DoneHost />
-      <RewardWatcher paused={bare} />
+      <RewardWatcher paused={bare || touring} />
+      {touring ? <Tour /> : null}
     </div>
   );
 }

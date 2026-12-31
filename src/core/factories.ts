@@ -344,7 +344,9 @@ export function createSettings(partial: Partial<AppSettings> = {}): AppSettings 
       questions: null,
       checkedAt: null,
     },
-    celebration: { perfectDay: null, streak: 0, goalsComplete: 0, level: null, badges: [], month: null },
+    celebration: {
+      perfectDay: null, streak: 0, goalsComplete: 0, level: null, badges: [], month: null, tour: false,
+    },
     // O assistente nasce desligado e sem acesso a nada: a autorização é do
     // utilizador, categoria a categoria, e não uma caixa já assinalada.
     ai: {

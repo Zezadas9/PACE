@@ -19,12 +19,12 @@ import { useFeedback } from '../providers/appContext';
 const within = (path: string, base: string | undefined): boolean =>
   base !== undefined && (path === base || path.startsWith(`${base}/`));
 
-export function TabBar(): ReactElement {
+export function TabBar({ inert }: { inert?: boolean }): ReactElement {
   const feedback = useFeedback();
   const { pathname } = useLocation();
 
   return (
-    <nav className="nav" aria-label="Navegação principal">
+    <nav className="nav" aria-label="Navegação principal" inert={inert}>
       {TABS.map((tab) => (
         <Link
           key={tab.id}
