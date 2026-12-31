@@ -81,8 +81,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # O 36 traz um WebView de antes de 140, que trata as barras de outra maneira.
-        api: [36, 37]
+        # Até ao 36, o WebView é de antes de 140, que trata as barras de outra maneira.
+        api: [35, 36, 37]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

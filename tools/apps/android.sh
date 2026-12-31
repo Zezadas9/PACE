@@ -19,10 +19,11 @@ image=$(head -1 <<< "$images")
 echo "$image"
 (yes || true) 2> /dev/null | "$sdk/sdkmanager" emulator platform-tools "$image" > /dev/null
 
+# Sem Vulkan: imitado pelo processador, é o que deita abaixo o emulador do 36.
 for try in 1 2 3; do
   echo no | "$sdk/avdmanager" create avd --force -n pace -k "$image" -d pixel_7 > /dev/null 2>&1
   emulator -avd pace -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 4096 \
-    -gpu swiftshader_indirect > emulator.log 2>&1 &
+    -gpu swiftshader_indirect -feature -Vulkan > emulator.log 2>&1 &
   phone=$!
   for _ in $(seq 120); do
     [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
