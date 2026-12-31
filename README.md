@@ -1513,6 +1513,20 @@ versão anterior.
 - **Servidor**: as apps falam com o Worker a partir de `https://localhost` e de
   `capacitor://localhost`, que têm de estar em `ALLOWED_ORIGINS`.
 
+### As páginas das lojas
+
+Tudo em `tools/lojas/`, nas quatro línguas:
+
+- **Imagens**: `NODE_PATH=$(npm root -g) node tools/lojas/imagens.cjs <pasta>`.
+  Faz a PACE, enche-a de dados inventados (`demo.ts`) e fotografa os ecrãs
+  verdadeiros. Sai a pasta da Apple (1320 × 2868) e a da Google (1080 × 1920, o
+  ícone e a imagem de destaque). Precisa do Playwright e da porta 4173 livre.
+- **Títulos** de cada imagem em `titulos.cjs`.
+- **Textos** em `textos.cjs`: `node tools/lojas/textos.cjs <pasta>` confirma os
+  limites das lojas e escreve um ficheiro por língua.
+- A IA não aparece nas imagens: uma resposta teria de ser inventada. O parágrafo
+  dela só pode ir para as lojas com as compras da Apple e da Google ligadas.
+
 ---
 
 ## O que falta (fases seguintes)

@@ -84,7 +84,8 @@ export function ActivityDetailScreen(): ReactElement {
         <PageHeader
           eyebrow={mediumDate(session.date)}
           title={ACTIVITY_LABELS[session.type]}
-          subtitle={session.source === 'manual' ? t('Registo manual') : t('Importado de {0}', session.source)}
+          subtitle={session.source !== 'manual' ? t('Importado de {0}', session.source)
+            : session.track.length > 1 ? t('Com GPS') : t('Registo manual')}
         />
 
         {session.track.length > 1 ? (
