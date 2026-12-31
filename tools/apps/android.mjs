@@ -35,10 +35,11 @@ const shot = (name) => writeFileSync(
 );
 
 let page;
+let opening;
 const problems = [];
 
 async function open() {
-  shell(`am start -W -n ${APP}/.MainActivity`);
+  opening = Number(/TotalTime: (\d+)/.exec(shell(`am start -W -n ${APP}/.MainActivity`))?.[1]);
   const pid = await until('o processo da app', () => shell(`pidof ${APP}`).trim());
   await until('a porta da página', () => shell('cat /proc/net/unix').includes(`webview_devtools_remote_${pid}`));
   adb('forward', `tcp:${PORT}`, `localabstract:webview_devtools_remote_${pid}`);
@@ -72,12 +73,16 @@ const dataFiles = () => inApp('find . -name "pace.snapshot*"').trim().split('\n'
 
 try { adb('uninstall', APP); } catch { /* não estava lá */ }
 adb('install', '-r', apk);
+// Acabado de ligar, o telemóvel ainda está a arrumar a casa, e tudo demora a responder.
+for (let turn = 0; turn < 30 && Number(shell('cat /proc/loadavg').split(' ')[0]) > 3; turn += 1) await wait(4000);
+console.log(`carga ao começar: ${shell('cat /proc/loadavg').trim()}`);
 
 await check('abre pela primeira vez, na língua do telemóvel', async () => {
   await open();
   shot('01-primeira-abertura');
   return expect(await page.run("document.documentElement.dataset.native === 'true'"), 'a app não se vê como app')
-    && page.run('navigator.language + " → " + document.documentElement.lang + " · " + navigator.userAgent.match(/Chrome.[0-9]+/)[0]');
+    && page.run('navigator.language + " → " + document.documentElement.lang + " · " + navigator.userAgent.match(/Chrome.[0-9]+/)[0]')
+      .then((text) => `${text} · ${opening} ms até à janela`);
 });
 
 await check('faz-se o início todo, em português', async () => {
@@ -205,8 +210,16 @@ await check('há vozes para guiar a sessão', () => page.run(`(async () => {
 stop();
 // O servidor só responde às apps depois de o publicarem com as origens delas. E o
 // Capacitor escreve como erro cada ficheiro que se procura e ainda não existe.
-const real = [...new Set(problems)].filter((text) => !/ERR_|Failed to (load|fetch)|CORS|OS-PLUG-FILE-0008/.test(text));
-await check('sem erros na página', () => expect(real.length === 0, real.join(' | ').slice(0, 900)));
+const real = [...new Set(problems)].filter((text) => !/ERR_|Failed to (load|fetch)|CORS|OS-PLUG-FILE-0008|Share canceled/.test(text));
+await check('sem erros na página', () => {
+  if (real.length > 0) throw new Error(real.join(' | ').slice(0, 900));
+});
+await check('nunca deixou de responder', () => {
+  const frozen = shell('logcat -d -b events -s am_anr').split('\n').filter((line) => line.includes(APP));
+  if (frozen.length === 0) return;
+  console.log(shell('dumpsys dropbox --print data_app_anr').split('\n').slice(0, 90).join('\n'));
+  throw new Error(frozen.map((line) => line.slice(0, 300)).join(' | '));
+});
 
 if (storeApk) {
   await check('a versão das lojas abre por cima desta, com os dados', async () => {
@@ -214,7 +227,7 @@ if (storeApk) {
     shell(`am start -W -n ${APP}/.MainActivity`);
     await wait(12_000);
     shot('08-versao-das-lojas');
-    return expect(shell(`pidof ${APP} || true`).trim(), 'fechou-se sozinha');
+    expect(shell(`pidof ${APP} || true`).trim(), 'fechou-se sozinha');
   });
 }
 

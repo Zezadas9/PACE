@@ -19,19 +19,34 @@ phone=$(cat "$note" 2> /dev/null || true)
 limit() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
 sim() { local seconds=$1 verb=$2; shift 2; limit "$seconds" xcrun simctl "$verb" "$phone" "$@"; }
 start() { limit 180 xcrun simctl launch --terminate-running-process "$phone" "$id" "$@"; }
-shot() { mkdir -p "$1"; sim 90 io screenshot "$1/$2.png" 2>&1 | tail -1; }
+# O caminho vai inteiro: quem escreve a imagem é o simulador, que está noutra pasta.
+shot() {
+  mkdir -p "$1"
+  local file; file="$(cd "$1" && pwd)/$2.png"
+  for _ in 1 2 3; do sim 90 io screenshot --type=png "$file" 2>&1 | tail -2; [ -s "$file" ] && return; sleep 5; done
+  echo "::warning::Não consegui a captura $2"
+}
 files() { sim 60 get_app_container "$id" data; }
 
 case $1 in
   ligar)
-    phone=$(xcrun simctl list devices available -j | node -e '
-      const { devices } = JSON.parse(require("fs").readFileSync(0, "utf8"));
-      const phones = Object.entries(devices).filter(([system]) => /iOS/.test(system)).at(-1)[1]
-        .filter(({ name }) => /^iPhone/.test(name));
-      console.error(phones.map(({ name }) => name).join(", "));
-      console.log((phones.find(({ name }) => /^iPhone \d+e?$/.test(name)) ?? phones[0]).udid);')
+    # Um iPhone dos normais. Se não houver nenhum, faz-se: há versões que só trazem o que dobra.
+    phone=$(xcrun simctl list -j | node -e '
+      const { devices, devicetypes, runtimes } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      const plain = ({ name }) => /^iPhone \d+e?$/.test(name);
+      const systems = runtimes.filter(({ platform, name, isAvailable }) => isAvailable && /iOS/.test(platform ?? name));
+      console.error(systems.map(({ name, identifier }) => `${name}: ${(devices[identifier] ?? []).map((one) => one.name).join(", ")}`).join("\n"));
+      const system = systems.at(-1);
+      const ready = (devices[system.identifier] ?? []).filter(plain).at(-1);
+      if (ready) console.log(ready.udid);
+      else {
+        const model = (system.supportedDeviceTypes ?? devicetypes).filter(plain).at(-1);
+        console.log(`${model.identifier} ${system.identifier}`);
+      }')
+    [[ $phone == *' '* ]] && phone=$(xcrun simctl create PACE $phone)
+    xcrun simctl list devices | grep "$phone"
     echo "$phone" > "$note"
-    sim 600 bootstatus -b
+    sim 600 bootstatus -b | grep -v 'Migrat\|^$\|Reason' | tail -5
     ;;
   instalar)
     sim 240 install "$2"

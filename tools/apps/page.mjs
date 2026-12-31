@@ -58,11 +58,10 @@ export async function connect(port) {
       waiting.get(id)?.(error ? { error } : result);
       waiting.delete(id);
     } else if (method === 'Runtime.exceptionThrown') {
-      problems.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+      const { exception, text } = params.exceptionDetails;
+      void inWords(exception ?? { value: text }).then((words) => problems.push(`por apanhar: ${words}`));
     } else if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
-      problems.push(params.args.map(({ value, preview, description }) => (
-        value ?? preview?.properties.map((one) => `${one.name}: ${one.value}`).join(', ') ?? description
-      )).join(' '));
+      void Promise.all(params.args.map(inWords)).then((words) => problems.push(words.join(' ')));
     }
   };
   // Com a ligação cortada, quem estava à espera tem de o saber.
@@ -73,6 +72,14 @@ export async function connect(port) {
     waiting.set(last, resolve);
     socket.send(JSON.stringify({ id: last, method, params }));
   });
+  /** Um objeto chega só com o nome: é preciso ir perguntar à página o que tem dentro. */
+  const inWords = async ({ value, description, objectId, className }) => {
+    if (!objectId || className !== 'Object') return value ?? description;
+    const { result } = await send('Runtime.callFunctionOn', {
+      objectId, functionDeclaration: 'function () { return JSON.stringify(this); }', returnByValue: true,
+    });
+    return result?.value ?? description;
+  };
   await send('Runtime.enable');
 
   const run = async (expression) => {
