@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TEAM_PATH } from '../../core/constants';
 import { distance } from '../../core/utils/format';
-import { tripNews } from '../../domain/team';
+import { MAX_MEMBERS, tripNews } from '../../domain/team';
 import { placeOn, tripById } from '../../domain/trips';
 import { useApp, usePreferences } from '../../app/providers/appContext';
 import { flameVars, paletteFor } from '../../ui/art';
@@ -54,7 +54,7 @@ export function TeamToday(): ReactElement | null {
     >
       <BrandIcon name={streakIcon(view.flame.days)} size={56} className="team-flame-art" />
       <span className="grow">
-        <span className="title">{view.name} · {daysTogether(view.flame.days)}</span>
+        <span className="title">{view.name}{view.flame.days > 0 ? ` · ${daysTogether(view.flame.days)}` : ''}</span>
         <span className="sub">{line}</span>
         <span className="team-card-foot">
           <span className="people">
@@ -111,8 +111,9 @@ export function TeamSection(): ReactElement | null {
             brand="equipa" chevron onClick={() => void navigate(TEAM_PATH)}
             title={view?.name ?? (team.code ? 'A tua equipa' : 'Fazer equipa')}
             sub={view
-              ? `Chama de ${daysTogether(view.flame.days)}, ${view.members.length} de 6 pessoas`
-              : team.code ? 'Ver a chama e a viagem' : 'Uma chama em comum, até 6 pessoas'}
+              ? `${view.flame.days > 0 ? `Chama de ${daysTogether(view.flame.days)}` : 'Chama por acender'}, ${
+                view.members.length} de ${MAX_MEMBERS} pessoas`
+              : team.code ? 'Ver a chama e a viagem' : `Uma chama em comum, até ${MAX_MEMBERS} pessoas`}
           />
         </Rows>
       </Card>

@@ -23,6 +23,7 @@ export const PRIVACY = 'A equipa só vê a tua alcunha, os teus km e se já fize
   + 'Nunca o teu peso, o que comes nem por onde andaste.';
 
 export function daysTogether(days: number): string {
+  if (days === 0) return 'Por acender';
   return days === 1 ? '1 dia' : `${days} dias`;
 }
 
@@ -46,7 +47,7 @@ export function flameLine(view: TeamView): string {
 
 export function memberState(member: TeamView['members'][number]): string {
   if (member.done) return 'Já fez hoje';
-  return member.paused ? 'Em pausa' : 'Ainda não fez hoje';
+  return member.paused ? 'Em pausa' : 'Falta hoje';
 }
 
 export function touchesLine(names: string[]): string {
@@ -65,6 +66,6 @@ export function inviteLink(code: string): string {
 
 export function inviteText(code: string): string {
   return `Anda fazer equipa comigo na PACE: uma chama em comum e uma viagem com os km de toda a gente.\n${
-    inviteLink(code)}\nSe já tens a PACE no ecrã principal, abre-a, vai a Equipa e escreve o código ${
+    inviteLink(code)}\nSe já tens a PACE no ecrã principal, abre-a, vai a Perfil, Equipa, e escreve o código ${
     showTeamCode(code)}.`;
 }

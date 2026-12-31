@@ -468,6 +468,7 @@ function DataSection(): ReactElement {
                   platform.assistant.isRemote()
                     ? 'À IA só vai o que autorizares, e só quando lhe perguntas algo.' : null,
                   repos.settings.get().account.code ? 'A tua conta tem uma cópia cifrada.' : null,
+                  repos.settings.get().team.code ? 'À equipa vão a tua alcunha e os km de cada dia.' : null,
                 ].filter(Boolean).join(' ') || 'Nada sai deste dispositivo.'
             }
           />

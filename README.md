@@ -1042,6 +1042,39 @@ e não faz uma cópia há 30 dias.
 
 ---
 
+## A equipa
+
+Duas a seis pessoas com uma chama em comum e uma viagem que se faz com os km de
+todas. É grátis para toda a gente: um convite que pedisse cartão a quem o recebe
+não era um convite. O ecrã é `/equipa`, e `/equipa/<código>` é um convite.
+
+**O que sai do telemóvel** (`src/domain/team.ts`, `teamDays`): a alcunha, os dias
+em que se fez alguma coisa e os metros de cada um. O peso, a comida e os percursos
+não saem. **O que os outros veem** é menos ainda (`view`, em `worker/src/equipa.ts`):
+a alcunha, os km ao todo e se já se fez alguma coisa hoje.
+
+**A chama** sobe nos dias em que todas as pessoas que contam fizeram alguma coisa,
+e foram pelo menos duas. No dia em que se entra ajuda-se e não se trava. Ao fim de
+três dias sem nada fica-se em pausa, e a chama segue com as outras. Tem a mesma
+folga da chama de cada um: uma por cada sete dias, até duas.
+
+**A viagem** soma os km de caminhada, corrida e bicicleta. As distâncias são em
+linha reta entre paragens, e o ecrã di-lo. Os mapas estão em
+`src/domain/tripsData.ts`, gerado por `tools/build-trips.mjs` (contornos: Natural
+Earth, domínio público; cidades: GeoNames, CC BY 4.0). O Worker tem a sua lista de
+comprimentos, e um teste compara as duas.
+
+**Um toque** vai a quem ainda não fez nada hoje, um por dia de cada pessoa. O push
+chega vazio, como o do lembrete: é o service worker que pergunta ao Worker quem o
+deu. Sem os avisos ligados, o toque vê-se ao abrir a PACE.
+
+**Com conta em dois telemóveis**, os dias só se entregam depois de os dois se
+juntarem (`src/services/team.ts`): entregar antes apagava da equipa o treino feito
+no outro. Da cópia de segurança a senha da equipa fica de fora.
+
+As equipas vivem no KV `PUSH`, com as contas e as subscrições. Cada pessoa tem a
+sua chave e só ela a escreve; de resto só se escreve quando alguma coisa muda.
+
 ## Pagamentos e assinatura
 
 Há três versões:

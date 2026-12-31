@@ -319,7 +319,7 @@ function TripCard({ view, onChange }: { view: TeamView; onChange: () => void }):
           <p className="t-sm">
             <strong>{distance(view.trip.metres, unit)}</strong> de {distance(trip.metres, unit)}. {tripLine(place, unit)}
           </p>
-          <p className="t-sm muted">Contam as caminhadas, corridas e voltas de bicicleta. Distâncias em linha reta.</p>
+          <p className="t-sm muted">Contam os km que registas na Atividade. As distâncias são em linha reta.</p>
         </div>
       </Card>
     </section>
