@@ -19,11 +19,17 @@ image=$(head -1 <<< "$images")
 echo "$image"
 (yes || true) 2> /dev/null | "$sdk/sdkmanager" emulator platform-tools "$image" > /dev/null
 
-# Sem Vulkan: imitado pelo processador, é o que deita abaixo o emulador do 36.
+# O emulador do 35 e do 36 vai abaixo sem dizer porquê: cada tentativa liga-o de uma
+# maneira diferente, e a que o aguentar é a que fica.
+ways=(
+  '-gpu swiftshader_indirect -feature -Vulkan'
+  '-gpu swiftshader_indirect -feature -Vulkan -cores 2'
+  '-gpu guest -cores 3'
+)
 for try in 1 2 3; do
   echo no | "$sdk/avdmanager" create avd --force -n pace -k "$image" -d pixel_7 > /dev/null 2>&1
   emulator -avd pace -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 4096 \
-    -gpu swiftshader_indirect -feature -Vulkan > emulator.log 2>&1 &
+    ${ways[$try - 1]} > emulator.log 2>&1 &
   phone=$!
   for _ in $(seq 120); do
     [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ] && break
@@ -33,15 +39,19 @@ for try in 1 2 3; do
   rm -rf "$folder"
   result=0
   node tools/apps/android.mjs "$apk" "$demo" "$folder" "$store" || result=$?
-  [ "$result" = 0 ] && { kill "$phone"; exit 0; }
+  [ "$result" = 0 ] && { echo "✓ ligado com: ${ways[$try - 1]}"; kill "$phone"; exit 0; }
   if kill -0 "$phone" 2> /dev/null && adb shell true 2> /dev/null; then
     adb logcat -d -b crash | tail -40
     exit "$result"
   fi
   echo "::warning::O emulador foi abaixo na tentativa $try"
-  tail -15 emulator.log
-  kill -9 "$phone" 2> /dev/null || true
-  wait "$phone" 2> /dev/null || true
+  echo "ligado com: ${ways[$try - 1]}"
+  tail -5 emulator.log
+  if kill -0 "$phone" 2> /dev/null; then echo 'o emulador ainda corre, mas não responde'; adb devices; kill -9 "$phone" || true; fi
+  ended=0; wait "$phone" 2> /dev/null || ended=$?
+  echo "acabou com $ended (139 rebentou, 137 foi morto)"
+  sudo dmesg 2> /dev/null | grep -iE 'oom|killed process|segfault|qemu' | tail -5 || true
+  free -m | head -2
   adb kill-server || true
 done
 echo '✗ o emulador foi abaixo três vezes: não chegou a haver prova'

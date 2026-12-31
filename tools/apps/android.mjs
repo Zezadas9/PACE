@@ -27,7 +27,7 @@ function patiently(run) {
     }
   }
 }
-const adb = (...args) => patiently(() => execFileSync('adb', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+const adb = (...args) => patiently(() => execFileSync('adb', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000 }));
 const shell = (command) => adb('shell', command);
 const shot = (name) => writeFileSync(
   `${folder}/${name}.png`,
@@ -54,10 +54,14 @@ function stop() {
   shell(`am force-stop ${APP}`);
 }
 
+/** Uma prova presa não pode levar as outras com ela. */
+const LIMIT = 180_000;
+const late = (ms) => new Promise((_, reject) => { setTimeout(reject, ms, new Error(`passaram ${ms / 1000} s`)).unref(); });
+
 let failed = 0;
 async function check(what, run) {
   try {
-    const detail = await run();
+    const detail = await Promise.race([run(), late(LIMIT)]);
     console.log(`✓ ${what}${typeof detail === 'string' ? ` — ${detail}` : ''}`);
   } catch (error) {
     failed += 1;
@@ -210,9 +214,14 @@ await check('partilhar abre o menu do telemóvel', async () => {
     return uri;
   })()`);
   await until('o menu', () => /Chooser|Resolver/.test(shell('dumpsys activity activities | grep -i resumed')), 8000);
+  await wait(1500);
   shot('07-partilhar');
-  shell('input keyevent KEYCODE_BACK');
-  return `${outcome} → ${await page.run('window.__share')}`;
+  // Um toque enquanto o menu ainda está a abrir perde-se, e a partilha ficava à espera.
+  const answer = await until('fechar o menu', async () => {
+    shell('input keyevent KEYCODE_BACK');
+    return page.run("Promise.race([window.__share, new Promise((done) => { setTimeout(done, 2500, ''); })])");
+  }, 20_000);
+  return `${outcome} → ${answer}`;
 });
 
 await check('há vozes para guiar a sessão', () => page.run(`(async () => {
